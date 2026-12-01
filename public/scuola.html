@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#26a69a">
+<title>A scuola</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{margin:0;height:100%;overflow:hidden;font-family:"Comic Sans MS","Chalkboard SE",system-ui,sans-serif;background:linear-gradient(160deg,#80cbc4,#9fa8da);color:#263238;touch-action:manipulation}
+  body.mat{background:linear-gradient(160deg,#ffcc80,#f48fb1)}
+  .top{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));z-index:6}
+  .btn{background:#fff;border:0;border-radius:18px;padding:8px 14px;font-size:1.6rem;box-shadow:0 4px 0 rgba(0,0,0,.15);text-decoration:none;color:#333;font-family:inherit}
+  .btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.15)}
+  #stars{font-size:1.7rem;letter-spacing:2px;background:rgba(255,255,255,.7);border-radius:18px;padding:4px 12px;display:none}
+  .screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 74px) 12px calc(env(safe-area-inset-bottom) + 16px)}
+  .screen.on{display:flex}
+  h2{margin:0;font-size:2.3rem;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.2);text-align:center}
+  #menu{justify-content:center;gap:22px}
+  .big{font-size:5.5rem;animation:bounce 1s infinite alternate}
+  @keyframes bounce{to{transform:translateY(-14px)}}
+  .play{font-size:2rem;font-weight:900;font-family:inherit;padding:18px 36px;border:0;border-radius:999px;color:#fff;min-width:280px}
+  .play:active{transform:translateY(5px)}
+  .p1{background:#00897b;box-shadow:0 8px 0 #004d40}.p2{background:#e65100;box-shadow:0 8px 0 #8c2f00}
+  .lv{font-size:1rem;color:#fff;opacity:.9;margin-top:-12px}
+  #q{font-size:clamp(1.4rem,5.6vw,2.2rem);font-weight:900;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.2);text-align:center;min-height:1.3em}
+  #show{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;width:100%;gap:10px;max-width:640px}
+  #pic{font-size:min(34vw,26vh);line-height:1;animation:pop .4s}
+  #pic:empty{display:none}
+  #word{font-size:min(14vw,72px);font-weight:900;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.2);letter-spacing:.08em;text-align:center}
+  #word:empty{display:none}
+  #word.card{background:#fff;color:#37474f;text-shadow:none;padding:6px 24px;border-radius:24px;box-shadow:0 6px 0 rgba(0,0,0,.15)}
+  #pics{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:nowrap}
+  #pics:empty{display:none}
+  .grp{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;max-width:min(38vw,240px);background:rgba(255,255,255,.5);border-radius:16px;padding:6px}
+  .grp span{font-size:min(8vw,40px);line-height:1.1}
+  .grp span.gone{opacity:.25;filter:grayscale(1)}
+  .op{font-size:min(12vw,56px);font-weight:900;color:#fff}
+  #slots{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  #slots:empty{display:none}
+  .slot{min-width:min(22vw,110px);height:min(18vw,84px);border-radius:18px;border:4px dashed rgba(255,255,255,.9);display:flex;align-items:center;justify-content:center;font-size:min(11vw,54px);font-weight:900;color:#37474f}
+  .slot.full{background:#fff;border-style:solid;border-color:#fff;animation:pop .3s}
+  #ans{display:flex;flex-wrap:wrap;gap:4vw;justify-content:center;max-width:600px;margin-top:10px}
+  .a{min-width:min(26vw,140px);height:min(24vw,130px);padding:0 12px;border:0;border-radius:30px;font-size:min(13vw,72px);font-weight:900;color:#fff;font-family:inherit;box-shadow:0 8px 0 rgba(0,0,0,.2)}
+  .a.emo{font-size:min(15vw,80px);background:#fff !important}
+  .four .a{min-width:min(38vw,160px);height:min(22vw,110px)}
+  .a:active{transform:translateY(5px);box-shadow:0 3px 0 rgba(0,0,0,.2)}
+  .a.no{opacity:.35;animation:wob .4s}
+  .a.used{visibility:hidden}
+  .a.shake{animation:wob .4s}
+  .a.ok{animation:grow .6s}
+  @keyframes wob{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+  @keyframes grow{50%{transform:scale(1.25)}}
+  @keyframes pop{from{transform:scale(0)}}
+  #win{position:fixed;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:rgba(255,213,79,.97)}
+  .conf{position:fixed;top:-20px;width:12px;height:18px;z-index:10;pointer-events:none;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style></head><body>
+<div class="top"><a class="btn" id="home" href="/">&#x1F3E0;</a><div id="stars"></div><button class="btn" id="rep" style="visibility:hidden">&#x1F50A;</button></div>
+
+<div class="screen on" id="menu">
+  <div class="big">&#x1F392;</div>
+  <h2>A scuola!</h2>
+  <button class="play p1" id="goIta">&#x270F;&#xFE0F; ITALIANO</button>
+  <div class="lv" id="lvIta"></div>
+  <button class="play p2" id="goMat">&#x1F522; MATEMATICA</button>
+  <div class="lv" id="lvMat"></div>
+</div>
+
+<div class="screen" id="play">
+  <div id="q"></div>
+  <div id="show"><div id="pic"></div><div id="pics"></div><div id="word"></div><div id="slots"></div></div>
+  <div id="ans"></div>
+</div>
+
+<div id="win">
+  <div class="big">&#x1F3C6;</div>
+  <h2 id="winT">Hai vinto una coppa!</h2>
+  <button class="play p1" id="more">&#x25B6; ANCORA</button>
+</div>
+
+<script>
+(function(){
+  var E = String.fromCodePoint;
+  // parola, sillabe, emoji
+  var WORDS = [
+    ["CANE",["CA","NE"],[0x1F436]],["LUNA",["LU","NA"],[0x1F319]],["MELA",["ME","LA"],[0x1F34E]],["PERA",["PE","RA"],[0x1F350]],
+    ["SOLE",["SO","LE"],[0x2600,0xFE0F]],["NAVE",["NA","VE"],[0x1F6A2]],["TOPO",["TO","PO"],[0x1F42D]],["RANA",["RA","NA"],[0x1F438]],
+    ["CASA",["CA","SA"],[0x1F3E0]],["MANO",["MA","NO"],[0x270B]],["PANE",["PA","NE"],[0x1F35E]],["LUPO",["LU","PO"],[0x1F43A]],
+    ["DADO",["DA","DO"],[0x1F3B2]],["FATA",["FA","TA"],[0x1F9DA]],["PATATA",["PA","TA","TA"],[0x1F954]],["BANANA",["BA","NA","NA"],[0x1F34C]],
+    ["GELATO",["GE","LA","TO"],[0x1F366]],["LIMONE",["LI","MO","NE"],[0x1F34B]],["PECORA",["PE","CO","RA"],[0x1F411]],["BALENA",["BA","LE","NA"],[0x1F433]],
+    ["CAROTA",["CA","RO","TA"],[0x1F955]],["TELEFONO",["TE","LE","FO","NO"],[0x1F4DE]],["POMODORO",["PO","MO","DO","RO"],[0x1F345]]
+  ];
+  var TWO = WORDS.filter(function(w){ return w[1].length === 2; });
+  var NUM = ["zero","uno","due","tre","quattro","cinque","sei","sette","otto","nove","dieci","undici","dodici","tredici","quattordici","quindici","sedici","diciassette","diciotto","diciannove","venti"];
+  var PICS = [0x1F34E,0x2B50,0x1F41F,0x1F353,0x1F697,0x1F33C,0x1F388,0x1F36A];
+  var BCOL = ["#ef5350","#ab47bc","#29b6f6","#ff9800"];
+  function emo(w){ return E.apply(null, w[2]); }
+  function low(w){ return w[0].toLowerCase(); }
+  function rnd(n){ return Math.floor(Math.random() * n); }
+  function pick(a){ return a[rnd(a.length)]; }
+  function shuffle(a){ for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function $(id){ return document.getElementById(id); }
+
+  // voce e suoni
+  var voice = null;
+  function pickVoice(){ var v = speechSynthesis.getVoices(); for (var i = 0; i < v.length; i++) if (/^it/i.test(v[i].lang)) { voice = v[i]; if (/google|alice|federica|elsa/i.test(v[i].name)) break; } }
+  if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  function say(t){
+    if (!("speechSynthesis" in window)) return;
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(t); u.lang = "it-IT"; if (voice) u.voice = voice; u.rate = 0.88; u.pitch = 1.1;
+    speechSynthesis.speak(u);
+  }
+  var ac = null;
+  function audio(){ if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } else if (ac.state === "suspended") ac.resume(); }
+  function tone(f, d, type, when, vol){
+    if (!ac) return; var t = ac.currentTime + (when || 0);
+    var o = ac.createOscillator(), g = ac.createGain(); o.type = type || "sine"; o.frequency.value = f;
+    g.gain.setValueAtTime(vol || 0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d);
+  }
+  function yay(){ [523, 659, 784, 1047].forEach(function(f, i){ tone(f, 0.3, "triangle", i * 0.1, 0.25); }); }
+  function boo(){ tone(220, 0.25, "sine", 0, 0.2); tone(180, 0.3, "sine", 0.15, 0.2); }
+  function blip(){ tone(700, 0.1, "triangle", 0, 0.2); }
+  function confetti(){
+    var cols = ["#ef5350","#ffca28","#66bb6a","#29b6f6","#ab47bc","#ff7043"];
+    for (var i = 0; i < 40; i++) {
+      var c = document.createElement("div"); c.className = "conf";
+      c.style.left = Math.random() * 100 + "vw"; c.style.background = cols[i % cols.length];
+      c.style.animationDuration = (1.5 + Math.random() * 1.5) + "s"; c.style.animationDelay = Math.random() * 0.4 + "s";
+      document.body.appendChild(c);
+      (function(el){ setTimeout(function(){ el.remove(); }, 3500); })(c);
+    }
+  }
+
+  // stato
+  var st = { ita: { level: 0, stars: 0 }, mat: { level: 0, stars: 0 } };
+  try { var sv = JSON.parse(localStorage.getItem(PK("scuola")) || "null"); if (sv && sv.ita && sv.mat) st = sv; } catch (e) {}
+  function save(){ try { localStorage.setItem(PK("scuola"), JSON.stringify(st)); } catch (e) {} }
+  var subj = "ita", busy = false, qText = "", lastKey = "", curTag = "";
+  function S(){ return st[subj]; }
+  function drawStars(){ var s = ""; for (var i = 0; i < 5; i++) s += i < S().stars ? "\u2B50" : "\u2606"; $("stars").textContent = s; }
+  function drawLevels(){ $("lvIta").textContent = "Livello " + (st.ita.level + 1) + " di 3"; $("lvMat").textContent = "Livello " + (st.mat.level + 1) + " di 3"; }
+
+  function clear(){ ["pic","pics","word","slots","ans"].forEach(function(id){ $(id).innerHTML = ""; }); $("word").className = ""; $("ans").className = ""; }
+  function ask(text, speech){ $("q").textContent = text; qText = speech || text; say(qText); }
+  function reveal(el){ el.style.animation = "none"; el.offsetWidth; el.style.animation = ""; }
+
+  function win(b, msg, after){
+    busy = true; if (b) b.classList.add("ok"); LOG("scuola-" + subj, true, curTag); if (after) after(); yay(); confetti();
+    var s = S(); s.stars++;
+    if (s.stars >= 5) {
+      s.stars = 0; var up = s.level < 2; s.level = Math.min(s.level + 1, 2); save(); drawStars();
+      $("winT").textContent = up ? "Hai vinto una coppa! Livello " + (s.level + 1) + "!" : "Hai vinto una coppa!";
+      say(msg + " Hai vinto una coppa!");
+      setTimeout(function(){ $("win").style.display = "flex"; confetti(); confetti(); }, 1700);
+    } else { save(); drawStars(); say(msg); setTimeout(round, 3000); }
+  }
+  // bottoni a scelta: opts = [{label, value, speak}], correct = value
+  function choice(opts, correct, okMsg, wrongMsg, emoBtn, after){
+    $("ans").className = opts.length === 4 ? "four" : "";
+    opts.forEach(function(o, i){
+      var b = document.createElement("button"); b.className = "a" + (emoBtn ? " emo" : ""); b.style.background = BCOL[i]; b.textContent = o.label;
+      b.onclick = function(){
+        if (busy || b.classList.contains("no")) return;
+        if (o.value === correct) win(b, okMsg, after);
+        else { b.classList.add("no"); boo(); LOG("scuola-" + subj, false, curTag); say(wrongMsg(o)); }
+      };
+      $("ans").appendChild(b);
+    });
+  }
+
+  // ---------- ITALIANO ----------
+  function pickWord(pool){ var w; do { w = pick(pool); } while (w[0] === lastKey && pool.length > 1); lastKey = w[0]; return w; }
+  function others(w, n, pool){ var r = []; while (r.length < n) { var o = pick(pool || WORDS); if (o !== w && r.indexOf(o) < 0) r.push(o); } return r; }
+
+  // leggi la parola e scegli il disegno
+  function itaRead(pool, n){
+    var w = pickWord(pool); curTag = "lettura";
+    $("word").textContent = w[0]; $("word").className = "card"; reveal($("word"));
+    var opts = shuffle([w].concat(others(w, n - 1))).map(function(o){ return { label: emo(o), value: o[0], w: o }; });
+    ask("Leggi e tocca il disegno giusto!");
+    choice(opts, w[0], BR() + "Hai letto " + low(w) + "!", function(o){ return "Questo disegno \u00E8: " + low(o.w) + ". Leggi piano piano e riprova!"; }, true);
+  }
+  // con che sillaba inizia?
+  function itaStart(pool, n){
+    var w = pickWord(pool), fs = w[1][0]; curTag = "sillaba " + fs; var cons = fs.slice(0, -1), vow = ["A","E","I","O","U"];
+    var opts = [fs]; shuffle(vow.slice()).forEach(function(v){ var s = cons + v; if (opts.length < n && opts.indexOf(s) < 0) opts.push(s); });
+    $("pic").textContent = emo(w); reveal($("pic"));
+    $("word").textContent = "__" + w[1].slice(1).join("");
+    ask("Con che sillaba inizia?", "Con che sillaba inizia " + low(w) + "?");
+    choice(shuffle(opts).map(function(s){ return { label: s, value: s }; }), fs,
+      BR() + fs.toLowerCase() + ", " + low(w) + "!", function(o){ return "Questa \u00E8 " + o.label.toLowerCase() + ". Ascolta bene: " + low(w); }, false,
+      function(){ $("word").textContent = w[0]; });
+  }
+  // componi la parola con le sillabe
+  function itaCompose(pool, extra){
+    var w = pickWord(pool), syl = w[1], pos = 0; curTag = "componi parole";
+    $("pic").textContent = emo(w); reveal($("pic"));
+    syl.forEach(function(){ var d = document.createElement("div"); d.className = "slot"; $("slots").appendChild(d); });
+    var btns = syl.slice();
+    if (extra) { var o; do { o = pick(pick(WORDS)[1]); } while (syl.indexOf(o) >= 0); btns.push(o); }
+    ask("Componi la parola!", "Componi la parola " + low(w));
+    $("ans").className = btns.length >= 4 ? "four" : "";
+    shuffle(btns).forEach(function(s, i){
+      var b = document.createElement("button"); b.className = "a"; b.style.background = BCOL[i % 4]; b.textContent = s;
+      b.onclick = function(){
+        if (busy || b.classList.contains("used")) return;
+        if (s === syl[pos]) {
+          b.classList.add("used"); var sl = $("slots").children[pos]; sl.textContent = s; sl.className = "slot full"; pos++;
+          if (pos === syl.length) win(null, BR() + low(w) + "!"); else { blip(); say(s.toLowerCase()); }
+        } else { b.classList.remove("shake"); b.offsetWidth; b.classList.add("shake"); boo(); LOG("scuola-" + subj, false, curTag); say(s.toLowerCase() + "? No. Ascolta: " + low(w)); }
+      };
+      $("ans").appendChild(b);
+    });
+  }
+  function itaRound(L){
+    if (L === 0) pick([function(){ itaRead(TWO, 3); }, function(){ itaStart(WORDS, 3); }])();
+    else if (L === 1) pick([function(){ itaRead(WORDS, 3); }, function(){ itaCompose(TWO, false); }, function(){ itaStart(WORDS, 3); }])();
+    else pick([function(){ itaCompose(WORDS, true); }, function(){ itaCompose(WORDS, true); }, function(){ itaRead(WORDS, 4); }])();
+  }
+
+  // ---------- MATEMATICA ----------
+  function near(ans, lo, hi, n){
+    var o = [ans], tries = 0;
+    while (o.length < n && tries++ < 100) { var x = ans + (rnd(7) - 3); if (x >= lo && x <= hi && o.indexOf(x) < 0) o.push(x); }
+    while (o.length < n) { var y = lo + rnd(hi - lo + 1); if (o.indexOf(y) < 0) o.push(y); }
+    return shuffle(o).map(function(v){ return { label: String(v), value: v }; });
+  }
+  function group(k, p, gone){ var g = document.createElement("div"); g.className = "grp"; for (var i = 0; i < k; i++) { var s = document.createElement("span"); s.textContent = E(p); if (gone && i >= k - gone) s.className = "gone"; g.appendChild(s); } return g; }
+  function opSign(t){ var s = document.createElement("div"); s.className = "op"; s.textContent = t; return s; }
+  function wrongNum(o){ return "No, non fa " + NUM[o.value] + ". Riprova!"; }
+  function matAdd(max, pics, n){
+    var a, b; do { a = 1 + rnd(max - 1); b = 1 + rnd(max - 1); } while (a + b > max);
+    var r = a + b, p = pick(PICS); curTag = "addizioni";
+    if (pics) { $("pics").appendChild(group(a, p)); $("pics").appendChild(opSign("+")); $("pics").appendChild(group(b, p)); }
+    $("word").textContent = a + " + " + b + " = ?";
+    ask("Quanto fa?", "Quanto fa " + NUM[a] + " pi\u00F9 " + NUM[b] + "?");
+    choice(near(r, 0, max, n), r, BR() + NUM[a] + " pi\u00F9 " + NUM[b] + " fa " + NUM[r] + "!", wrongNum, false, function(){ $("word").textContent = a + " + " + b + " = " + r; });
+  }
+  function matSub(max, pics, n){
+    var a = 2 + rnd(max - 1), b = 1 + rnd(a - 1), r = a - b, p = pick(PICS); curTag = "sottrazioni";
+    if (pics) $("pics").appendChild(group(a, p, b));
+    $("word").textContent = a + " \u2212 " + b + " = ?";
+    ask("Quanto fa?", "Quanto fa " + NUM[a] + " meno " + NUM[b] + "?");
+    choice(near(r, 0, max, n), r, BR() + NUM[a] + " meno " + NUM[b] + " fa " + NUM[r] + "!", wrongNum, false, function(){ $("word").textContent = a + " \u2212 " + b + " = " + r; });
+  }
+  function il(n){ var w = NUM[n]; return n === 0 ? "lo zero" : /^[aeiou]/.test(w) ? "l'" + w : "il " + w; }
+  function del_(n){ var w = NUM[n]; return n === 0 ? "dello zero" : /^[aeiou]/.test(w) ? "dell'" + w : "del " + w; }
+  function matNext(max, n, before){
+    var x = before ? 1 + rnd(max) : rnd(max), r = before ? x - 1 : x + 1; curTag = "numero prima e dopo";
+    $("word").textContent = before ? "? \u25B8 " + x : x + " \u25B8 ?";
+    var q = before ? "Che numero viene prima " + del_(x) + "?" : "Che numero viene dopo " + il(x) + "?";
+    ask(before ? "Che numero viene prima?" : "Che numero viene dopo?", q);
+    choice(near(r, 0, max, n), r, BR() + (before ? "Prima " + del_(x) : "Dopo " + il(x)) + " viene " + il(r) + "!", function(o){ return "No, " + il(o.value) + " non va bene. Conta piano e riprova!"; }, false,
+      function(){ $("word").textContent = before ? r + " \u25B8 " + x : x + " \u25B8 " + r; });
+  }
+  function matCompare(max){
+    var a = rnd(max + 1), b; do { b = rnd(max + 1); } while (b === a);
+    var big = Math.random() < 0.5, r = big ? Math.max(a, b) : Math.min(a, b), o = r === a ? b : a; curTag = "pi\u00F9 grande / pi\u00F9 piccolo";
+    ask(big ? "Tocca il numero pi\u00F9 grande!" : "Tocca il numero pi\u00F9 piccolo!");
+    $("pic").textContent = big ? "\uD83D\uDC18" : "\uD83D\uDC2D"; reveal($("pic"));
+    choice([{ label: String(a), value: a }, { label: String(b), value: b }], r,
+      BR() + NUM[r] + " \u00E8 pi\u00F9 " + (big ? "grande" : "piccolo") + " di " + NUM[o] + "!",
+      function(){ return "No, " + NUM[o] + " \u00E8 pi\u00F9 " + (big ? "piccolo" : "grande") + ". Riprova!"; }, false);
+  }
+  function matRound(L){
+    if (L === 0) pick([function(){ matAdd(10, true, 3); }, function(){ matAdd(10, true, 3); }, function(){ matNext(10, 3, false); }])();
+    else if (L === 1) pick([function(){ matAdd(10, false, 3); }, function(){ matSub(10, true, 3); }, function(){ matNext(20, 3, Math.random() < 0.5); }, function(){ matCompare(20); }])();
+    else pick([function(){ matAdd(20, false, 4); }, function(){ matSub(20, false, 4); }, function(){ matCompare(20); }, function(){ matNext(20, 4, true); }])();
+  }
+
+  function round(){ busy = false; clear(); if (subj === "ita") itaRound(S().level); else matRound(S().level); }
+
+  // ---------- navigazione ----------
+  function start(s){
+    audio(); subj = s; document.body.className = s === "mat" ? "mat" : "";
+    $("menu").classList.remove("on"); $("play").classList.add("on");
+    $("stars").style.display = ""; $("rep").style.visibility = "visible"; drawStars(); round();
+  }
+  function toMenu(){
+    $("play").classList.remove("on"); $("menu").classList.add("on"); document.body.className = "";
+    $("stars").style.display = "none"; $("rep").style.visibility = "hidden"; drawLevels();
+    if (window.speechSynthesis) speechSynthesis.cancel();
+  }
+  $("goIta").onclick = function(){ start("ita"); };
+  $("goMat").onclick = function(){ start("mat"); };
+  $("rep").onclick = function(){ say(qText); };
+  $("more").onclick = function(){ $("win").style.display = "none"; round(); };
+  $("home").onclick = function(ev){ if (!$("menu").classList.contains("on")) { ev.preventDefault(); toMenu(); } };
+  drawLevels();
+})();
+</script>
+</body></html>

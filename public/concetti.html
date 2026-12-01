@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#26a69a">
+<title>Grande e piccolo</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#80cbc4,#fff59d)}
+  #opts{display:flex;flex-wrap:wrap;gap:4vw;justify-content:center;align-items:stretch;width:100%}
+  .sc{position:relative;width:min(42vw,220px);height:min(46vw,240px);border:0;border-radius:26px;background:rgba(255,255,255,.75);box-shadow:0 6px 0 rgba(0,0,0,.15);overflow:hidden;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;align-content:center;padding:10px}
+  .sc.three{width:min(29vw,150px);height:min(36vw,180px)}
+  .sc:active{transform:scale(.96)}
+  .e{line-height:1}
+  .table{position:absolute;left:12%;right:12%;top:48%;height:9%;background:#8d6e63;border-radius:6px}
+  .table::before,.table::after{content:"";position:absolute;top:100%;width:9%;height:280%;background:#6d4c41}
+  .table::before{left:6%}.table::after{right:6%}
+  .box{position:absolute;left:18%;bottom:12%;width:50%;height:46%;border:6px solid #8d6e63;border-top:none;border-radius:0 0 12px 12px;background:rgba(141,110,99,.15)}
+  .pos{position:absolute;font-size:min(13vw,64px)}
+  .bar{height:min(6vw,30px);border-radius:999px;background:linear-gradient(90deg,#fdd835 0 85%,#f5cba7 85% 95%,#37474f 95%)}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="opts"></div></div></div>
+<script>
+(function(){
+  var OBJ = [["gatto","il",0x1F431],["orsetto","l'",0x1F9F8],["mela","la",0x1F34E],["palla","la",0x26BD],["paperella","la",0x1F425],["macchinina","la",0x1F697]];
+  var BIG = [["elefante",0x1F418],["casa",0x1F3E0],["albero",0x1F333],["pallone",0x1F388],["fiore",0x1F33C],["camion",0x1F69A]];
+  function art(o){ return o[1] === "l'" ? "l'" + o[0] : o[1] + " " + o[0]; }
+  var box = G.$("opts"), game = new G.Game({ key: "concetti", levels: 3, round: round }), lastKind = "";
+
+  function scene(fill, cls){ var b = document.createElement("button"); b.className = "sc pop" + (cls ? " " + cls : ""); fill(b); return b; }
+  function emo(cp, size){ var s = document.createElement("span"); s.className = "e"; s.textContent = G.E(cp); s.style.fontSize = size; return s; }
+  // scene = [{fill, ok, name}]
+  function show(text, speech, scenes, okMsg, tag, cls){
+    game.ask(text, speech); box.innerHTML = "";
+    G.shuffle(scenes).forEach(function(s){
+      var b = scene(s.fill, cls);
+      b.onclick = function(){
+        if (game.busy || b.classList.contains("no")) return;
+        if (s.ok) { b.classList.add("ok"); game.win(G.bravo() + okMsg, tag); }
+        else { b.classList.add("no"); game.wrong(s.wrong || "Guarda bene e riprova!", tag); }
+      };
+      box.appendChild(b);
+    });
+  }
+  function bigSmall(){
+    var o = G.pick(BIG), big = Math.random() < 0.5, w = big ? "GRANDE" : "PICCOLO";
+    show("Tocca quello " + w + "!", "Tocca quello " + w.toLowerCase() + "!", [
+      { ok: big, fill: function(b){ b.appendChild(emo(o[1], "min(30vw,150px)")); }, wrong: "Questo è grande. Cerca quello piccolo!" },
+      { ok: !big, fill: function(b){ b.appendChild(emo(o[1], "min(10vw,46px)")); }, wrong: "Questo è piccolo. Cerca quello grande!" }
+    ], "Questo è " + (big ? "grande" : "piccolo") + "!", big ? "grande" : "piccolo");
+  }
+  function biggest3(){
+    var o = G.pick(BIG), big = Math.random() < 0.5, sizes = ["min(9vw,40px)", "min(17vw,80px)", "min(26vw,130px)"];
+    show(big ? "Tocca il PIÙ GRANDE!" : "Tocca il PIÙ PICCOLO!", big ? "Tocca il più grande!" : "Tocca il più piccolo!", sizes.map(function(sz, i){
+      return { ok: big ? i === 2 : i === 0, fill: function(b){ b.appendChild(emo(o[1], sz)); } };
+    }), big ? "È il più grande!" : "È il più piccolo!", big ? "il più grande" : "il più piccolo", "three");
+  }
+  function manyFew(){
+    var cp = G.pick(OBJ)[2], many = Math.random() < 0.5, a = 1 + G.rnd(2), b = 6 + G.rnd(4);
+    function fillN(n){ return function(el){ for (var i = 0; i < n; i++) el.appendChild(emo(cp, "min(8vw,36px)")); }; }
+    show(many ? "Dove sono TANTI?" : "Dove sono POCHI?", many ? "Dove ce ne sono tanti?" : "Dove ce ne sono pochi?", [
+      { ok: many, fill: fillN(b), wrong: "Qui ce ne sono tanti!" }, { ok: !many, fill: fillN(a), wrong: "Qui ce ne sono pochi!" }
+    ], many ? "Qui ce ne sono tanti!" : "Qui ce ne sono pochi!", many ? "tanti" : "pochi");
+  }
+  function longShort(){
+    var lng = Math.random() < 0.5;
+    function bar(w){ return function(el){ var d = document.createElement("div"); d.className = "bar"; d.style.width = w; el.appendChild(d); }; }
+    show(lng ? "Tocca la matita LUNGA!" : "Tocca la matita CORTA!", lng ? "Tocca la matita lunga!" : "Tocca la matita corta!", [
+      { ok: lng, fill: bar("95%"), wrong: "Questa è lunga!" }, { ok: !lng, fill: bar("35%"), wrong: "Questa è corta!" }
+    ], lng ? "Questa è lunga!" : "Questa è corta!", lng ? "lungo" : "corto");
+  }
+  function upDown(){
+    var o = G.pick(OBJ), up = Math.random() < 0.5;
+    function fill(isUp){ return function(el){ var t = document.createElement("div"); t.className = "table"; el.appendChild(t);
+      var p = document.createElement("span"); p.className = "pos"; p.textContent = G.E(o[2]); p.style.left = "34%"; if (isUp) p.style.top = "12%"; else p.style.top = "60%"; el.appendChild(p); }; }
+    var w = up ? "SOPRA" : "SOTTO";
+    show("Dov'è " + art(o) + " " + w + " il tavolo?", "Dov'è " + art(o) + " " + w.toLowerCase() + " il tavolo?", [
+      { ok: up, fill: fill(true), wrong: "Qui è sopra il tavolo!" }, { ok: !up, fill: fill(false), wrong: "Qui è sotto il tavolo!" }
+    ], art(o) + " è " + w.toLowerCase() + " il tavolo!", up ? "sopra" : "sotto");
+  }
+  function inOut(){
+    var o = G.pick(OBJ), inside = Math.random() < 0.5;
+    function fill(isIn){ return function(el){ var bx = document.createElement("div"); bx.className = "box"; el.appendChild(bx);
+      var p = document.createElement("span"); p.className = "pos"; p.textContent = G.E(o[2]);
+      if (isIn) { p.style.left = "26%"; p.style.bottom = "16%"; } else { p.style.right = "4%"; p.style.top = "10%"; } el.appendChild(p); }; }
+    var w = inside ? "DENTRO" : "FUORI";
+    show("Dov'è " + art(o) + " " + w + (inside ? " la scatola?" : " dalla scatola?"), "Dov'è " + art(o) + " " + w.toLowerCase() + (inside ? " la scatola?" : " dalla scatola?"), [
+      { ok: inside, fill: fill(true), wrong: "Qui è dentro la scatola!" }, { ok: !inside, fill: fill(false), wrong: "Qui è fuori dalla scatola!" }
+    ], art(o) + " è " + (inside ? "dentro la scatola!" : "fuori dalla scatola!"), inside ? "dentro" : "fuori");
+  }
+  var L0 = [bigSmall, manyFew, bigSmall, longShort], L1 = [bigSmall, manyFew, longShort, upDown, upDown], L2 = [biggest3, upDown, inOut, inOut, longShort, manyFew];
+  function round(L){ var list = [L0, L1, L2][L], f; do { f = G.pick(list); } while (f.name === lastKind && list.length > 1); lastKind = f.name; f(); }
+  G.start({ emoji: "🐘", title: "Grande e piccolo", text: "Grande o piccolo? Sopra o sotto? Dentro o fuori?", bg: "rgba(38,166,154,.97)", go: function(){ game.next(); } });
+})();
+</script>
+</body></html>

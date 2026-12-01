@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#7e57c2">
+<title>Colori e forme</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#b39ddb,#80deea)}
+  #grid{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:4vw;width:100%}
+  .sh{width:min(26vw,130px);height:min(26vw,130px);background:rgba(255,255,255,.55);border:0;border-radius:26px;padding:8px;box-shadow:0 6px 0 rgba(0,0,0,.12)}
+  .sh svg{width:100%;height:100%;display:block}
+  .sh.four{width:min(38vw,150px);height:min(38vw,150px)}
+  .sh.small{width:min(26vw,110px);height:min(26vw,110px)}
+  .sh.done{opacity:.35;transform:scale(.85)}
+  .sh:active{transform:scale(.95)}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="grid"></div></div></div>
+<script>
+(function(){
+  var COLORS = [
+    { n: "rosso", f: "rossa", p: "rosse", c: "#e53935" }, { n: "blu", f: "blu", p: "blu", c: "#1e88e5" }, { n: "giallo", f: "gialla", p: "gialle", c: "#fdd835" },
+    { n: "verde", f: "verde", p: "verdi", c: "#43a047" }, { n: "arancione", f: "arancione", p: "arancioni", c: "#fb8c00" }, { n: "viola", f: "viola", p: "viola", c: "#8e24aa" },
+    { n: "rosa", f: "rosa", p: "rosa", c: "#f06292" }, { n: "marrone", f: "marrone", p: "marroni", c: "#6d4c41" }
+  ];
+  // forma: nome, articolo, femminile, disegno svg
+  var SHAPES = [
+    { n: "cerchio", a: "il", fem: 0, d: '<circle cx="50" cy="50" r="42"/>' },
+    { n: "quadrato", a: "il", fem: 0, d: '<rect x="12" y="12" width="76" height="76" rx="6"/>' },
+    { n: "triangolo", a: "il", fem: 0, d: '<polygon points="50,8 94,90 6,90"/>' },
+    { n: "stella", a: "la", fem: 1, d: '<polygon points="50,5 61,38 96,38 68,59 79,93 50,72 21,93 32,59 4,38 39,38"/>' },
+    { n: "cuore", a: "il", fem: 0, d: '<path d="M50 90 C10 62 4 38 18 22 C30 9 46 14 50 28 C54 14 70 9 82 22 C96 38 90 62 50 90Z"/>' },
+    { n: "rettangolo", a: "il", fem: 0, d: '<rect x="6" y="26" width="88" height="48" rx="6"/>' }
+  ];
+  function svg(sh, col){ return '<svg viewBox="0 0 100 100"><g fill="' + col.c + '" stroke="rgba(0,0,0,.25)" stroke-width="3">' + sh.d + '</g></svg>'; }
+  function adj(sh, col){ return sh.fem ? col.f : col.n; }
+  var grid = G.$("grid"), last = "";
+  var game = new G.Game({ key: "colori", levels: 3, round: round });
+
+  function tile(sh, col, cls, onTap){
+    var b = document.createElement("button"); b.className = "sh pop " + (cls || ""); b.innerHTML = svg(sh, col);
+    b.onclick = function(){ if (!game.busy) onTap(b); }; grid.appendChild(b); return b;
+  }
+  function distinct(arr, n, not){ var r = []; G.shuffle(arr.slice()).forEach(function(x){ if (r.length < n && x !== not) r.push(x); }); return r; }
+
+  // 1) trova il colore (stessa forma)
+  function findColor(n){
+    var sh = G.pick(SHAPES.slice(0, 3)), col; do { col = G.pick(COLORS.slice(0, n > 3 ? 8 : 6)); } while (col.n === last); last = col.n;
+    var opts = G.shuffle([col].concat(distinct(COLORS, n - 1, col)));
+    game.ask("Tocca il " + col.n.toUpperCase() + "!", "Tocca il colore " + col.n + "!");
+    grid.innerHTML = "";
+    opts.forEach(function(c){ tile(sh, c, n > 3 ? "four" : "", function(b){
+      if (c === col) { b.classList.add("ok"); game.win(G.bravo() + "Questo è il " + col.n + "!", col.n); }
+      else { b.classList.add("no"); game.wrong("Questo è il " + c.n + ". Cerca il " + col.n + "!", col.n); }
+    }); });
+  }
+  // 2) trova la forma (stesso colore)
+  function findShape(n){
+    var col = G.pick(COLORS), sh; do { sh = G.pick(SHAPES); } while (sh.n === last); last = sh.n;
+    var opts = G.shuffle([sh].concat(distinct(SHAPES, n - 1, sh)));
+    var art = sh.a === "la" ? "la " : "il ";
+    game.ask("Tocca " + art + sh.n + "!");
+    grid.innerHTML = "";
+    opts.forEach(function(s){ tile(s, col, n > 3 ? "four" : "", function(b){
+      if (s === sh) { b.classList.add("ok"); game.win(G.bravo() + "Questo è " + art + sh.n + "!", sh.n); }
+      else { b.classList.add("no"); game.wrong("Questo è " + (s.a === "la" ? "la " : "il ") + s.n + ". Riprova!", sh.n); }
+    }); });
+  }
+  // 3) colore + forma
+  function findBoth(){
+    var items = [], used = {};
+    while (items.length < 4) { var s = G.pick(SHAPES), c = G.pick(COLORS.slice(0, 6)), k = s.n + c.n; if (!used[k]) { used[k] = 1; items.push([s, c]); } }
+    // aggiungo un "tranello" con stessa forma o stesso colore
+    var t = items[0], art = t[0].a === "la" ? "la " : "il ", name = t[0].n + " " + adj(t[0], t[1]);
+    game.ask("Tocca " + art + name + "!");
+    grid.innerHTML = "";
+    G.shuffle(items).forEach(function(it){ tile(it[0], it[1], "four", function(b){
+      if (it === t) { b.classList.add("ok"); game.win(G.bravo() + "Proprio " + art + name + "!", "forma+colore"); }
+      else { b.classList.add("no"); game.wrong("Questo è " + (it[0].a === "la" ? "la " : "il ") + it[0].n + " " + adj(it[0], it[1]) + ". Riprova!", "forma+colore"); }
+    }); });
+  }
+  // 4) tocca tutte le cose di un colore
+  function findAll(){
+    var col = G.pick(COLORS.slice(0, 6)), k = 2 + G.rnd(2), items = [];
+    for (var i = 0; i < k; i++) items.push([G.pick(SHAPES), col]);
+    while (items.length < 6) { var c = G.pick(COLORS.slice(0, 6)); if (c !== col) items.push([G.pick(SHAPES), c]); }
+    var left = k;
+    game.ask("Tocca tutte le cose " + col.p + "!");
+    grid.innerHTML = "";
+    G.shuffle(items).forEach(function(it){ tile(it[0], it[1], "small", function(b){
+      if (b.classList.contains("done")) return;
+      if (it[1] === col) { b.classList.add("done"); left--; G.blip(k - left); if (left === 0) game.win(G.bravo() + "Le hai trovate tutte!", "tutte " + col.n); else G.say(G.NUM[k - left]); }
+      else { G.again(b, "shake"); game.wrong("Questo è " + it[1].n + "!", "tutte " + col.n); }
+    }); });
+  }
+  function round(L){
+    if (L === 0) G.pick([function(){ findColor(3); }, function(){ findColor(3); }, function(){ findShape(3); }])();
+    else if (L === 1) G.pick([function(){ findColor(4); }, function(){ findShape(4); }, findAll])();
+    else G.pick([findBoth, findBoth, findAll, function(){ findShape(4); }])();
+  }
+  G.start({ emoji: "🎨", title: "Colori e forme", bg: "rgba(126,87,194,.97)", go: function(){ game.next(); } });
+})();
+</script>
+</body></html>

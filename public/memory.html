@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#ef6c00">
+<title>Memory</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#ffb74d,#f06292)}
+  #board{display:grid;gap:10px;width:100%;max-width:520px;margin:auto}
+  .mc{position:relative;aspect-ratio:3/4;perspective:600px;border:0;background:none;padding:0}
+  .mc .in{position:absolute;inset:0;transition:transform .35s;transform-style:preserve-3d}
+  .mc.open .in,.mc.done .in{transform:rotateY(180deg)}
+  .mc .f,.mc .b{position:absolute;inset:0;border-radius:16px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 0 rgba(0,0,0,.18)}
+  .mc .b{background:#5c6bc0;background-image:radial-gradient(circle at 30% 30%,rgba(255,255,255,.35) 0 12%,transparent 13%),radial-gradient(circle at 70% 70%,rgba(255,255,255,.25) 0 10%,transparent 11%);font-size:min(9vw,44px);color:rgba(255,255,255,.8)}
+  .mc .f{background:#fff;transform:rotateY(180deg);font-size:min(12vw,60px)}
+  .mc.done .f{background:#c8e6c9}
+  #moves{color:#fff;font-weight:800;font-size:1.1rem;margin-top:8px}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q">Trova le coppie!</div><div class="area"><div id="board"></div><div id="moves"></div></div></div>
+<script>
+(function(){
+  var ITEMS = [["mela",0x1F34E],["cane",0x1F436],["gatto",0x1F431],["stella",0x2B50],["macchina",0x1F697],["pesce",0x1F41F],["fiore",0x1F33C],["palla",0x26BD],
+    ["fragola",0x1F353],["razzo",0x1F680],["dinosauro",0x1F995],["orsetto",0x1F9F8],["banana",0x1F34C],["farfalla",0x1F98B],["luna",0x1F319],["gelato",0x1F366]];
+  var SIZES = [[3, 3], [6, 4], [8, 4]]; // coppie, colonne
+  var first = null, lock = false, found = 0, pairs = 0, moves = 0;
+  var game = new G.Game({ key: "memory", levels: 3, round: round });
+  function round(L){
+    var sz = SIZES[L]; pairs = sz[0]; found = 0; moves = 0; first = null; lock = false;
+    var pick = G.shuffle(ITEMS.slice()).slice(0, pairs), deck = G.shuffle(pick.concat(pick));
+    var b = G.$("board"); b.innerHTML = ""; b.style.gridTemplateColumns = "repeat(" + sz[1] + ",1fr)"; b.style.maxWidth = (sz[1] * 120) + "px";
+    game.ask("Trova le coppie!", "Trova le coppie uguali!");
+    G.$("moves").textContent = "";
+    deck.forEach(function(it){
+      var c = document.createElement("button"); c.className = "mc";
+      c.innerHTML = '<div class="in"><div class="b">?</div><div class="f"></div></div>';
+      c.querySelector(".f").textContent = G.E(it[1]);
+      c.onclick = function(){ flip(c, it); };
+      b.appendChild(c);
+    });
+  }
+  function flip(c, it){
+    if (lock || game.busy || c.classList.contains("open") || c.classList.contains("done")) return;
+    c.classList.add("open"); G.blip(); c._it = it;
+    if (!first) { first = c; G.say(it[0]); return; }
+    moves++; G.$("moves").textContent = "Tentativi: " + moves;
+    var a = first; first = null;
+    if (a._it === it) {
+      a.classList.add("done"); c.classList.add("done"); found++; G.log("memory", true, it[0]);
+      if (found === pairs) { setTimeout(function(){ game.win(G.bravo() + "Hai trovato tutte le coppie in " + moves + " tentativi!", "partita"); }, 400); }
+      else { G.tone(880, 0.15, "triangle", 0, 0.2); G.say(it[0] + "! Coppia trovata!"); }
+    } else {
+      lock = true; G.say(it[0]);
+      setTimeout(function(){ a.classList.remove("open"); c.classList.remove("open"); lock = false; }, 1100);
+    }
+  }
+  G.start({ emoji: "🃏", title: "Memory", text: "Gira due carte: se sono uguali, le hai trovate!", bg: "rgba(239,108,0,.97)", go: function(){ game.next(); } });
+})();
+</script>
+</body></html>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#37474f">
+<title>Area genitori</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#eceff1;color:#263238;padding:calc(env(safe-area-inset-top) + 14px) 14px 40px}
+  header{display:flex;align-items:center;gap:12px;max-width:720px;margin:0 auto 14px}
+  header a{text-decoration:none;font-size:1.5rem;background:#fff;border-radius:14px;padding:6px 12px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+  h1{font-size:1.4rem;margin:0}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;max-width:720px;margin:0 auto 14px}
+  .tabs button{border:0;border-radius:999px;padding:9px 16px;font-size:1rem;font-weight:700;background:#fff;color:#455a64;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+  .tabs button.on{background:#ff9800;color:#fff}
+  .box{background:#fff;border-radius:18px;padding:16px;max-width:720px;margin:0 auto 14px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+  .box h2{font-size:1.05rem;margin:0 0 10px;color:#455a64}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .kpi{background:#fff8e1;border-radius:14px;padding:10px;text-align:center}
+  .kpi b{display:block;font-size:1.6rem;color:#e65100}
+  .kpi span{font-size:.8rem;color:#6d4c41}
+  table{width:100%;border-collapse:collapse;font-size:.95rem}
+  td,th{padding:8px 6px;border-bottom:1px solid #eceff1;text-align:left;vertical-align:middle}
+  th{font-size:.78rem;color:#78909c;font-weight:600;text-transform:uppercase}
+  .bar{height:8px;background:#eceff1;border-radius:99px;overflow:hidden;min-width:60px}
+  .bar div{height:100%;border-radius:99px}
+  .muted{color:#90a4ae;font-size:.85rem}
+  ul{margin:0;padding-left:18px}
+  li{margin:6px 0}
+  .tip{background:#e8f5e9;border-radius:12px;padding:10px 12px;font-size:.95rem;margin-top:8px}
+  .danger{border:0;background:#ffebee;color:#c62828;border-radius:12px;padding:10px 14px;font-weight:700;font-size:.95rem}
+  .links a{display:inline-block;margin-right:12px;color:#1565c0;font-weight:600}
+  .week{display:flex;gap:6px;align-items:flex-end;height:70px}
+  .week div{flex:1;background:#ffb74d;border-radius:6px 6px 0 0;min-height:3px;position:relative}
+  .week span{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:.7rem;color:#78909c}
+</style></head><body>
+<header><a href="/">🏠</a><h1>👨‍👩‍👧 Area genitori</h1></header>
+<div class="tabs" id="tabs"></div>
+<div id="out"></div>
+<script>
+(function(){
+  var GAMES = [
+    { k: "scuola-ita", n: "A scuola – Italiano", e: "✏️", st: function(p){ var s = get("scuola", p); return s && s.ita ? s.ita.level : null; } },
+    { k: "scuola-mat", n: "A scuola – Matematica", e: "🔢", st: function(p){ var s = get("scuola", p); return s && s.mat ? s.mat.level : null; } },
+    { k: "leggi", n: "Leggi ad alta voce", e: "📖" }, { k: "dettato", n: "Dettato", e: "✏️", tag: "la lettera " },
+    { k: "spesa", n: "La spesa", e: "🛒" }, { k: "orologio", n: "Che ore sono?", e: "⏰" },
+    { k: "lettere", n: "Le lettere", e: "🔤", tag: "la lettera " }, { k: "conta", n: "Conta con me", e: "🧮", tag: "contare fino a " },
+    { k: "colori", n: "Colori e forme", e: "🎨" }, { k: "versi", n: "Chi fa questo verso?", e: "🐮", tag: "il verso di: " },
+    { k: "memory", n: "Memory", e: "🃏" }, { k: "concetti", n: "Grande e piccolo", e: "🐘" },
+    { k: "tesoro", n: "Caccia al tesoro", e: "🗺️" }, { k: "statue", n: "Statue musicali", e: "🗿" }
+  ];
+  var players = []; try { players = JSON.parse(localStorage.getItem("giocatori") || "[]"); } catch (e) {}
+  function sfx(p){ return p ? "@" + p.toLowerCase() : ""; }
+  function get(k, p){ try { return JSON.parse(localStorage.getItem(k + sfx(p)) || "null"); } catch (e) { return null; } }
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function ago(t){ if (!t) return "mai"; var d = (Date.now() - t) / 864e5; return d < 1 ? "oggi" : d < 2 ? "ieri" : Math.floor(d) + " giorni fa"; }
+  var list = players.map(function(p){ return p.name; });
+  if (localStorage.getItem("stats")) list.push("");
+  var cur = list.indexOf(localStorage.getItem("giocatore") || "") >= 0 ? localStorage.getItem("giocatore") : list[0];
+
+  function tabs(){
+    var t = document.getElementById("tabs"); t.innerHTML = "";
+    list.forEach(function(n){ var b = document.createElement("button"); b.textContent = n || "Senza nome"; b.className = n === cur ? "on" : ""; b.onclick = function(){ cur = n; tabs(); render(); }; t.appendChild(b); });
+  }
+  function render(){
+    var out = document.getElementById("out");
+    if (!list.length) { out.innerHTML = '<div class="box">Ancora nessun dato: quando i bambini giocano, qui vedrai i loro progressi.</div>'; return; }
+    var p = cur, stats = get("stats", p) || {}, info = players.filter(function(x){ return x.name === p; })[0];
+    var tot = 0, ok = 0, days = {}, week = [];
+    for (var i = 6; i >= 0; i--) { var d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); week.push([d, 0]); }
+    Object.keys(stats).forEach(function(k){ var g = stats[k]; tot += g.ok + g.ko; ok += g.ok; Object.keys(g.days || {}).forEach(function(d){ days[d] = (days[d] || 0) + g.days[d]; }); });
+    week.forEach(function(w){ w[1] = days[w[0]] || 0; });
+    var maxW = Math.max.apply(null, week.map(function(w){ return w[1]; }).concat([1]));
+    var h = '<div class="box"><h2>' + esc(p || "Senza nome") + (info && info.age ? " · " + info.age + " anni" : "") + '</h2><div class="kpis">' +
+      '<div class="kpi"><b>' + tot + '</b><span>risposte totali</span></div>' +
+      '<div class="kpi"><b>' + (tot ? Math.round(ok / tot * 100) : 0) + '%</b><span>giuste</span></div>' +
+      '<div class="kpi"><b>' + Object.keys(days).length + '</b><span>giorni di gioco</span></div></div>' +
+      '<h2 style="margin-top:16px">Ultimi 7 giorni</h2><div class="week">' + week.map(function(w){ var dd = new Date(w[0]); return '<div style="height:' + Math.round(w[1] / maxW * 100) + '%"><span>' + ["D","L","M","M","G","V","S"][dd.getDay()] + '</span></div>'; }).join("") + '</div><div style="height:16px"></div></div>';
+
+    // giochi
+    var rows = "";
+    GAMES.forEach(function(g){
+      var s = stats[g.k], lv = g.st ? g.st(p) : (get(g.k, p) || {}).level;
+      if (!s && lv == null) return;
+      var n = s ? s.ok + s.ko : 0, pc = n ? Math.round(s.ok / n * 100) : 0, col = pc >= 80 ? "#43a047" : pc >= 60 ? "#fb8c00" : "#e53935";
+      rows += "<tr><td>" + g.e + " " + g.n + '<div class="muted">' + (s ? ago(s.last) : "") + "</div></td><td>" + (lv != null ? "Liv. " + (lv + 1) : "–") + "</td><td>" + n +
+        '</td><td><div class="bar"><div style="width:' + pc + "%;background:" + col + '"></div></div><div class="muted">' + (n ? pc + "% giuste" : "") + "</div></td></tr>";
+    });
+    h += '<div class="box"><h2>Giochi</h2>' + (rows ? "<table><tr><th>Gioco</th><th>Livello</th><th>Risposte</th><th>Precisione</th></tr>" + rows + "</table>" : '<span class="muted">Non ha ancora giocato.</span>') + "</div>";
+
+    // da ripassare / punti forti
+    var weak = [], strong = [];
+    GAMES.forEach(function(g){
+      var s = stats[g.k]; if (!s || !s.tags) return;
+      Object.keys(s.tags).forEach(function(t){ var v = s.tags[t], n = v[0] + v[1];
+        if (v[1] >= 2 && v[1] / n >= 0.4) weak.push({ g: g, t: t, ok: v[0], ko: v[1] });
+        if (v[0] >= 4 && v[1] / n < 0.15) strong.push({ g: g, t: t, ok: v[0], ko: v[1] }); });
+    });
+    weak.sort(function(a, b){ return b.ko - a.ko; }); strong.sort(function(a, b){ return b.ok - a.ok; });
+    function lbl(x){ return x.g.e + " " + x.g.n + ": <b>" + esc((x.g.tag || "") + x.t) + "</b>"; }
+    h += '<div class="box"><h2>🔎 Da ripassare</h2>' + (weak.length ? "<ul>" + weak.slice(0, 8).map(function(x){ return "<li>" + lbl(x) + ' <span class="muted">— sbagliato ' + x.ko + (x.ok + x.ko > x.ko ? " volte su " + (x.ok + x.ko) : " volte") + "</span></li>"; }).join("") + "</ul>" : '<span class="muted">Niente di particolare per ora 👍</span>') +
+      (weak.length ? '<div class="tip">💡 Consiglio: riprendete insieme questi punti, anche con un gioco a voce in macchina o a tavola.</div>' : "") + "</div>";
+    h += '<div class="box"><h2>⭐ Va forte in</h2>' + (strong.length ? "<ul>" + strong.slice(0, 6).map(function(x){ return "<li>" + lbl(x) + "</li>"; }).join("") + "</ul>" : '<span class="muted">Servono ancora un po\' di partite.</span>') + "</div>";
+    h += '<div class="box"><button class="danger" id="reset">Azzera i progressi di ' + esc(p || "Senza nome") + '</button></div>';
+    h += '<div class="box links"><a href="/admin">🔔 Invia una notifica</a><a href="/tesoro">🗺️ Nascondi i tesori</a></div>';
+    out.innerHTML = h;
+    document.getElementById("reset").onclick = function(){
+      if (!confirm("Vuoi davvero azzerare stelle, livelli e statistiche di " + (p || "Senza nome") + "?")) return;
+      var suf = sfx(p), del = [];
+      for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (p ? k.slice(-suf.length) === suf : k.indexOf("@") < 0 && /^(stats|conta|lettere|scuola|colori|versi|memory|concetti|dettato|leggi|spesa|orologio|tesoro|statue)$/.test(k)) del.push(k); }
+      del.forEach(function(k){ localStorage.removeItem(k); }); render();
+    };
+  }
+  tabs(); render();
+})();
+</script>
+</body></html>

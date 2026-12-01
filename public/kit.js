@@ -1,0 +1,153 @@
+// Gentile Giochi - funzioni comuni a tutti i giochi
+(function(){
+  var G = window.G = {};
+  G.$ = function(id){ return document.getElementById(id); };
+  G.rnd = function(n){ return Math.floor(Math.random() * n); };
+  G.pick = function(a){ return a[G.rnd(a.length)]; };
+  G.shuffle = function(a){ for (var i = a.length - 1; i > 0; i--) { var j = G.rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+  G.E = function(){ return String.fromCodePoint.apply(null, arguments); };
+  G.COLS = ["#ef5350","#ab47bc","#29b6f6","#ff9800","#66bb6a","#ec407a","#7e57c2","#26a69a"];
+  G.norm = function(s){ return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim(); };
+  G.NUM = ["zero","uno","due","tre","quattro","cinque","sei","sette","otto","nove","dieci","undici","dodici","tredici","quattordici","quindici","sedici","diciassette","diciotto","diciannove","venti"];
+
+
+  // parole con sillabe ed emoji (per dettato e lettura)
+  G.WORDS = [
+    ["APE",["A","PE"],[0x1F41D]],["UVA",["U","VA"],[0x1F347]],["ORSO",["OR","SO"],[0x1F43B]],
+    ["CANE",["CA","NE"],[0x1F436]],["LUNA",["LU","NA"],[0x1F319]],["MELA",["ME","LA"],[0x1F34E]],["PERA",["PE","RA"],[0x1F350]],
+    ["SOLE",["SO","LE"],[0x2600,0xFE0F]],["NAVE",["NA","VE"],[0x1F6A2]],["TOPO",["TO","PO"],[0x1F42D]],["RANA",["RA","NA"],[0x1F438]],
+    ["CASA",["CA","SA"],[0x1F3E0]],["MANO",["MA","NO"],[0x270B]],["PANE",["PA","NE"],[0x1F35E]],["LUPO",["LU","PO"],[0x1F43A]],
+    ["DADO",["DA","DO"],[0x1F3B2]],["FATA",["FA","TA"],[0x1F9DA]],["MARE",["MA","RE"],[0x1F30A]],["NASO",["NA","SO"],[0x1F443]],
+    ["PATATA",["PA","TA","TA"],[0x1F954]],["BANANA",["BA","NA","NA"],[0x1F34C]],["GELATO",["GE","LA","TO"],[0x1F366]],
+    ["LIMONE",["LI","MO","NE"],[0x1F34B]],["PECORA",["PE","CO","RA"],[0x1F411]],["BALENA",["BA","LE","NA"],[0x1F433]],
+    ["CAROTA",["CA","RO","TA"],[0x1F955]],["CAMION",["CA","MION"],[0x1F69A]],["MATITA",["MA","TI","TA"],[0x270F,0xFE0F]],
+    ["TELEFONO",["TE","LE","FO","NO"],[0x1F4DE]],["POMODORO",["PO","MO","DO","RO"],[0x1F345]]
+  ];
+  G.wemo = function(w){ return G.E.apply(null, w[2]); };
+  // nome delle lettere come si pronunciano
+  G.LETTER = { A:"a",B:"bi",C:"ci",D:"di",E:"e",F:"effe",G:"gi",H:"acca",I:"i",L:"elle",M:"emme",N:"enne",O:"o",P:"pi",Q:"cu",R:"erre",S:"esse",T:"ti",U:"u",V:"vu",Z:"zeta" };
+
+  // ---- giocatore e salvataggi ----
+  G.name = function(){ return window.NM ? NM() : ""; };
+  G.key = function(k){ return window.PK ? PK(k) : k; };
+  G.load = function(k, def){ try { var v = JSON.parse(localStorage.getItem(G.key(k)) || "null"); if (v) return v; } catch (e) {} return JSON.parse(JSON.stringify(def)); };
+  G.save = function(k, v){ try { localStorage.setItem(G.key(k), JSON.stringify(v)); } catch (e) {} };
+  G.bravo = function(){ return window.BR ? BR() : "Bravo! "; };
+
+  // ---- registro risposte (per la pagina genitori) ----
+  G.log = function(game, ok, tag){
+    try {
+      var k = G.key("stats"), s = JSON.parse(localStorage.getItem(k) || "{}"), g = s[game] || (s[game] = { ok: 0, ko: 0, tags: {}, days: {} });
+      var d = new Date().toISOString().slice(0, 10);
+      ok ? g.ok++ : g.ko++; g.last = Date.now(); g.days[d] = (g.days[d] || 0) + 1;
+      if (tag !== undefined && tag !== null && tag !== "") { var t = g.tags[tag] || (g.tags[tag] = [0, 0]); t[ok ? 0 : 1]++; }
+      var ks = Object.keys(g.days).sort(); while (ks.length > 60) delete g.days[ks.shift()];
+      localStorage.setItem(k, JSON.stringify(s));
+    } catch (e) {}
+  };
+  window.LOG = G.log;
+
+  // ---- voce ----
+  var voice = null;
+  function pickVoice(){ try { var v = speechSynthesis.getVoices(); for (var i = 0; i < v.length; i++) if (/^it/i.test(v[i].lang)) { voice = v[i]; if (/google|alice|federica|elsa/i.test(v[i].name)) break; } } catch (e) {} }
+  if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  G.say = function(t, then, rate){
+    var done = false; function fin(){ if (!done) { done = true; if (then) then(); } }
+    if (!("speechSynthesis" in window)) { setTimeout(fin, 50); return; }
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(t); u.lang = "it-IT"; if (voice) u.voice = voice; u.rate = rate || 0.9; u.pitch = 1.12;
+    u.onend = fin; u.onerror = fin; speechSynthesis.speak(u);
+    if (then) setTimeout(fin, 900 + String(t).length * 85);
+  };
+  G.hush = function(){ try { speechSynthesis.cancel(); } catch (e) {} };
+
+  // ---- ascolto (riconoscimento vocale) ----
+  G.SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  var rec = null;
+  G.listen = function(onText, onFail, onState){
+    if (!G.SR) { onFail && onFail("nosr"); return; }
+    var got = false; G.stopListen();
+    rec = new G.SR(); rec.lang = "it-IT"; rec.interimResults = false; rec.maxAlternatives = 5; rec.continuous = false;
+    function st(v){ if (onState) onState(v); }
+    rec.onresult = function(e){ if (got) return; got = true; st(false); var a = [], r = e.results[0]; for (var i = 0; i < r.length; i++) a.push(r[i].transcript); onText(a); };
+    rec.onerror = function(e){ if (got) return; got = true; st(false); onFail && onFail(e.error || "errore"); };
+    rec.onend = function(){ st(false); if (!got) { got = true; onFail && onFail("no-speech"); } };
+    try { rec.start(); st(true); } catch (e) { got = true; st(false); onFail && onFail("start"); }
+  };
+  G.stopListen = function(){ try { if (rec) rec.abort(); } catch (e) {} rec = null; };
+
+  // ---- suoni ----
+  var ac = null;
+  G.audio = function(){ if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } else if (ac.state === "suspended") ac.resume(); return ac; };
+  G.tone = function(f, d, type, when, vol){
+    if (!ac) return; var t = ac.currentTime + (when || 0);
+    var o = ac.createOscillator(), g = ac.createGain(); o.type = type || "sine"; o.frequency.value = f;
+    g.gain.setValueAtTime(vol || 0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d);
+  };
+  G.yay = function(){ [523, 659, 784, 1047].forEach(function(f, i){ G.tone(f, 0.3, "triangle", i * 0.1, 0.25); }); };
+  G.boo = function(){ G.tone(220, 0.25, "sine", 0, 0.2); G.tone(180, 0.3, "sine", 0.15, 0.2); };
+  G.blip = function(i){ G.tone(600 + (i || 0) * 50, 0.1, "triangle", 0, 0.2); };
+  G.confetti = function(){
+    for (var i = 0; i < 40; i++) {
+      var c = document.createElement("div"); c.className = "conf";
+      c.style.left = Math.random() * 100 + "vw"; c.style.background = G.COLS[i % G.COLS.length];
+      c.style.animationDuration = (1.5 + Math.random() * 1.5) + "s"; c.style.animationDelay = Math.random() * 0.4 + "s";
+      document.body.appendChild(c);
+      (function(el){ setTimeout(function(){ el.remove(); }, 3500); })(c);
+    }
+  };
+  G.again = function(el, cls){ cls = cls || "pop"; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+
+  // ---- schermata iniziale "Gioca" ----
+  G.start = function(opt){
+    var o = document.createElement("div"); o.className = "overlay"; o.id = "gStart"; o.style.background = opt.bg || "rgba(79,195,247,.97)";
+    o.innerHTML = '<div class="big"></div><h2></h2><p></p><button class="play">▶ GIOCA</button>';
+    o.querySelector(".big").textContent = opt.emoji; o.querySelector("h2").textContent = opt.title; o.querySelector("p").textContent = opt.text || "";
+    o.querySelector("button").onclick = function(){ G.audio(); o.remove(); opt.go(); };
+    document.body.appendChild(o);
+  };
+
+  // ---- gioco con livelli, stelle e coppa ----
+  // opt: { key, levels, round(level), starsEl }
+  G.Game = function(opt){
+    var g = this; g.opt = opt; g.busy = false; g.qText = "";
+    g.st = G.load(opt.key, { level: 0, stars: 0 });
+    g.level = function(){ return Math.min(g.st.level, (opt.levels || 3) - 1); };
+    g.drawStars = function(){ var s = "", el = G.$("stars"); for (var i = 0; i < 5; i++) s += i < g.st.stars ? "⭐" : "☆"; if (el) el.textContent = s; };
+    g.ask = function(text, speech){ var q = G.$("q"); if (q) q.textContent = text; g.qText = speech || text; G.say(g.qText); };
+    g.next = function(){ g.busy = false; opt.round(g.level()); };
+    g.win = function(msg, tag, delay){
+      if (g.busy) return; g.busy = true; G.yay(); G.confetti(); G.log(opt.key, true, tag);
+      g.st.stars++;
+      if (g.st.stars >= 5) {
+        g.st.stars = 0; var up = g.st.level < (opt.levels || 3) - 1; if (up) g.st.level++; G.save(opt.key, g.st); g.drawStars();
+        G.say(msg + " Hai vinto una coppa!");
+        setTimeout(function(){ g.cup(up ? "Livello " + (g.st.level + 1) + "!" : ""); }, 1700);
+      } else { G.save(opt.key, g.st); g.drawStars(); G.say(msg); setTimeout(g.next, delay || 2900); }
+    };
+    g.wrong = function(msg, tag){ G.boo(); G.log(opt.key, false, tag); if (msg) G.say(msg); };
+    g.cup = function(sub){
+      var w = G.$("gWin");
+      if (!w) { w = document.createElement("div"); w.id = "gWin"; w.className = "overlay"; w.innerHTML = '<div class="big">🏆</div><h2>Hai vinto una coppa!</h2><p style="color:#5d4037;font-size:1.4rem;font-weight:800"></p><button class="play">▶ ANCORA</button>'; document.body.appendChild(w); }
+      w.querySelector("p").textContent = sub || "";
+      w.querySelector("button").onclick = function(){ w.style.display = "none"; g.next(); };
+      w.style.display = "flex"; G.confetti(); G.confetti();
+    };
+    // bottoni di risposta: items = [{label, value, emo, tag}]
+    g.choice = function(box, items, correct, okMsg, wrongMsg, tag, after){
+      box.innerHTML = ""; box.className = "ans" + (items.length === 4 ? " four" : "");
+      items.forEach(function(it, i){
+        var b = document.createElement("button"); b.className = "a" + (it.emo ? " emo" : ""); b.style.background = G.COLS[i % 4]; b.textContent = it.label;
+        b.onclick = function(){
+          if (g.busy || b.classList.contains("no")) return;
+          if (it.value === correct) { b.classList.add("ok"); if (after) after(); g.win(typeof okMsg === "function" ? okMsg() : okMsg, tag); }
+          else { b.classList.add("no"); g.wrong(wrongMsg ? wrongMsg(it) : "Riprova!", tag); }
+        };
+        box.appendChild(b);
+      });
+    };
+    var rep = G.$("rep"); if (rep) rep.onclick = function(){ G.say(g.qText); };
+    g.drawStars();
+  };
+})();

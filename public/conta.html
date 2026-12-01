@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#4fc3f7">
+<title>Conta con me</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{margin:0;height:100%;overflow:hidden;font-family:"Comic Sans MS","Chalkboard SE",system-ui,sans-serif;background:linear-gradient(#4fc3f7,#b3e5fc 60%,#aed581 60%,#7cb342);color:#263238;touch-action:manipulation}
+  .top{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));z-index:3}
+  .btn{background:#fff;border:0;border-radius:18px;padding:8px 14px;font-size:1.6rem;box-shadow:0 4px 0 rgba(0,0,0,.15);text-decoration:none;color:#333}
+  .btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.15)}
+  #stars{font-size:1.7rem;letter-spacing:2px;background:rgba(255,255,255,.7);border-radius:18px;padding:4px 12px}
+  .game{height:100%;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 74px) 12px calc(env(safe-area-inset-bottom) + 16px)}
+  #q{font-size:clamp(1.5rem,6vw,2.4rem);font-weight:900;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.2);text-align:center;margin:0 0 8px;min-height:1.3em}
+  #items{flex:1;width:100%;max-width:640px;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:2vmin;padding:2vmin;background:rgba(255,255,255,.55);border-radius:28px}
+  .it{position:relative;line-height:1;cursor:pointer;transition:transform .15s;animation:in .4s backwards}
+  .it.done{transform:scale(.85);filter:saturate(.6)}
+  .it .n{position:absolute;right:-6px;top:-6px;background:#e53935;color:#fff;border-radius:50%;width:1.6em;height:1.6em;font-size:max(14px,.25em);display:flex;align-items:center;justify-content:center;font-weight:900;font-family:system-ui;animation:pop .25s}
+  @keyframes in{from{transform:scale(0) rotate(-30deg)}}
+  @keyframes pop{from{transform:scale(0)}}
+  #ans{display:flex;gap:4vw;margin-top:16px;justify-content:center}
+  .a{width:min(26vw,130px);height:min(26vw,130px);border:0;border-radius:32px;font-size:min(15vw,78px);font-weight:900;color:#fff;font-family:inherit;box-shadow:0 8px 0 rgba(0,0,0,.2)}
+  .a:active{transform:translateY(5px);box-shadow:0 3px 0 rgba(0,0,0,.2)}
+  .a.no{opacity:.35;animation:wob .4s}
+  .a.ok{animation:big .6s}
+  @keyframes wob{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+  @keyframes big{50%{transform:scale(1.25)}}
+  .c1{background:#ef5350}.c2{background:#ab47bc}.c3{background:#29b6f6}
+  #start,#win{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:rgba(79,195,247,.96);text-align:center;padding:20px}
+  #win{display:none;background:rgba(255,213,79,.97)}
+  .big{font-size:6rem;animation:bounce 1s infinite alternate}
+  @keyframes bounce{to{transform:translateY(-16px)}}
+  .play{font-size:2.4rem;font-weight:900;font-family:inherit;padding:20px 48px;border:0;border-radius:999px;background:#43a047;color:#fff;box-shadow:0 8px 0 #1b5e20}
+  .play:active{transform:translateY(5px);box-shadow:0 3px 0 #1b5e20}
+  h2{margin:0;font-size:2.2rem;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.2)}
+  .conf{position:fixed;top:-20px;width:12px;height:18px;z-index:9;pointer-events:none;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style></head><body>
+<div class="top"><a class="btn" href="/">&#x1F3E0;</a><div id="stars"></div><button class="btn" id="rep">&#x1F50A;</button></div>
+<div class="game">
+  <div id="q"></div>
+  <div id="items"></div>
+  <div id="ans"></div>
+</div>
+<div id="start">
+  <div class="big">&#x1F9EE;</div>
+  <h2>Conta con me!</h2>
+  <button class="play" id="go">&#x25B6; GIOCA</button>
+</div>
+<div id="win">
+  <div class="big">&#x1F3C6;</div>
+  <h2 id="wint">Bravissimo!</h2>
+  <button class="play" id="next">&#x25B6; ANCORA</button>
+</div>
+<script>
+(function(){
+  var E = String.fromCodePoint;
+  var THINGS = [
+    {e:0x1F34E,s:"mela",p:"mele",f:1},{e:0x2B50,s:"stella",p:"stelle",f:1},{e:0x1F41F,s:"pesce",p:"pesci",f:0},
+    {e:0x1F431,s:"gatto",p:"gatti",f:0},{e:0x1F388,s:"palloncino",p:"palloncini",f:0},{e:0x1F697,s:"macchina",p:"macchine",f:1},
+    {e:0x1F33C,s:"fiore",p:"fiori",f:0},{e:0x1F436,s:"cane",p:"cani",f:0},{e:0x1F353,s:"fragola",p:"fragole",f:1},
+    {e:0x1F98B,s:"farfalla",p:"farfalle",f:1},{e:0x1F986,s:"papera",p:"papere",f:1},{e:0x1F995,s:"dinosauro",p:"dinosauri",f:0},
+    {e:0x1F34C,s:"banana",p:"banane",f:1},{e:0x1F422,s:"tartaruga",p:"tartarughe",f:1},{e:0x1F680,s:"razzo",p:"razzi",f:0}
+  ];
+  var W = ["zero","uno","due","tre","quattro","cinque","sei","sette","otto","nove","dieci"];
+  var LEVELS = [5, 7, 10];
+  var st = { level: 0, stars: 0 };
+  try { var sv = JSON.parse(localStorage.getItem(PK("conta")) || "null"); if (sv) st = sv; } catch (e) {}
+  function save(){ try { localStorage.setItem(PK("conta"), JSON.stringify(st)); } catch (e) {} }
+
+  var qEl = document.getElementById("q"), itemsEl = document.getElementById("items"), ansEl = document.getElementById("ans"), starsEl = document.getElementById("stars");
+  var cur = null, n = 0, tapped = 0, lastThing = -1, busy = false;
+
+  // voce
+  var voice = null;
+  function pickVoice(){ var v = speechSynthesis.getVoices(); for (var i = 0; i < v.length; i++) if (/^it/i.test(v[i].lang)) { voice = v[i]; if (/google|alice|federica|elsa/i.test(v[i].name)) break; } }
+  if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  function say(t, cancel){
+    if (!("speechSynthesis" in window)) return;
+    if (cancel !== false) speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(t); u.lang = "it-IT"; if (voice) u.voice = voice; u.rate = 0.9; u.pitch = 1.15;
+    speechSynthesis.speak(u);
+  }
+  // suoni
+  var ac = null;
+  function tone(f, d, type, when, vol){
+    if (!ac) return; var t = ac.currentTime + (when || 0);
+    var o = ac.createOscillator(), g = ac.createGain(); o.type = type || "sine"; o.frequency.value = f;
+    g.gain.setValueAtTime(vol || 0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d);
+  }
+  function popS(i){ tone(500 + i * 60, 0.12, "triangle", 0, 0.25); }
+  function yay(){ [523, 659, 784, 1047].forEach(function(f, i){ tone(f, 0.3, "triangle", i * 0.1, 0.25); }); }
+  function boo(){ tone(220, 0.25, "sine", 0, 0.2); tone(180, 0.3, "sine", 0.15, 0.2); }
+
+  function drawStars(){ var s = ""; for (var i = 0; i < 5; i++) s += i < st.stars ? E(0x2B50) : E(0x2606); starsEl.textContent = s; }
+  function question(){ return (cur.f ? "Quante " : "Quanti ") + cur.p + " ci sono?"; }
+  function answerText(){ return n === 1 ? "C'\u00E8 " + (cur.f ? "una " : "un ") + cur.s + "!" : "Sono " + W[n] + " " + cur.p + "!"; }
+
+  function round(){
+    busy = false;
+    var max = LEVELS[Math.min(st.level, LEVELS.length - 1)];
+    var k; do { k = Math.floor(Math.random() * THINGS.length); } while (k === lastThing);
+    lastThing = k; cur = THINGS[k];
+    var prev = n; do { n = 1 + Math.floor(Math.random() * max); } while (n === prev && max > 1);
+    tapped = 0;
+    qEl.textContent = question();
+    var size = n <= 3 ? 22 : n <= 6 ? 17 : 13;
+    itemsEl.innerHTML = "";
+    for (var i = 0; i < n; i++) {
+      var d = document.createElement("div"); d.className = "it"; d.style.fontSize = size + "vmin"; d.style.animationDelay = (i * 0.08) + "s";
+      d.textContent = E(cur.e);
+      d.onclick = tapItem;
+      itemsEl.appendChild(d);
+    }
+    var opts = [n];
+    while (opts.length < 3) { var o = Math.max(1, Math.min(max + 1, n + Math.floor(Math.random() * 5) - 2)); if (opts.indexOf(o) < 0) opts.push(o); }
+    opts.sort(function(){ return Math.random() - 0.5; });
+    ansEl.innerHTML = "";
+    opts.forEach(function(v, i){
+      var b = document.createElement("button"); b.className = "a c" + (i + 1); b.textContent = v;
+      b.onclick = function(){ pick(b, v); };
+      ansEl.appendChild(b);
+    });
+    say(question());
+  }
+  function tapItem(){
+    if (this.classList.contains("done") || busy) return;
+    tapped++; this.classList.add("done");
+    var b = document.createElement("span"); b.className = "n"; b.textContent = tapped; this.appendChild(b);
+    popS(tapped); say(W[tapped]);
+  }
+  function pick(b, v){
+    if (busy || b.classList.contains("no")) return;
+    if (v === n) {
+      busy = true; b.classList.add("ok"); yay(); confetti(); LOG("conta", true, String(n));
+      var t = answerText();
+      st.stars++;
+      if (st.stars >= 5) {
+        st.stars = 0; st.level = Math.min(st.level + 1, LEVELS.length - 1); save(); drawStars();
+        say(t + " Hai vinto una coppa!");
+        setTimeout(function(){ document.getElementById("wint").textContent = "Hai vinto una coppa!"; document.getElementById("win").style.display = "flex"; confetti(); confetti(); }, 1500);
+      } else {
+        save(); drawStars(); say(t + " " + BR());
+        setTimeout(round, 2800);
+      }
+    } else {
+      b.classList.add("no"); boo(); LOG("conta", false, String(n));
+      say("Non sono " + W[v] + ". Prova a toccarli e contiamo insieme!");
+    }
+  }
+  function confetti(){
+    var cols = ["#ef5350","#ffca28","#66bb6a","#29b6f6","#ab47bc","#ff7043"];
+    for (var i = 0; i < 40; i++) {
+      var c = document.createElement("div"); c.className = "conf";
+      c.style.left = Math.random() * 100 + "vw"; c.style.background = cols[i % cols.length];
+      c.style.animationDuration = (1.5 + Math.random() * 1.5) + "s"; c.style.animationDelay = Math.random() * 0.4 + "s";
+      document.body.appendChild(c);
+      (function(el){ setTimeout(function(){ el.remove(); }, 3500); })(c);
+    }
+  }
+  document.getElementById("rep").onclick = function(){ if (cur) say(question()); };
+  document.getElementById("go").onclick = function(){
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+    document.getElementById("start").style.display = "none";
+    round();
+  };
+  document.getElementById("next").onclick = function(){ document.getElementById("win").style.display = "none"; round(); };
+  drawStars();
+})();
+</script>
+</body></html>

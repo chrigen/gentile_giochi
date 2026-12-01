@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Invia notifica</title>
+<style>
+  body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#fff3e0;display:flex;justify-content:center;padding:24px 16px}
+  form{background:#fff;border-radius:20px;padding:22px;width:100%;max-width:440px;box-shadow:0 6px 20px rgba(0,0,0,.08)}
+  h1{margin:0 0 16px;font-size:1.4rem}
+  label{display:block;font-weight:600;margin:12px 0 4px;font-size:.9rem}
+  input,textarea,select{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #ddd;border-radius:10px;font-size:1rem;font-family:inherit}
+  textarea{min-height:80px}
+  button{margin-top:18px;width:100%;padding:14px;border:0;border-radius:12px;background:#ef6c00;color:#fff;font-size:1.1rem;font-weight:700}
+  #out{margin-top:14px;font-size:.95rem;white-space:pre-wrap}
+</style></head><body>
+<form id="f">
+  <h1>&#x1F514; Invia una notifica</h1>
+  <label>Password</label><input id="k" type="password" autocomplete="current-password" required>
+  <label>Titolo</label><input id="t" value="Gentile Giochi" required>
+  <label>Messaggio</label><textarea id="m" required></textarea>
+  <label>Apri al tocco</label>
+  <select id="u"><option value="/">Pagina iniziale</option><option value="/scuola">A scuola</option><option value="/leggi">Leggi ad alta voce</option><option value="/dettato">Dettato</option><option value="/spesa">La spesa</option><option value="/orologio">Che ore sono?</option><option value="/colori">Colori e forme</option><option value="/versi">Chi fa questo verso?</option><option value="/memory">Memory</option><option value="/concetti">Grande e piccolo</option><option value="/tesoro">Caccia al tesoro</option><option value="/statue">Statue musicali</option><option value="/lettere">Le lettere</option><option value="/conta">Conta con me</option><option value="/contakm">Contachilometri</option></select>
+  <button>Invia a tutti</button>
+  <div id="out"></div>
+</form>
+<script>
+(function(){
+  var k = document.getElementById("k"), out = document.getElementById("out");
+  try { k.value = sessionStorage.getItem("ak") || ""; } catch (e) {}
+  document.getElementById("f").onsubmit = function(ev){
+    ev.preventDefault(); out.textContent = "Invio in corso...";
+    try { sessionStorage.setItem("ak", k.value); } catch (e) {}
+    fetch("/api/send", { method: "POST", headers: { "content-type": "application/json", "x-admin-key": k.value },
+      body: JSON.stringify({ title: document.getElementById("t").value, body: document.getElementById("m").value, url: document.getElementById("u").value }) })
+      .then(function(r){ return r.json().then(function(j){ return { ok: r.ok, j: j }; }); })
+      .then(function(x){ out.textContent = x.ok ? "Inviata a " + x.j.sent + " dispositivi su " + x.j.total + (x.j.removed ? " (" + x.j.removed + " non piu attivi, rimossi)" : "") : "Errore: " + (x.j.error || "sconosciuto"); })
+      .catch(function(){ out.textContent = "Errore di rete"; });
+  };
+})();
+</script>
+</body></html>

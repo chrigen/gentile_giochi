@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#2e7d32">
+<title>Caccia al tesoro</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#66bb6a,#26a69a)}
+  .panel{display:none;flex-direction:column;align-items:center;gap:14px;width:100%;max-width:460px}
+  .panel.on{display:flex}
+  .list{width:100%;display:flex;flex-direction:column;gap:10px}
+  .tr{display:flex;align-items:center;gap:10px;background:#fff;border-radius:18px;padding:10px 14px;box-shadow:0 4px 0 rgba(0,0,0,.12);font-size:1.1rem}
+  .tr .n{font-size:1.8rem}
+  .tr .x{margin-left:auto;border:0;background:#ffcdd2;border-radius:12px;font-size:1.1rem;padding:6px 10px}
+  .note{color:#fff;font-size:1rem;text-align:center;max-width:380px}
+  #radar{position:relative;width:min(70vw,300px);height:min(70vw,300px);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff;font-weight:900;box-shadow:0 0 0 10px rgba(255,255,255,.3),0 10px 0 rgba(0,0,0,.15);transition:background .6s}
+  #radar.pulse{animation:beat 1s infinite}
+  @keyframes beat{50%{transform:scale(1.05)}}
+  #temp{font-size:min(11vw,46px);text-shadow:0 3px 0 rgba(0,0,0,.25)}
+  #ico{font-size:min(20vw,84px);line-height:1}
+  #dist{color:#fff;font-size:1.2rem;font-weight:800}
+  #trend{color:#fff;font-size:1.4rem;font-weight:900;min-height:1.4em}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage">
+  <div id="q">Caccia al tesoro</div>
+  <div class="area">
+    <div class="panel on" id="pMenu">
+      <div style="font-size:5rem">🗺️</div>
+      <button class="play" id="goFind">🔍 CERCA IL TESORO</button>
+      <button class="play alt" id="goHide">👨 NASCONDI (genitori)</button>
+      <div class="note" id="count"></div>
+    </div>
+    <div class="panel" id="pHide">
+      <div class="note">Vai nel posto dove vuoi nascondere il tesoro (all'aperto) e tocca il pulsante. Puoi nasconderne fino a 5.</div>
+      <button class="play" id="here">📍 NASCONDI QUI</button>
+      <div class="note" id="acc"></div>
+      <div class="list" id="list"></div>
+      <button class="btn" id="hideDone">✅ Fatto</button>
+    </div>
+    <div class="panel" id="pFind">
+      <div id="radar"><div id="ico">❄️</div><div id="temp">Freddo</div></div>
+      <div id="trend"></div>
+      <div id="dist"></div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var ICONS = ["💎","👑","🪙","🧸","⭐"];
+  var LEVELS = [[40, "Freddo", "❄️", "#1e88e5"], [20, "Tiepido", "🌤️", "#00acc1"], [10, "Fuochino", "🔥", "#fb8c00"], [0, "Fuoco!", "🔥🔥", "#e53935"]];
+  var FOUND = 5; // metri
+  var trs = []; try { trs = JSON.parse(localStorage.getItem("tesori") || "[]"); } catch (e) {}
+  function saveT(){ try { localStorage.setItem("tesori", JSON.stringify(trs)); } catch (e) {} }
+  var game = new G.Game({ key: "tesoro", levels: 1, round: function(){} });
+  var watch = null, onPos = null, pos = null, target = -1, lastBand = -1, lastD = null, lastSay = 0;
+  function panel(id){ ["pMenu","pHide","pFind"].forEach(function(p){ G.$(p).classList.toggle("on", p === id); }); }
+  function hav(a, b){ var R = 6371000, dl = (b.lat - a.lat) * Math.PI / 180, dn = (b.lon - a.lon) * Math.PI / 180, s = Math.sin(dl / 2) * Math.sin(dl / 2) + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dn / 2) * Math.sin(dn / 2); return 2 * R * Math.asin(Math.sqrt(s)); }
+  function gps(cb){
+    if (!navigator.geolocation) { G.say("Questo telefono non ha il GPS."); return; }
+    onPos = cb;
+    if (watch === null) watch = navigator.geolocation.watchPosition(function(p){ pos = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }; if (onPos) onPos(); }, function(e){
+      G.$("acc").textContent = G.$("dist").textContent = e.code === 1 ? "Permesso posizione negato: abilitalo nelle impostazioni." : "GPS non disponibile, vai all'aperto.";
+    }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+  }
+  function drawMenu(){ var left = trs.filter(function(t){ return !t.found; }).length; G.$("count").textContent = trs.length ? "Tesori nascosti: " + trs.length + " — da trovare: " + left : "Nessun tesoro nascosto: chiedi a mamma o papà di nasconderne uno!"; }
+  function drawList(){
+    var l = G.$("list"); l.innerHTML = "";
+    trs.forEach(function(t, i){
+      var d = document.createElement("div"); d.className = "tr";
+      d.innerHTML = '<span class="n"></span><span></span><button class="x">🗑️</button>';
+      d.children[0].textContent = t.icon; d.children[1].textContent = "Tesoro " + (i + 1) + (t.found ? " (trovato)" : "");
+      d.children[2].onclick = function(){ trs.splice(i, 1); saveT(); drawList(); };
+      l.appendChild(d);
+    });
+  }
+  // --- nascondi ---
+  G.$("goHide").onclick = function(){ G.audio(); panel("pHide"); G.$("q").textContent = "Nascondi i tesori"; drawList(); gps(function(){ G.$("acc").textContent = "Precisione GPS: ±" + Math.round(pos.acc) + " m" + (pos.acc > 15 ? " (aspetta che migliori)" : " ✔️"); }); };
+  G.$("here").onclick = function(){
+    if (!pos) { G.$("acc").textContent = "Aspetta il GPS…"; return; }
+    if (trs.length >= 5) { G.$("acc").textContent = "Massimo 5 tesori: cancellane uno."; return; }
+    // media di qualche lettura per essere piu precisi
+    var pts = [], n = 0, t = setInterval(function(){ pts.push(pos); if (++n >= 4) { clearInterval(t);
+      var lat = 0, lon = 0; pts.forEach(function(p){ lat += p.lat; lon += p.lon; });
+      trs.push({ lat: lat / pts.length, lon: lon / pts.length, icon: ICONS[trs.length % ICONS.length], found: false }); saveT(); drawList(); G.blip(3);
+      G.$("acc").textContent = "Tesoro nascosto! ✔️"; } }, 700);
+    G.$("acc").textContent = "Sto salvando il punto…";
+  };
+  G.$("hideDone").onclick = function(){ panel("pMenu"); G.$("q").textContent = "Caccia al tesoro"; drawMenu(); };
+  // --- cerca ---
+  function nextTarget(){ for (var i = 0; i < trs.length; i++) if (!trs[i].found) return i; return -1; }
+  G.$("goFind").onclick = function(){
+    G.audio();
+    if (!trs.length) { G.say("Non ci sono tesori nascosti. Chiedi a mamma o papà di nasconderne uno!"); return; }
+    if (nextTarget() < 0) { trs.forEach(function(t){ t.found = false; }); saveT(); }
+    target = nextTarget(); lastBand = -1; lastD = null;
+    panel("pFind"); game.ask("Trova il tesoro!", "Cerca il tesoro! Cammina e ascolta: se fa caldo sei vicino!");
+    gps(update); if (pos) update();
+  };
+  function update(){
+    if (target < 0 || !G.$("pFind").classList.contains("on") || !pos || game.busy) return;
+    var t = trs[target], d = hav(pos, t);
+    G.$("dist").textContent = "Precisione GPS ±" + Math.round(pos.acc) + " m";
+    if (d <= Math.max(FOUND, Math.min(pos.acc, 9))) { found(); return; }
+    var band = 0; for (var i = 0; i < LEVELS.length; i++) if (d >= LEVELS[i][0]) { band = i; break; }
+    var L = LEVELS[band], r = G.$("radar");
+    r.style.background = L[3]; G.$("temp").textContent = L[1]; G.$("ico").textContent = L[2]; r.classList.toggle("pulse", band >= 2);
+    var now = Date.now();
+    if (lastD !== null && Math.abs(d - lastD) > 3) { G.$("trend").textContent = d < lastD ? "👍 Più vicino!" : "👎 Più lontano!"; lastD = d; }
+    if (lastD === null) lastD = d;
+    if (band !== lastBand || now - lastSay > 12000) { lastBand = band; lastSay = now; G.say(L[1].replace("!", "") + (band === 3 ? "! Ci sei quasi!" : "")); G.tone(300 + band * 150, 0.2, "triangle", 0, 0.2); }
+  }
+  function found(){
+    trs[target].found = true; saveT();
+    G.$("radar").style.background = "#fdd835"; G.$("ico").textContent = trs[target].icon; G.$("temp").textContent = "Trovato!";
+    var more = nextTarget() >= 0;
+    game.next = function(){ game.busy = false; target = nextTarget(); lastBand = -1; lastD = null; if (target < 0) { panel("pMenu"); drawMenu(); G.$("q").textContent = "Caccia al tesoro"; } };
+    game.win(G.bravo() + "Hai trovato il tesoro!" + (more ? " Ce n'è un altro!" : " Li hai trovati tutti!"), "tesoro", 4000);
+  }
+  drawMenu();
+  G.$("rep").onclick = function(){ if (lastBand >= 0) G.say(LEVELS[lastBand][1]); };
+})();
+</script>
+</body></html>

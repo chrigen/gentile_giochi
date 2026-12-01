@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#5c6bc0">
+<title>Dettato</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#9fa8da,#80deea)}
+  #pic{font-size:min(28vw,22vh);line-height:1}
+  #pic.hide{filter:blur(18px) grayscale(1);opacity:.5}
+  #slots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+  .slot{width:min(11vw,58px);height:min(14vw,72px);border-radius:14px;border:4px dashed rgba(255,255,255,.9);display:flex;align-items:center;justify-content:center;font-size:min(9vw,46px);font-weight:900;color:#37474f}
+  .slot.full{background:#fff;border-style:solid;border-color:#fff;animation:pop .3s}
+  #keys{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:560px;margin-top:8px}
+  .k{width:min(17vw,80px);height:min(17vw,80px);border:0;border-radius:20px;font-size:min(10vw,48px);font-weight:900;color:#fff;font-family:inherit;box-shadow:0 6px 0 rgba(0,0,0,.2)}
+  .k:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+  #listen{font-size:1.2rem;padding:10px 18px}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage">
+  <div id="q">Scrivi la parola!</div>
+  <div class="area"><div id="pic"></div><div id="slots"></div><button class="btn" id="listen">🔊 Ascolta di nuovo</button></div>
+  <div id="keys"></div>
+</div>
+<script>
+(function(){
+  var ALPHA = "ABCDEFGILMNOPRSTUVZ", w = null, pos = 0, last = "", miss = 0;
+  var game = new G.Game({ key: "dettato", levels: 3, round: round });
+  function slow(){ return w[1].join(", ").toLowerCase(); }
+  function dict(){ G.say("Scrivi: " + w[0].toLowerCase() + ". " + slow() + ". " + w[0].toLowerCase(), null, 0.8); }
+  G.$("listen").onclick = dict; G.$("rep").onclick = dict;
+  function round(L){
+    var pool = G.WORDS.filter(function(x){ return L === 0 ? x[0].length <= 4 : L === 1 ? x[0].length <= 6 : true; });
+    do { w = G.pick(pool); } while (w[0] === last); last = w[0]; pos = 0; miss = 0;
+    var pic = G.$("pic"); pic.textContent = G.wemo(w); pic.className = L === 2 ? "hide" : ""; G.again(pic);
+    var sl = G.$("slots"); sl.innerHTML = "";
+    for (var i = 0; i < w[0].length; i++) { var d = document.createElement("div"); d.className = "slot"; sl.appendChild(d); }
+    var letters = w[0].split(""), extra = L === 0 ? 1 : L === 1 ? 2 : 3;
+    while (extra > 0) { var c = ALPHA.charAt(G.rnd(ALPHA.length)); if (letters.indexOf(c) < 0) { letters.push(c); extra--; } }
+    var keys = G.$("keys"); keys.innerHTML = "";
+    G.shuffle(letters).forEach(function(ch, i){
+      var b = document.createElement("button"); b.className = "k"; b.textContent = ch; b.style.background = G.COLS[i % G.COLS.length];
+      b.onclick = function(){ press(b, ch); };
+      keys.appendChild(b);
+    });
+    G.$("q").textContent = "Scrivi la parola!"; game.qText = "Scrivi: " + w[0].toLowerCase();
+    dict();
+  }
+  function press(b, ch){
+    if (game.busy || b.classList.contains("used")) return;
+    var need = w[0].charAt(pos);
+    if (ch === need) {
+      b.classList.add("used"); var s = G.$("slots").children[pos]; s.textContent = ch; s.className = "slot full"; pos++; miss = 0;
+      if (pos === w[0].length) { G.$("pic").className = ""; game.win(G.bravo() + "Hai scritto " + w[0].toLowerCase() + "!"); }
+      else { G.blip(pos); G.say(G.LETTER[ch] || ch.toLowerCase()); }
+    } else {
+      G.again(b, "shake");
+      miss++;
+      game.wrong("Questa è la " + (G.LETTER[ch] || ch) + ". Ascolta bene: " + slow() + (miss >= 2 ? ". Ora ci vuole la " + (G.LETTER[need] || need) : ""), need);
+    }
+  }
+  G.start({ emoji: "✏️", title: "Dettato", text: "Ascolta la parola e scrivila con le lettere!", bg: "rgba(92,107,192,.97)", go: function(){ game.next(); } });
+})();
+</script>
+</body></html>

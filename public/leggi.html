@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#00897b">
+<title>Leggi ad alta voce</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#4db6ac,#9575cd)}
+  #word{background:#fff;color:#37474f;padding:10px 26px;border-radius:26px;box-shadow:0 6px 0 rgba(0,0,0,.15);font-size:min(13vw,66px);font-weight:900;letter-spacing:.08em;text-align:center;max-width:94vw}
+  #word.phrase{font-size:min(8.5vw,44px);letter-spacing:.04em}
+  #pic{font-size:min(30vw,22vh);line-height:1;min-height:1em}
+  #pic.hide{visibility:hidden}
+  #mic{width:min(36vw,150px);height:min(36vw,150px);border-radius:50%;border:0;background:#fff;font-size:min(18vw,72px);box-shadow:0 8px 0 rgba(0,0,0,.2)}
+  #mic.on{background:#ff5252;animation:pulse 1s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,82,82,.7)}100%{box-shadow:0 0 0 30px rgba(255,82,82,0)}}
+  #heard{color:#fff;font-size:1.15rem;min-height:1.4em;text-align:center;max-width:360px}
+  .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .row .btn{font-size:1.15rem}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage">
+  <div id="q">Leggi ad alta voce!</div>
+  <div class="area">
+    <div id="pic" class="hide"></div>
+    <div id="word"></div>
+    <button id="mic">🎤</button>
+    <div id="heard"></div>
+    <div class="row"><button class="btn" id="help">🔊 Aiutami</button><button class="btn" id="skip">⏭️ Un'altra</button></div>
+  </div>
+  <div class="ans" id="ans"></div>
+</div>
+<script>
+(function(){
+  var PHRASES = [["IL CANE CORRE",0x1F415],["IL GATTO DORME",0x1F408],["LA RANA SALTA",0x1F438],["IL SOLE BRILLA",0x2600],["LA NAVE VA",0x1F6A2],
+    ["IO MANGIO LA MELA",0x1F34E],["LA LUNA È BELLA",0x1F319],["IL TOPO MANGIA",0x1F42D],["LA PECORA BELA",0x1F411],["IO AMO LA MAMMA",0x1F469]];
+  var cur = null, tries = 0, last = "", lvl = 0;
+  var game = new G.Game({ key: "leggi", levels: 3, round: round });
+  function text(){ return cur.t; }
+  function round(L){
+    lvl = L; tries = 0;
+    if (L < 2) {
+      var pool = G.WORDS.filter(function(w){ return L === 0 ? w[1].length === 2 : w[1].length >= 2; });
+      var w; do { w = G.pick(pool); } while (w[0] === last); last = w[0];
+      cur = { t: w[0], e: G.wemo(w) };
+    } else {
+      var p; do { p = G.pick(PHRASES); } while (p[0] === last); last = p[0];
+      cur = { t: p[0], e: G.E(p[1]) };
+    }
+    var wd = G.$("word"); wd.textContent = cur.t; wd.className = L === 2 ? "phrase" : ""; G.again(wd);
+    var pic = G.$("pic"); pic.textContent = cur.e; pic.className = "hide";
+    G.$("heard").textContent = G.SR ? "Tocca il microfono e leggi!" : "";
+    G.$("ans").innerHTML = "";
+    game.ask("Leggi ad alta voce!", G.SR ? "Leggi questa " + (L === 2 ? "frase" : "parola") + " ad alta voce. Tocca il microfono!" : "Leggi questa parola e tocca il disegno giusto!");
+    if (!G.SR) noMic();
+  }
+  // senza microfono: legge e sceglie il disegno
+  function noMic(){
+    G.$("mic").style.display = "none";
+    var opts = [{ label: cur.e, value: cur.t, emo: true }], pool = lvl === 2 ? PHRASES.map(function(p){ return [p[0], 0, [p[1]]]; }) : G.WORDS;
+    while (opts.length < 3) { var o = G.pick(pool), e = G.E.apply(null, o[2]); if (!opts.some(function(x){ return x.label === e; })) opts.push({ label: e, value: o[0], emo: true }); }
+    game.choice(G.$("ans"), G.shuffle(opts), cur.t, G.bravo() + "Hai letto " + cur.t.toLowerCase() + "!", function(){ return "Non è questo. Leggi piano piano!"; }, cur.t, function(){ G.$("pic").className = ""; });
+  }
+  function check(alts){
+    var want = G.norm(cur.t).split(" "), best = 0, said = alts[0] || "";
+    alts.forEach(function(a){
+      var got = G.norm(a).split(" "), hit = 0;
+      want.forEach(function(x){ if (got.indexOf(x) >= 0) hit++; });
+      var score = hit / want.length; if (score > best) { best = score; said = a; }
+    });
+    return { ok: best >= (want.length > 2 ? 0.75 : 1), said: said };
+  }
+  function mic(on){ G.$("mic").classList.toggle("on", !!on); if (on) G.$("heard").textContent = "Ti ascolto…"; }
+  G.$("mic").onclick = function(){
+    if (game.busy) return;
+    G.hush();
+    G.listen(function(alts){
+      var r = check(alts);
+      G.$("heard").textContent = "Ho sentito: “" + r.said + "”";
+      if (r.ok) { G.$("pic").className = ""; G.again(G.$("pic")); game.win(G.bravo() + "Hai letto " + cur.t.toLowerCase() + "!", cur.t); }
+      else {
+        tries++; game.wrong(tries >= 2 ? "Ascolta come si legge: " + cur.t.toLowerCase() + ". Ora prova tu!" : "Mmm, non ho capito bene. Leggi piano piano e riprova!", cur.t);
+      }
+    }, function(err){
+      if (err === "not-allowed" || err === "service-not-allowed") { G.$("heard").textContent = "Il microfono non è permesso: gioca toccando il disegno."; noMic(); }
+      else if (err === "network") G.$("heard").textContent = "Serve internet per ascoltarti.";
+      else G.$("heard").textContent = "Non ho sentito. Tocca il microfono e riprova!";
+    }, mic);
+  };
+  G.$("help").onclick = function(){ G.say(cur.t.toLowerCase(), null, 0.7); };
+  G.$("skip").onclick = function(){ if (!game.busy) { G.stopListen(); game.next(); } };
+  G.start({ emoji: "📖", title: "Leggi ad alta voce", text: "Leggi la parola al microfono: il telefono ti ascolta!", bg: "rgba(0,137,123,.97)", go: function(){ game.next(); } });
+})();
+</script>
+</body></html>

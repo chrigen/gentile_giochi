@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#8bc34a">
+<title>Chi fa questo verso?</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(#81d4fa,#b3e5fc 55%,#aed581 55%,#7cb342)}
+  #ear{border:0;background:#fff;border-radius:50%;width:min(40vw,170px);height:min(40vw,170px);font-size:min(22vw,92px);box-shadow:0 8px 0 rgba(0,0,0,.15)}
+  #ear.on{animation:wig .5s infinite alternate}
+  @keyframes wig{from{transform:rotate(-8deg) scale(1)}to{transform:rotate(8deg) scale(1.08)}}
+  #verso{font-size:min(12vw,54px);font-weight:900;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.25);min-height:1.2em}
+  .ans.six{max-width:520px}
+  .ans.six .a{min-width:min(27vw,130px);height:min(27vw,120px)}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage">
+  <div id="q"></div>
+  <div class="area"><button id="ear">👂</button><div id="verso"></div></div>
+  <div class="ans" id="ans"></div>
+</div>
+<script>
+(function(){
+  // animale, articolo, emoji, verso (come lo legge la voce), verso scritto
+  var A = [
+    ["cane","il",[0x1F436],"bau bau!","BAU BAU"],["gatto","il",[0x1F431],"miao, miao!","MIAO"],["mucca","la",[0x1F42E],"muuuu!","MUUU"],
+    ["pecora","la",[0x1F411],"beeee!","BEEE"],["maiale","il",[0x1F437],"oink oink!","OINK OINK"],["gallo","il",[0x1F413],"chicchirichì!","CHICCHIRICHÌ"],
+    ["anatra","l'",[0x1F986],"qua qua!","QUA QUA"],["cavallo","il",[0x1F434],"iiiiih!","IIIIH"],["asino","l'",[0x1FACF],"i oh, i oh!","I-OH"],
+    ["leone","il",[0x1F981],"roaaar!","ROAAAR"],["rana","la",[0x1F438],"cra cra!","CRA CRA"],["pulcino","il",[0x1F424],"pio pio!","PIO PIO"],
+    ["lupo","il",[0x1F43A],"auuuuu!","AUUUU"],["gufo","il",[0x1F989],"uh uh!","UH UH"],["ape","l'",[0x1F41D],"bzzzz!","BZZZ"],
+    ["serpente","il",[0x1F40D],"ssssss!","SSSSS"],["elefante","l'",[0x1F418],"pruuuu!","PRUUU"],["uccellino","l'",[0x1F426],"cip cip!","CIP CIP"]
+  ];
+  function art(a){ return a[1] === "l'" ? "l'" + a[0] : a[1] + " " + a[0]; }
+  function emo(a){ return G.E.apply(null, a[2]); }
+  var target = null, last = -1;
+  var game = new G.Game({ key: "versi", levels: 3, round: round });
+  function play(){ var e = G.$("ear"); e.classList.add("on"); G.say("Chi fa così? " + target[3] + " " + target[3], function(){ e.classList.remove("on"); }); }
+  G.$("ear").onclick = play;
+  G.$("rep").onclick = play;
+  function round(L){
+    var n = L === 0 ? 3 : L === 1 ? 4 : 6, pool = L === 0 ? A.slice(0, 12) : A, i;
+    do { i = G.rnd(pool.length); } while (i === last); last = i; target = pool[i];
+    var opts = [target]; while (opts.length < n) { var o = G.pick(pool); if (opts.indexOf(o) < 0) opts.push(o); }
+    G.$("q").textContent = "Chi fa questo verso?";
+    G.$("verso").textContent = L === 2 ? target[4] : "";
+    game.choice(G.$("ans"), G.shuffle(opts).map(function(a){ return { label: emo(a), value: a[0], emo: true, a: a }; }), target[0],
+      function(){ return G.bravo() + art(target) + " fa " + target[3]; },
+      function(it){ return "No, " + art(it.a) + " fa " + it.a[3] + " Riprova!"; }, target[0],
+      function(){ G.$("verso").textContent = target[4]; });
+    if (n === 6) G.$("ans").classList.add("six");
+    play();
+  }
+  G.start({ emoji: "🐮", title: "Chi fa questo verso?", text: "Ascolta il verso e tocca l'animale giusto!", bg: "rgba(124,179,66,.97)", go: function(){ game.next(); } });
+})();
+</script>
+</body></html>

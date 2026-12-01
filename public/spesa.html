@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#43a047">
+<title>La spesa</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#a5d6a7,#ffe082)}
+  #shop{display:flex;align-items:center;gap:16px}
+  #item{font-size:min(26vw,120px);line-height:1}
+  #price{background:#fff;border-radius:20px;padding:8px 18px;font-size:min(12vw,56px);font-weight:900;color:#e53935;box-shadow:0 5px 0 rgba(0,0,0,.15);transform:rotate(-4deg)}
+  #tray{min-height:min(26vw,110px);width:100%;max-width:520px;background:rgba(255,255,255,.6);border:4px dashed #fff;border-radius:24px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;padding:8px}
+  #tray:empty::before{content:"Metti qui i soldi";color:#6d4c41;font-size:1.1rem;opacity:.7}
+  #sum{font-size:1.5rem;font-weight:900;color:#4e342e}
+  #purse{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:560px}
+  .m{border:0;padding:0;font-family:inherit;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+  .coin{width:min(19vw,82px);height:min(19vw,82px);border-radius:50%;font-size:min(6.5vw,28px);color:#5d4037}
+  .c1{background:radial-gradient(circle,#fff59d 0 45%,#cfd8dc 46% 100%)}
+  .c2{background:radial-gradient(circle,#cfd8dc 0 45%,#ffd54f 46% 100%)}
+  .note{width:min(30vw,130px);height:min(17vw,72px);border-radius:10px;font-size:min(7vw,30px);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.3)}
+  .n5{background:linear-gradient(135deg,#90a4ae,#b0bec5)}.n10{background:linear-gradient(135deg,#ef9a9a,#e57373)}
+  #tray .m{transform:scale(.8);animation:pop .25s}
+  #pay{font-size:1.8rem;padding:14px 34px}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage">
+  <div id="q">Paga la spesa!</div>
+  <div class="area">
+    <div id="shop"><div id="item"></div><div id="price"></div></div>
+    <div id="tray"></div><div id="sum"></div>
+    <div id="purse"></div>
+  </div>
+  <button class="play" id="pay">💶 PAGA</button>
+</div>
+<script>
+(function(){
+  var ITEMS = [["il gelato",0x1F366],["la mela",0x1F34E],["il pallone",0x26BD],["il libro",0x1F4D5],["l'orsetto",0x1F9F8],["la pizza",0x1F355],
+    ["la torta",0x1F382],["i biscotti",0x1F36A],["il succo",0x1F9C3],["le banane",0x1F34C],["la macchinina",0x1F697],["la matita",0x270F],["il cappello",0x1F9E2],["la palla",0x1F3C0]];
+  var LV = [{ min: 1, max: 5, money: [1] }, { min: 2, max: 10, money: [1, 2] }, { min: 3, max: 20, money: [1, 2, 5, 10] }];
+  var price = 0, sum = 0, it = null, last = "";
+  var game = new G.Game({ key: "spesa", levels: 3, round: round });
+  function euro(n){ return n === 1 ? "un euro" : (G.NUM[n] || String(n)) + " euro"; }
+  function costa(){ return (/^(i|le) /.test(it[0]) ? " costano " : " costa "); }
+  function money(v){
+    var b = document.createElement("button"); b.className = "m " + (v >= 5 ? "note n" + v : "coin c" + v); b.textContent = v + "€"; b.dataset.v = v; return b;
+  }
+  function drawSum(){ G.$("sum").textContent = sum ? "Hai messo " + sum + " €" : ""; }
+  function round(L){
+    var lv = LV[L]; sum = 0;
+    do { it = G.pick(ITEMS); } while (it[0] === last); last = it[0];
+    price = lv.min + G.rnd(lv.max - lv.min + 1);
+    G.$("item").textContent = G.E(it[1]); G.again(G.$("item"));
+    G.$("price").textContent = price + " €";
+    G.$("tray").innerHTML = ""; drawSum();
+    var p = G.$("purse"); p.innerHTML = "";
+    lv.money.forEach(function(v){ var b = money(v); b.onclick = function(){ add(v); }; p.appendChild(b); });
+    var name = it[0].replace(/^(il |la |lo |i |le |l')/, "");
+    game.ask(name.charAt(0).toUpperCase() + name.slice(1) + costa() + price + " €", it[0].charAt(0).toUpperCase() + it[0].slice(1) + costa() + euro(price) + ". Prendi i soldi e paga!");
+  }
+  function add(v){
+    if (game.busy) return;
+    var b = money(v); b.onclick = function(){ if (game.busy) return; sum -= v; b.remove(); drawSum(); G.blip(0); G.say(sum ? euro(sum) : "zero"); };
+    G.$("tray").appendChild(b); sum += v; drawSum(); G.blip(sum % 8); G.say(euro(sum));
+  }
+  G.$("pay").onclick = function(){
+    if (game.busy) return;
+    if (sum === price) game.win(G.bravo() + "Hai pagato " + euro(price) + " giusti!", "prezzo " + price);
+    else if (sum === 0) G.say("Prima metti i soldi! Tocca le monete.");
+    else if (sum < price) game.wrong("Non bastano! Hai messo " + euro(sum) + ", ma servono " + euro(price) + ". Ne mancano " + euro(price - sum) + ".", "prezzo " + price);
+    else game.wrong("Troppi soldi! Hai messo " + euro(sum) + ", ma servono solo " + euro(price) + ". Togline " + euro(sum - price) + ": tocca una moneta per toglierla.", "prezzo " + price);
+  };
+  G.start({ emoji: "🛒", title: "La spesa", text: "Paga le cose con le monete giuste!", bg: "rgba(67,160,71,.97)", go: function(){ game.next(); } });
+})();
+</script>
+</body></html>

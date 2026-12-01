@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#3949ab">
+<title>Che ore sono?</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#7986cb,#4fc3f7)}
+  #clock{width:min(72vw,40vh);height:min(72vw,40vh)}
+  .ans .a{font-size:min(10vw,52px);min-width:min(28vw,150px)}
+  #hint{color:#fff;font-size:1.1rem;text-align:center;min-height:1.3em}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage">
+  <div id="q">Che ore sono?</div>
+  <div class="area"><svg id="clock" viewBox="0 0 200 200"></svg><div id="hint"></div></div>
+  <div class="ans" id="ans"></div>
+</div>
+<script>
+(function(){
+  var ORE = ["", "l'una", "le due", "le tre", "le quattro", "le cinque", "le sei", "le sette", "le otto", "le nove", "le dieci", "le undici", "le dodici"];
+  var game = new G.Game({ key: "orologio", levels: 3, round: round }), last = "";
+  function draw(h, m){
+    var s = '<circle cx="100" cy="100" r="94" fill="#fff" stroke="#283593" stroke-width="8"/>';
+    for (var i = 1; i <= 12; i++) {
+      var a = i * Math.PI / 6, x = 100 + 72 * Math.sin(a), y = 100 - 72 * Math.cos(a) + 8;
+      s += '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" font-size="22" font-weight="900" text-anchor="middle" fill="' + (i % 3 ? "#37474f" : "#e53935") + '" font-family="system-ui">' + i + '</text>';
+    }
+    for (var t = 0; t < 60; t++) { if (t % 5 === 0) continue; var b = t * Math.PI / 30; s += '<circle cx="' + (100 + 86 * Math.sin(b)).toFixed(1) + '" cy="' + (100 - 86 * Math.cos(b)).toFixed(1) + '" r="1.6" fill="#90a4ae"/>'; }
+    var ha = ((h % 12) + m / 60) * 30, ma = m * 6;
+    s += '<line x1="100" y1="100" x2="100" y2="52" stroke="#e53935" stroke-width="9" stroke-linecap="round" transform="rotate(' + ha + ' 100 100)"/>';
+    s += '<line x1="100" y1="100" x2="100" y2="24" stroke="#1e88e5" stroke-width="6" stroke-linecap="round" transform="rotate(' + ma + ' 100 100)"/>';
+    s += '<circle cx="100" cy="100" r="8" fill="#283593"/>';
+    G.$("clock").innerHTML = s;
+  }
+  function words(h, m){
+    if (m === 0) return h === 1 ? "È l'una" : "Sono " + ORE[h];
+    if (m === 30) return (h === 1 ? "È l'una" : "Sono " + ORE[h]) + " e mezza";
+    if (m === 15) return (h === 1 ? "È l'una" : "Sono " + ORE[h]) + " e un quarto";
+    var n = h % 12 + 1; return (n === 1 ? "È l'una" : "Sono " + ORE[n]) + " meno un quarto";
+  }
+  function label(h, m){ return h + ":" + (m < 10 ? "0" : "") + m; }
+  function round(L){
+    var mins = L === 0 ? [0] : L === 1 ? [0, 30] : [0, 15, 30, 45], h, m, k;
+    do { h = 1 + G.rnd(12); m = G.pick(mins); k = h + ":" + m; } while (k === last); last = k;
+    draw(h, m);
+    G.$("hint").textContent = L === 0 ? "La lancetta corta rossa indica le ore" : "";
+    var opts = [[h, m]];
+    while (opts.length < (L === 2 ? 4 : 3)) {
+      var cand = G.pick([[h % 12 + 1, m], [(h + 10) % 12 + 1, m], [h, G.pick(mins)], [m === 0 ? 12 - (h % 12) : h, m], [1 + G.rnd(12), G.pick(mins)]]);
+      if (!opts.some(function(o){ return o[0] === cand[0] && o[1] === cand[1]; })) opts.push(cand);
+    }
+    game.ask("Che ore sono?");
+    game.choice(G.$("ans"), G.shuffle(opts).map(function(o){ return { label: label(o[0], o[1]), value: label(o[0], o[1]), o: o }; }), label(h, m),
+      G.bravo() + words(h, m) + "!",
+      function(it){ return "No, " + words(it.o[0], it.o[1]).replace(/^Sono /, "quelle sono ").replace(/^\u00C8 /, "quella \u00E8 ") + ". Guarda bene la lancetta corta rossa!"; },
+      m === 0 ? "ore intere" : m === 30 ? "mezze" : "quarti");
+  }
+  G.start({ emoji: "⏰", title: "Che ore sono?", text: "Guarda le lancette e scegli l'ora giusta!", bg: "rgba(57,73,171,.97)", go: function(){ game.next(); } });
+})();
+</script>
+</body></html>

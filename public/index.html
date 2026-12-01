@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ff9800">
+<title>Gentile Giochi</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;min-height:100vh;font-family:"Comic Sans MS","Chalkboard SE",system-ui,sans-serif;background:linear-gradient(160deg,#ffd54f,#ff8a65);display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 22px) 16px 32px}
+  h1{color:#fff;font-size:2.3rem;text-shadow:0 3px 0 rgba(0,0,0,.15);margin:0 0 12px;text-align:center}
+  #hello{display:none;align-items:center;gap:10px;background:rgba(255,255,255,.85);border-radius:999px;padding:8px 10px 8px 18px;margin-bottom:22px;font-size:1.25rem;color:#4e342e}
+  #hello b{color:#e65100}
+  #hello button{border:0;border-radius:999px;background:#ff9800;color:#fff;font-family:inherit;font-size:.95rem;font-weight:800;padding:8px 14px}
+  #games{display:flex;flex-direction:column;width:100%;max-width:440px}
+  #games{display:flex;flex-direction:column;width:100%;max-width:560px}
+  .sec{margin-bottom:18px}
+  .sec h3{margin:0 0 10px 4px;color:#fff;font-size:1.3rem;text-shadow:0 2px 0 rgba(0,0,0,.15)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:#fff;border-radius:24px;padding:14px 8px 12px;text-decoration:none;color:#333;box-shadow:0 6px 0 rgba(0,0,0,.12);text-align:center;min-height:118px}
+  .card:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.12)}
+  .card.tip{outline:4px solid #43a047}
+  .card.tip::after{content:"\2B50";position:absolute;top:-10px;right:-6px;background:#43a047;color:#fff;font-size:.95rem;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+  .ico{font-size:2.8rem;line-height:1}
+  .t{font-size:1.08rem;font-weight:800;line-height:1.15}
+  .sec.first{order:-1}
+  #parents{margin-top:6px;color:#fff;font-family:system-ui;font-weight:700;text-decoration:none;background:rgba(0,0,0,.15);padding:10px 18px;border-radius:999px}
+  #inst{display:none;margin-top:14px;font-size:1.1rem;font-weight:800;border:0;border-radius:999px;padding:14px 26px;background:#43a047;color:#fff;box-shadow:0 6px 0 #1b5e20;font-family:inherit}
+  #notif{display:none;margin-top:12px;font-size:1rem;font-weight:800;border:0;border-radius:999px;padding:12px 22px;background:#fff;color:#e65100;box-shadow:0 5px 0 rgba(0,0,0,.15);font-family:inherit}
+  #ios{display:none;margin-top:14px;max-width:360px;text-align:center;color:#fff;font-family:system-ui;font-size:.95rem}
+  /* chi sta giocando */
+  #who{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;background:linear-gradient(160deg,#4fc3f7,#7e57c2);text-align:center;overflow-y:auto}
+  #who h2{margin:0;color:#fff;font-size:2.2rem;text-shadow:0 3px 0 rgba(0,0,0,.2)}
+  #whoMsg{color:#fff;font-size:1.1rem;min-height:1.4em;max-width:360px}
+  #mic{width:150px;height:150px;border-radius:50%;border:0;background:#fff;font-size:4.5rem;box-shadow:0 8px 0 rgba(0,0,0,.2)}
+  #mic.on{background:#ff5252;animation:pulse 1s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,82,82,.7)}100%{box-shadow:0 0 0 30px rgba(255,82,82,0)}}
+  .chips{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:460px}
+  .chip{position:relative;display:flex;align-items:center;gap:10px;border:0;border-radius:999px;background:#fff;padding:8px 18px 8px 8px;font-family:inherit;font-size:1.3rem;font-weight:800;color:#37474f;box-shadow:0 5px 0 rgba(0,0,0,.15)}
+  .chip .av{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.4rem}
+  .chip.new{background:#ffeb3b}
+  .chip .x{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;background:#e53935;color:#fff;font-size:1rem;display:none;align-items:center;justify-content:center}
+  .edit .chip .x{display:flex}
+  .small{background:none;border:0;color:#fff;text-decoration:underline;font-family:inherit;font-size:1rem;opacity:.85}
+  .row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+  .big{border:0;border-radius:24px;font-family:inherit;font-weight:900;color:#fff;font-size:2rem;padding:14px 26px;box-shadow:0 6px 0 rgba(0,0,0,.2)}
+  .yes{background:#43a047}.no{background:#e53935}
+  .age{width:76px;height:76px;border:0;border-radius:22px;background:#fff;color:#5e35b1;font-family:inherit;font-weight:900;font-size:2.2rem;box-shadow:0 5px 0 rgba(0,0,0,.15)}
+  #nameIn{font-family:inherit;font-size:1.6rem;padding:12px 16px;border-radius:18px;border:0;width:min(80vw,320px);text-align:center}
+  .step{display:none;flex-direction:column;align-items:center;gap:16px}
+  .step.on{display:flex}
+</style></head><body>
+<h1>&#x1F388; Gentile Giochi</h1>
+<div id="hello"><span>&#x1F44B; Ciao <b id="helloName"></b>!</span><button id="chg">Cambia</button></div>
+<div id="games">
+<div class="sec" data-sec="piccoli"><h3>&#x1F476; Per i piccoli</h3><div class="grid">
+<a class="card" href="/lettere"><div class="ico">&#x1F524;</div><div class="t">Le lettere</div></a>
+<a class="card" href="/conta"><div class="ico">&#x1F9EE;</div><div class="t">Conta con me</div></a>
+<a class="card" href="/colori"><div class="ico">&#x1F3A8;</div><div class="t">Colori e forme</div></a>
+<a class="card" href="/versi"><div class="ico">&#x1F42E;</div><div class="t">Chi fa questo verso?</div></a>
+<a class="card" href="/memory"><div class="ico">&#x1F0CF;</div><div class="t">Memory</div></a>
+<a class="card" href="/concetti"><div class="ico">&#x1F418;</div><div class="t">Grande e piccolo</div></a>
+</div></div>
+<div class="sec" data-sec="scuola"><h3>&#x1F392; A scuola</h3><div class="grid">
+<a class="card" href="/scuola"><div class="ico">&#x1F392;</div><div class="t">Italiano e matematica</div></a>
+<a class="card" href="/leggi"><div class="ico">&#x1F4D6;</div><div class="t">Leggi ad alta voce</div></a>
+<a class="card" href="/dettato"><div class="ico">&#x270F;&#xFE0F;</div><div class="t">Dettato</div></a>
+<a class="card" href="/spesa"><div class="ico">&#x1F6D2;</div><div class="t">La spesa</div></a>
+<a class="card" href="/orologio"><div class="ico">&#x23F0;</div><div class="t">Che ore sono?</div></a>
+</div></div>
+<div class="sec" data-sec="movimento"><h3>&#x1F3C3; Movimento</h3><div class="grid">
+<a class="card" href="/tesoro"><div class="ico">&#x1F5FA;&#xFE0F;</div><div class="t">Caccia al tesoro</div></a>
+<a class="card" href="/statue"><div class="ico">&#x1F5FF;</div><div class="t">Statue musicali</div></a>
+<a class="card" href="/contakm"><div class="ico">&#x1F3CE;&#xFE0F;</div><div class="t">Contachilometri</div></a>
+</div></div>
+</div>
+<a id="parents" href="/genitori">&#x1F468;&#x200D;&#x1F469;&#x200D;&#x1F467; Area genitori</a>
+<button id="inst">&#x1F4F2; Installa sul telefono</button>
+<button id="notif">&#x1F514; Attiva notifiche</button>
+<div id="ios">Per installarla: tocca <b>Condividi</b> e poi <b>Aggiungi alla schermata Home</b>. Su iPhone le notifiche funzionano solo dall'app installata.</div>
+
+<div id="who">
+  <div class="step on" id="stAsk">
+    <h2>Chi sta giocando?</h2>
+    <button id="mic">&#x1F3A4;</button>
+    <div id="whoMsg">Tocca il microfono e dimmi il tuo nome!</div>
+    <div class="chips" id="chips"></div>
+    <button class="small" id="editBtn" style="display:none">Modifica nomi</button>
+  </div>
+  <div class="step" id="stConfirm">
+    <h2 id="confTxt"></h2>
+    <div class="row"><button class="big yes" id="yes">&#x2705; S&#xEC;</button><button class="big no" id="nope">&#x274C; No</button></div>
+  </div>
+  <div class="step" id="stType">
+    <h2>Come ti chiami?</h2>
+    <input id="nameIn" maxlength="20" autocomplete="off" placeholder="Nome">
+    <div class="row"><button class="big yes" id="typeOk">OK</button><button class="big no" id="typeBack">&#x2B05;&#xFE0F;</button></div>
+  </div>
+  <div class="step" id="stAge">
+    <h2 id="ageTxt">Quanti anni hai?</h2>
+    <div class="row" id="ages"></div>
+    <button class="small" id="ageSkip">Salta</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  var dp = null, b = document.getElementById("inst");
+  window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); dp = e; if (!standalone) b.style.display = "inline-block"; });
+  b.onclick = function(){ if (dp) { dp.prompt(); dp.userChoice.then(function(){ b.style.display = "none"; dp = null; }); } };
+  if (!standalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) document.getElementById("ios").style.display = "block";
+
+  // notifiche push
+  var KEY = "__VAPID__", nb = document.getElementById("notif");
+  function b64(s){ s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var r = atob(s), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
+  function send(s){ return fetch("/api/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(s) }); }
+  function on(){ nb.textContent = "\uD83D\uDD14 Notifiche attive"; nb.disabled = true; nb.style.display = "inline-block"; }
+  if (KEY && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window) {
+    nb.style.display = "inline-block";
+    navigator.serviceWorker.ready.then(function(reg){ return reg.pushManager.getSubscription(); }).then(function(s){
+      if (s && Notification.permission === "granted") { send(s); on(); }
+    });
+    nb.onclick = function(){
+      Notification.requestPermission().then(function(p){
+        if (p !== "granted") { nb.textContent = "Notifiche bloccate nelle impostazioni"; return; }
+        return navigator.serviceWorker.ready
+          .then(function(reg){ return reg.pushManager.getSubscription().then(function(s){ return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(KEY) }); }); })
+          .then(send).then(function(r){ if (!r.ok) throw 0; on(); });
+      }).catch(function(){ nb.textContent = "Errore, riprova"; });
+    };
+  }
+
+  // ---------- chi sta giocando ----------
+  function $(id){ return document.getElementById(id); }
+  var COLS = ["#ef5350","#ab47bc","#29b6f6","#66bb6a","#ffa726","#ec407a","#7e57c2","#26a69a"];
+  var NUMS = { "tre": 3, "quattro": 4, "cinque": 5, "sei": 6, "sette": 7, "otto": 8, "nove": 9, "dieci": 10 };
+  var players = [];
+  try { players = JSON.parse(localStorage.getItem("giocatori") || "[]"); } catch (e) {}
+  function savePlayers(){ try { localStorage.setItem("giocatori", JSON.stringify(players)); } catch (e) {} }
+  function current(){ try { return localStorage.getItem("giocatore") || ""; } catch (e) { return ""; } }
+  function setCurrent(n){ try { localStorage.setItem("giocatore", n); sessionStorage.setItem("chiesto", "1"); } catch (e) {} }
+  function norm(s){ return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036F]/g, "").replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim(); }
+  function cap(s){ return s.split(" ").map(function(w){ return w.charAt(0).toUpperCase() + w.slice(1); }).join(" "); }
+  function find(n){ var k = norm(n); for (var i = 0; i < players.length; i++) if (norm(players[i].name) === k) return players[i]; return null; }
+
+  // voce
+  var voice = null;
+  function pickVoice(){ var v = speechSynthesis.getVoices(); for (var i = 0; i < v.length; i++) if (/^it/i.test(v[i].lang)) { voice = v[i]; if (/google|alice|federica|elsa/i.test(v[i].name)) break; } }
+  if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  function say(t, then){
+    var done = false; function fin(){ if (!done) { done = true; if (then) then(); } }
+    if (!("speechSynthesis" in window)) { setTimeout(fin, 50); return; }
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(t); u.lang = "it-IT"; if (voice) u.voice = voice; u.rate = 0.9; u.pitch = 1.1;
+    u.onend = fin; u.onerror = fin;
+    speechSynthesis.speak(u);
+    setTimeout(fin, 900 + t.length * 85);
+  }
+
+  // ascolto
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null;
+  function listen(onText, onFail){
+    if (!SR) { onFail("nosr"); return; }
+    var got = false;
+    try { if (rec) rec.abort(); } catch (e) {}
+    rec = new SR(); rec.lang = "it-IT"; rec.interimResults = false; rec.maxAlternatives = 5; rec.continuous = false;
+    rec.onresult = function(e){ if (got) return; got = true; mic(false); var alts = [], r = e.results[0]; for (var i = 0; i < r.length; i++) alts.push(r[i].transcript); onText(alts); };
+    rec.onerror = function(e){ if (got) return; got = true; mic(false); onFail(e.error || "errore"); };
+    rec.onend = function(){ mic(false); if (!got) { got = true; onFail("no-speech"); } };
+    try { rec.start(); mic(true); } catch (e) { got = true; mic(false); onFail("start"); }
+  }
+  function mic(onOff){ $("mic").classList.toggle("on", !!onOff); if (onOff) $("whoMsg").textContent = "Ti ascolto\u2026"; }
+  function failMsg(err){
+    if (err === "not-allowed" || err === "service-not-allowed") return "Il microfono non \u00E8 permesso. Tocca il tuo nome qui sotto!";
+    if (err === "nosr") return "Tocca il tuo nome qui sotto!";
+    if (err === "network") return "Serve internet per ascoltarti. Tocca il tuo nome qui sotto!";
+    return "Non ho sentito bene. Tocca il microfono e riprova!";
+  }
+
+  function step(id){ ["stAsk","stConfirm","stType","stAge"].forEach(function(s){ $(s).classList.toggle("on", s === id); }); }
+  function drawChips(){
+    var c = $("chips"); c.innerHTML = "";
+    players.forEach(function(p, i){
+      var b = document.createElement("button"); b.className = "chip";
+      var av = document.createElement("span"); av.className = "av"; av.style.background = COLS[i % COLS.length]; av.textContent = p.name.charAt(0).toUpperCase();
+      var x = document.createElement("span"); x.className = "x"; x.textContent = "\u2715";
+      b.appendChild(av); b.appendChild(document.createTextNode(p.name)); b.appendChild(x);
+      b.onclick = function(){
+        if ($("chips").classList.contains("edit")) {
+          if (window.confirm("Vuoi togliere " + p.name + "? I suoi progressi resteranno salvati.")) { players.splice(i, 1); savePlayers(); drawChips(); }
+          return;
+        }
+        choose(p);
+      };
+      c.appendChild(b);
+    });
+    var n = document.createElement("button"); n.className = "chip new"; n.innerHTML = "<span class=\"av\" style=\"background:#ff9800\">+</span>Nuovo";
+    n.onclick = function(){ if (SR) askName(); else typeName(); };
+    c.appendChild(n);
+    $("editBtn").style.display = players.length ? "" : "none";
+  }
+  $("editBtn").onclick = function(){ var c = $("chips"); c.classList.toggle("edit"); this.textContent = c.classList.contains("edit") ? "Fatto" : "Modifica nomi"; };
+
+  // estrae il nome da frasi tipo "mi chiamo Luca", "sono Giulia"
+  function extract(t){
+    var s = norm(t);
+    var prev; do { prev = s; s = s.replace(/^(ciao|io|allora|mi chiamo|il mio nome e|sono|e|si chiama|lui e|lei e|chiamo)\s+/, ""); } while (s !== prev);
+    var w = s.split(" ").filter(Boolean).slice(0, 2);
+    return w.length ? cap(w.join(" ")) : "";
+  }
+  var pending = "", lastNew = null;
+  function askName(){
+    step("stAsk");
+    say("Ciao! Chi sta giocando? Dimmi il tuo nome!", function(){
+      listen(function(alts){
+        // prima cerca tra i nomi gia salvati
+        for (var i = 0; i < alts.length; i++) { var nm = extract(alts[i]); var p = nm && (find(nm) || find(nm.split(" ")[0])); if (p) { choose(p); return; } }
+        var name = extract(alts[0]);
+        if (!name) { $("whoMsg").textContent = failMsg("no"); say("Non ho capito. Riprova!"); return; }
+        pending = name; $("confTxt").textContent = "Ti chiami " + name + "?"; step("stConfirm");
+        say("Ti chiami " + name + "?");
+      }, function(err){ $("whoMsg").textContent = failMsg(err); if (err !== "nosr") say(err === "not-allowed" ? "Tocca il tuo nome!" : "Non ho sentito. Riprova!"); });
+    });
+  }
+  $("mic").onclick = function(){ if (SR) askName(); else { $("whoMsg").textContent = failMsg("nosr"); typeName(); } };
+  $("yes").onclick = function(){ newPlayer(pending); };
+  $("nope").onclick = function(){ step("stAsk"); $("whoMsg").textContent = "Riproviamo! Tocca il microfono."; say("Riproviamo! Tocca il microfono e dimmi il tuo nome."); };
+  function typeName(){ step("stType"); $("nameIn").value = ""; setTimeout(function(){ $("nameIn").focus(); }, 100); }
+  $("typeOk").onclick = function(){ var n = cap(norm($("nameIn").value)); if (!n) return; var p = find(n); if (p) choose(p); else newPlayer(n); };
+  $("typeBack").onclick = function(){ step("stAsk"); };
+
+  function newPlayer(name){
+    var p = find(name) || { name: name, age: 0 };
+    if (players.indexOf(p) < 0) { players.push(p); savePlayers(); }
+    lastNew = p; askAge(p);
+  }
+  function askAge(p){
+    step("stAge"); $("ageTxt").textContent = "Quanti anni hai, " + p.name + "?";
+    var a = $("ages"); a.innerHTML = "";
+    [3,4,5,6,7,8].forEach(function(n){ var b = document.createElement("button"); b.className = "age"; b.textContent = n; b.onclick = function(){ setAge(p, n); }; a.appendChild(b); });
+    say("Piacere " + p.name + "! Quanti anni hai?", function(){
+      if (!$("stAge").classList.contains("on")) return;
+      listen(function(alts){
+        for (var i = 0; i < alts.length; i++) {
+          var m = norm(alts[i]).match(/\d+/) || null, n = m ? parseInt(m[0], 10) : 0;
+          if (!n) { var ws = norm(alts[i]).split(" "); for (var j = 0; j < ws.length; j++) if (NUMS[ws[j]]) { n = NUMS[ws[j]]; break; } }
+          if (n >= 2 && n <= 12) { setAge(p, n); return; }
+        }
+        say("Tocca il numero dei tuoi anni!");
+      }, function(){});
+    });
+  }
+  $("ageSkip").onclick = function(){ try { if (rec) rec.abort(); } catch (e) {} if (lastNew) choose(lastNew, true); };
+  function setAge(p, n){ try { if (rec) rec.abort(); } catch (e) {} p.age = n; savePlayers(); choose(p, true); }
+
+  var TIPS = { piccoli: ["/lettere","/versi","/colori","/conta"], medi: ["/conta","/memory","/concetti","/lettere"], scuola: ["/scuola","/leggi","/dettato","/spesa"] };
+  var TIPNAME = { "/lettere": "le lettere", "/conta": "conta con me", "/scuola": "a scuola", "/versi": "chi fa questo verso", "/memory": "il memory", "/leggi": "leggi ad alta voce", "/colori": "colori e forme", "/concetti": "grande e piccolo", "/dettato": "il dettato", "/spesa": "la spesa" };
+  function group(p){ return !p || !p.age ? "" : p.age >= 6 ? "scuola" : p.age === 5 ? "medi" : "piccoli"; }
+  function tipFor(p){ var g = group(p); return g ? TIPS[g][0] : ""; }
+  function choose(p, isNew){
+    try { if (rec) rec.abort(); } catch (e) {}
+    setCurrent(p.name); $("who").style.display = "none"; render();
+    var tip = tipFor(p);
+    say((isNew ? "Benvenuto " : "Ciao ") + p.name + "! " + (tip ? "Ti consiglio " + TIPNAME[tip] + "!" : "A cosa vuoi giocare?"));
+  }
+  function render(){
+    var n = current(), p = n ? find(n) : null;
+    $("hello").style.display = p ? "flex" : "none";
+    if (p) $("helloName").textContent = p.name;
+    var g = group(p), list = g ? TIPS[g] : [];
+    Array.prototype.forEach.call(document.querySelectorAll(".card"), function(c){ c.classList.toggle("tip", list.indexOf(c.getAttribute("href")) >= 0); });
+    Array.prototype.forEach.call(document.querySelectorAll(".sec"), function(c){ c.classList.toggle("first", (g === "scuola" ? "scuola" : g ? "piccoli" : "") === c.getAttribute("data-sec")); });
+  }
+  function openWho(){
+    step("stAsk"); $("chips").classList.remove("edit"); $("editBtn").textContent = "Modifica nomi"; drawChips();
+    $("whoMsg").textContent = SR ? "Tocca il microfono e dimmi il tuo nome!" : "Tocca il tuo nome qui sotto!";
+    $("mic").style.display = SR ? "" : "none";
+    $("who").style.display = "flex";
+  }
+  $("chg").onclick = openWho;
+  var asked = false; try { asked = sessionStorage.getItem("chiesto") === "1"; } catch (e) {}
+  render();
+  if (!asked || !current() || !find(current())) openWho();
+})();
+</script>
+</body></html>
