@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0277bd">
+<title>Il pesciolino affamato</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(180deg,#4fc3f7,#01579b)}
+  #aq{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 120px);bottom:calc(env(safe-area-inset-bottom) + 12px);border-radius:24px;background:linear-gradient(180deg,rgba(255,255,255,.15),rgba(0,0,0,.15));overflow:hidden;border:4px solid rgba(255,255,255,.5)}
+  #fish{position:absolute;font-size:3rem;z-index:2;transition:transform .15s}
+  .it{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;font:900 1.4rem system-ui;color:#01579b;box-shadow:inset -4px -6px 10px rgba(255,255,255,.6)}
+  #cnt{position:fixed;right:16px;top:calc(env(safe-area-inset-top) + 128px);z-index:3;background:#fff;border-radius:14px;padding:2px 10px;font:900 1rem system-ui;color:#0277bd}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div></div><div id="aq"><div id="fish">🐠</div></div><div id="cnt"></div>
+<script>
+(function(){
+
+  var game = new G.Game({ key: "pesciolino", levels: 3, round: round }), fish = { x: 0, y: 0 }, tx = 0, ty = 0, items = [], need = 6, got = 0, loop = null, area, AW, AH, target, kind;
+  var COL = [["rosso","#e53935"],["giallo","#fdd835"],["verde","#43a047"],["blu","#1e88e5"],["viola","#8e24aa"]];
+  function round(L){
+    area = G.$("aq"); AW = area.clientWidth; AH = area.clientHeight; fish = { x: AW / 2, y: AH / 2 }; got = 0; items.forEach(function(i){ i.el.remove(); }); items = [];
+    if (L === 0) { target = G.pick(COL); kind = "col"; game.ask("Mangia le bolle " + target[0].replace(/o$/, "e") + "!", "Inclina il telefono e porta il pesciolino a mangiare solo le bolle di colore " + target[0] + "!"); }
+    else if (L === 1) { target = 1 + G.rnd(9); kind = "num"; game.ask("Mangia il " + target + "!", "Mangia solo le bolle con il numero " + target + "!"); }
+    else { target = G.pick("AEIOUMPRST".split("")); kind = "let"; game.ask("Mangia la " + target + "!", "Mangia solo le bolle con la lettera " + (G.LETTER[target] || target) + "!"); }
+    for (var i = 0; i < 7; i++) add(i < 3);
+    G.$("cnt").textContent = "0 / " + need; clearInterval(loop); loop = setInterval(step, 16);
+  }
+  function add(good){
+    var v; if (kind === "col") v = good ? target : G.pick(COL.filter(function(c){ return c !== target; })); else if (kind === "num") { v = good ? target : 1 + G.rnd(9); if (!good && v === target) v = target % 9 + 1; } else { v = good ? target : G.pick("AEIOUMPRST".split("").filter(function(x){ return x !== target; })); }
+    var el = document.createElement("div"); el.className = "it"; if (kind === "col") el.style.background = v[1]; else el.textContent = v; area.appendChild(el);
+    var it = { el: el, v: v, ok: good, x: 30 + Math.random() * (AW - 60), y: 30 + Math.random() * (AH - 60), vx: (Math.random() - 0.5) * 0.8, vy: (Math.random() - 0.5) * 0.8 }; items.push(it);
+  }
+  function step(){
+    fish.x = Math.max(24, Math.min(AW - 24, fish.x + tx * 6)); fish.y = Math.max(24, Math.min(AH - 24, fish.y + ty * 6));
+    var f = G.$("fish"); f.style.left = fish.x + "px"; f.style.top = fish.y + "px"; f.style.transform = "translate(-50%,-50%) scaleX(" + (tx > 0.05 ? -1 : 1) + ")";
+    items.forEach(function(it){ it.x += it.vx; it.y += it.vy; if (it.x < 20 || it.x > AW - 20) it.vx *= -1; if (it.y < 20 || it.y > AH - 20) it.vy *= -1; it.el.style.left = it.x + "px"; it.el.style.top = it.y + "px"; });
+    if (game.busy) return;
+    items.slice().forEach(function(it){ if (Math.hypot(it.x - fish.x, it.y - fish.y) < 34) { it.el.remove(); items.splice(items.indexOf(it), 1);
+      if (it.ok) { got++; G.$("cnt").textContent = got + " / " + need; G.tone(700 + got * 60, 0.1, "triangle", 0, 0.2); G.again(G.$("fish")); if (got >= need) { clearInterval(loop); game.win(G.bravo() + "Il pesciolino ha la pancia piena!", kind, 900); return; } add(true); }
+      else { G.boo(); G.log("pesciolino", false, kind); G.say("Bleah! Questa no!"); add(false); } } });
+  }
+  G.start({ emoji: "🐠", title: "Il pesciolino affamato", text: "Inclina il telefono per guidare il pesciolino verso le bolle giuste!", bg: "rgba(2,119,189,.97)", go: function(){ G.keepAwake(); G.sensors({ tilt: function(x, y){ tx = x; ty = y; } }); game.next(); } });
+
+})();
+</script>
+</body></html>

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#ff6f00">
+<title>Salta i numeri</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#ffe082,#ffab91)}
+  .n{font:900 6rem system-ui;color:#fff;text-shadow:0 5px 0 rgba(0,0,0,.2);line-height:1}.k{font-size:2.2rem;max-width:90vw;text-align:center;min-height:2.6rem}
+  .go{font:900 1.5rem system-ui;color:#bf360c;margin-top:10px}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div><button class="btn" id="tap" style="display:none;margin-top:10px">🦘 Salto (senza sensori)</button></div></div>
+<script>
+(function(){
+
+  var game = new G.Game({ key: "saltanumeri", levels: 3, round: round }), n = 0, target = 0, last = 0, quiet = null, active = false;
+  function round(L){
+    n = 0; active = false; var a, b, txt, say;
+    if (L === 0) { target = 2 + G.rnd(4); txt = "Salta " + target + " volte!"; say = "Salta " + G.NUM[target] + " volte!"; }
+    else if (L === 1) { a = 1 + G.rnd(4); b = 1 + G.rnd(3); target = a + b; txt = "Salta " + a + " + " + b; say = "Salta tante volte quanto fa " + a + " più " + b + "!"; }
+    else { a = 4 + G.rnd(5); b = 1 + G.rnd(3); target = a - b; txt = "Salta " + a + " − " + b; say = "Salta tante volte quanto fa " + a + " meno " + b + "!"; }
+    draw(); game.ask(txt, say + " Tieni il telefono stretto con due mani."); setTimeout(function w(){ if (window.speechSynthesis && speechSynthesis.speaking) return setTimeout(w, 200); active = true; G.$("go").textContent = "🦘 Salta!"; }, 400);
+  }
+  function draw(){ var h = ""; for (var i = 0; i < Math.max(n, 1); i++) h += i < n ? "🦘" : ""; G.$("vis").innerHTML = '<div class="n">' + n + '</div><div class="k">' + h + '</div><div id="go" class="go">Ascolta...</div>'; }
+  function jump(){ if (!active || game.busy) return; n++; G.tone(400 + n * 70, 0.12, "square", 0, 0.15); draw(); G.$("go").textContent = "🦘 Salta!"; G.say(String(n)); clearTimeout(quiet); quiet = setTimeout(check, 2600); }
+  function check(){ if (!active || game.busy) return; active = false;
+    if (n === target) game.win(G.bravo() + "Hai fatto " + G.NUM[target] + " salti, proprio giusto!", "n" + target);
+    else { game.wrong("Hai fatto " + n + " salti, ma ne servivano " + target + ". Riprova!", "n" + target); setTimeout(function(){ n = 0; draw(); active = true; }, 2800); } }
+  G.$("tap").onclick = jump;
+  G.start({ emoji: "🦘", title: "Salta i numeri", text: "Salta tante volte quante dice il numero: il telefono conta i tuoi salti!", bg: "rgba(255,111,0,.97)", go: function(){ G.keepAwake();
+    G.sensors({ motion: function(d){ var t = Date.now(); if (d > 13 && t - last > 420) { last = t; jump(); } }, noSensors: function(){ G.$("tap").style.display = ""; } }); game.next(); } });
+
+})();
+</script>
+</body></html>

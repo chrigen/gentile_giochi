@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#d84315">
+<title>Patata bollente</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#ffcc80,#ff8a65)}
+  .wrap{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:calc(env(safe-area-inset-top) + 64px) 16px 24px;text-align:center}
+  .pot{font-size:min(40vw,180px);line-height:1}.pot.hot{animation:wob .4s infinite}
+  #pr{font:900 1.7rem system-ui;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.2);max-width:420px;min-height:2.4em}
+  #pass{font-size:1.8rem;padding:18px 40px}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="wrap"><div class="pot" id="pot">🥔</div><div id="pr">Passatevi il telefono e rispondete in fretta!</div><button class="play" id="go">▶ VIA!</button><button class="play alt" id="pass" style="display:none">🤲 Passa!</button></div>
+<script>
+(function(){
+
+  var P = ["Di' il nome di un animale!","Di' un colore!","Di' un frutto!","Di' una cosa che vola!","Fai il verso di un animale!","Conta fino a cinque!","Di' una parola che inizia con la M!","Di' una cosa rossa!","Di' un numero più grande di cinque!","Di' una cosa che si mangia!","Di' il nome di un amico!","Di' una cosa che trovi in cucina!","Di' un mezzo di trasporto!","Di' una parola che inizia con la P!","Batti le mani tre volte!","Di' un giocattolo!","Di' una cosa fredda!","Di' una cosa che c'è al mare!","Fai una faccia buffa!","Di' un vestito!"];
+  var run = false, end = 0, tick = null, nextBeep = 0, used = [];
+  function prompt(){ var p; if (used.length >= P.length) used = []; do { p = G.pick(P); } while (used.indexOf(p) >= 0); used.push(p); G.$("pr").textContent = p; G.$("pr").classList.remove("pop"); void G.$("pr").offsetWidth; G.$("pr").classList.add("pop"); G.say(p); }
+  function start(){ G.audio(); run = true; end = Date.now() + (18 + Math.random() * 25) * 1000; nextBeep = 0; G.$("go").style.display = "none"; G.$("pass").style.display = ""; G.$("pot").textContent = "🥔"; G.$("pot").className = "pot hot"; prompt(); clearInterval(tick); tick = setInterval(loop, 50); G.keepAwake(); }
+  function loop(){ var now = Date.now(), left = end - now; if (left <= 0) return boom();
+    var gap = Math.max(110, Math.min(700, left / 30)); if (now > nextBeep) { nextBeep = now + gap; G.tone(1000, 0.04, "square", 0, 0.12); } G.$("pot").style.animationDuration = Math.max(0.08, gap / 1000) + "s"; }
+  function boom(){ run = false; clearInterval(tick); G.hush(); G.$("pot").textContent = "💥"; G.$("pot").className = "pot"; G.$("pr").textContent = "Scotta! Ha perso chi tiene il telefono!";
+    var ac = G.audio(), t = ac.currentTime, n = ac.sampleRate * 0.8, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2); var s = ac.createBufferSource(); s.buffer = b; var f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 600; s.connect(f); f.connect(ac.destination); s.start(t);
+    if (navigator.vibrate) navigator.vibrate([400, 100, 400]); G.log("patata", true, "partita"); setTimeout(function(){ G.say("Bum! Patata bollente! Scotta a chi tiene il telefono!"); }, 600);
+    G.$("pass").style.display = "none"; G.$("go").style.display = ""; G.$("go").textContent = "▶ ANCORA"; }
+  G.$("go").onclick = start; G.$("pass").onclick = function(){ if (!run) return; G.blip(5); prompt(); };
+  G.$("stars").style.display = "none"; G.$("rep").onclick = function(){ G.say("Rispondi alla domanda, poi tocca passa e dai il telefono al vicino. Quando scoppia, perde chi lo tiene!"); };
+
+})();
+</script>
+</body></html>

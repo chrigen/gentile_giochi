@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#4e342e">
+<title>La bussola dei pirati</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#d7ccc8,#ffe082)}
+  .rose{position:relative;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,#fff8e1,#ffe0b2);border:8px solid #8d6e63;box-shadow:0 6px 0 rgba(0,0,0,.15)}
+  .dial{position:absolute;inset:0;transition:transform .15s}.dial b{position:absolute;left:50%;top:50%;margin:-18px 0 0 -18px;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:900 1.4rem system-ui;color:#4e342e}.dial b.t{background:#e53935;color:#fff}
+  .needle{position:absolute;left:50%;top:50%;transform:translate(-50%,-60%);font-size:4rem}
+  .info{font:900 1.4rem system-ui;color:#4e342e;margin-top:14px;min-height:1.6em}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div><button class="btn" id="stepB" style="display:none;font-size:1rem">👣 Passo</button></div></div>
+<script>
+(function(){
+
+  var game = new G.Game({ key: "bussola", levels: 3, round: round }), head = null, gotAbs = false, target = null, hold = 0, loop = null, plan = [], pi = 0, steps = 0, need = 0, lastStep = 0, phase = "dir";
+  var DIR = [["Nord", 0, "N"], ["Est", 90, "E"], ["Sud", 180, "S"], ["Ovest", 270, "O"]];
+  function rose(){ var r = head === null ? 0 : -head; return '<div class="rose"><div class="dial" style="transform:rotate(' + r + 'deg)">' + DIR.map(function(d){ return '<b style="transform:rotate(' + d[1] + 'deg) translateY(-' + 108 + 'px) rotate(' + (-d[1]) + 'deg)" class="' + (target && target[2] === d[2] ? "t" : "") + '">' + d[2] + "</b>"; }).join("") + '</div><div class="needle">⬆️</div></div>'; }
+  function round(L){
+    hold = 0; phase = "dir";
+    if (L < 2) { var pool = L === 0 ? [DIR[0]] : DIR; target = G.pick(pool); plan = []; game.ask("Girati verso " + target[0] + "!", "Gira su te stesso tenendo il telefono davanti a te, finché la freccia punta verso " + target[0] + "!"); }
+    else { plan = []; for (var i = 0; i < 3; i++) plan.push([G.pick(DIR), 2 + G.rnd(4)]); pi = 0; target = plan[0][0]; need = plan[0][1]; game.ask("Mappa del tesoro!", "Ahoy pirata! Segui la mappa: prima girati verso " + target[0] + "!"); }
+    clearInterval(loop); loop = setInterval(step, 120);
+  }
+  function diff(a, b){ var d = ((a - b) % 360 + 540) % 360 - 180; return d; }
+  function step(){
+    if (game.busy) return; G.$("vis").innerHTML = rose() + '<div class="info" id="info"></div>';
+    if (head === null) { G.$("info").textContent = "Muovi un po' il telefono..."; return; }
+    if (phase === "passi") { G.$("info").textContent = "👣 " + steps + " / " + need + " passi"; return; }
+    var d = diff(head, target[1]); G.$("info").textContent = Math.abs(d) < 20 ? "🎯 Fermo così!" : d > 0 ? "↩️ Gira a sinistra" : "↪️ Gira a destra";
+    if (Math.abs(d) < 20) { hold++; if (hold === 1) G.tone(880, 0.08, "sine", 0, 0.15); if (hold > 12) found(); } else hold = 0;
+  }
+  function found(){
+    hold = 0; if (!plan.length) return game.win(G.bravo() + "Sei girat" + (G.sex() === "f" ? "a" : "o") + " verso " + target[0] + "!", target[0], 1000);
+    phase = "passi"; steps = 0; G.yay(); G.say("Bene! Adesso fai " + G.NUM[need] + " passi in avanti!");
+  }
+  function stepDone(){ pi++; if (pi >= plan.length) { G.say("Hai trovato il tesoro dei pirati!"); G.$("vis").innerHTML = '<div style="font-size:7rem">💰</div>'; return game.win(G.bravo() + "Il tesoro è tuo!", "mappa", 1500); }
+    target = plan[pi][0]; need = plan[pi][1]; phase = "dir"; G.say("Adesso girati verso " + target[0] + "!"); G.$("q").textContent = "Girati verso " + target[0] + "!"; }
+  G.$("stepB").onclick = function(){ if (phase === "passi") { steps++; if (steps >= need) stepDone(); } };
+  G.start({ emoji: "🧭", title: "La bussola dei pirati", text: "Nord, Sud, Est, Ovest: girati nella direzione giusta e trova il tesoro!", bg: "rgba(78,52,46,.97)", go: function(){ G.keepAwake();
+    G.sensors({ orient: function(a, abs){ if (a === null || a === undefined) return; if (abs) gotAbs = true; else if (gotAbs) return; head = (360 - a) % 360; },
+      motion: function(d){ var t = Date.now(); if (phase === "passi" && d > 2.4 && t - lastStep > 380) { lastStep = t; steps++; G.blip(steps); if (steps >= need) stepDone(); } }, noSensors: function(){ head = 0; G.$("stepB").style.display = ""; } }); game.next(); } });
+
+})();
+</script>
+</body></html>

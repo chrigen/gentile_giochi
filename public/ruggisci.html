@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#e65100">
+<title>Ruggisci!</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#ffcc80,#ffab91)}
+  .an{font-size:min(30vw,130px);line-height:1;transition:transform .1s;margin-bottom:40px}
+  .bar{width:min(80vw,320px);height:20px;background:rgba(255,255,255,.4);border-radius:10px;overflow:hidden}.bar div{height:100%}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var AN = [["il leone","🦁","Roarrr"],["il drago","🐉","Grooaar"],["il lupo","🐺","Auuuu"],["l'orso","🐻","Grrr"],["la tigre","🐯","Grrrao"],["l'elefante","🐘","Pruuu"]];
+  var game = new G.Game({ key: "ruggisci", levels: 3, round: round }), mic = null, loop = null, a = null, size = 1, mode = "", calm = 0, base = 0.05;
+  function round(L){
+    a = G.pick(AN); size = 1; calm = 0; mode = L === 0 ? "forte" : G.pick(["forte", "piano"]);
+    if (mode === "forte") game.ask("Ruggisci come " + a[0] + "!", "Fai il verso de" + (a[0].indexOf("l'") === 0 ? "ll'" + a[0].slice(2) : a[0].replace(/^il /, "l ").replace(/^la /, "lla ")) + " più forte che puoi! " + a[2] + "!");
+    else game.ask("Shhh... sussurra!", "Adesso fai il verso piano piano, come un topolino, senza fare rumore forte!");
+    clearInterval(loop); loop = setInterval(step, 80);
+  }
+  function step(){
+    if (game.busy || !mic) return; var v = mic.level();
+    G.$("vis").innerHTML = '<div class="an" style="transform:scale(' + size + ')">' + (mode === "piano" ? "🐭" : a[1]) + '</div><div class="bar"><div style="width:' + Math.min(100, v * 100) + "%;background:" + (v > 0.55 ? "#e53935" : v > 0.2 ? "#fb8c00" : "#66bb6a") + '"></div></div>';
+    if (mode === "forte") { if (v > base + 0.15) size = Math.min(3, size + v * 0.08); else size = Math.max(1, size - 0.01); if (size >= 3) { G.tone(90, 0.6, "sawtooth", 0, 0.3); game.win(G.bravo() + a[2] + "! Che ruggito potente!", "forte", 1200); } }
+    else { if (v > base + 0.08 && v < 0.45) calm++; else if (v >= 0.45) { calm = 0; G.$("vis").querySelector(".an").textContent = "🙉"; } size = 1 + calm / 40; if (calm >= 30) game.win(G.bravo() + "Che vocina delicata!", "piano", 1200); }
+  }
+  G.start({ emoji: "🦁", title: "Ruggisci!", text: "Fai il verso degli animali: più è forte, più diventano grandi!", bg: "rgba(230,81,0,.97)", go: function(){
+    G.mic(function(m){ mic = m; var s = [], c = setInterval(function(){ s.push(m.level()); }, 50); setTimeout(function(){ clearInterval(c); s.sort(); base = s[Math.floor(s.length * 0.7)] || 0.05; game.next(); }, 700); },
+      function(){ G.$("vis").innerHTML = '<div style="color:#fff;font-weight:800;text-align:center">🎤 Serve il microfono: chiedi a mamma o papà di dare il permesso.</div>'; }); } });
+
+})();
+</script>
+</body></html>

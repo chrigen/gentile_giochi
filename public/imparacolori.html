@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#8e24aa">
+<title>Impara i colori</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:#ffffff}
+  body{transition:background .5s}
+  .wrap{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding:calc(env(safe-area-inset-top) + 66px) 10px 24px}
+  #card{background:#fff;border-radius:28px;padding:12px 20px;min-width:min(84vw,340px);text-align:center;border:8px solid #fff;box-shadow:0 6px 0 rgba(0,0,0,.15)}
+  .cn{font:900 min(13vw,58px) system-ui}.ob{font-size:min(13vw,56px);letter-spacing:4px}
+  #pal{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;width:min(94vw,420px)}#pal button{aspect-ratio:1;border:4px solid #fff;border-radius:50%;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+  #lab{display:none;background:rgba(255,255,255,.97)}#lab h2{color:#6a1b9a}.pots{display:flex;gap:10px}.pots button{width:62px;height:62px;border-radius:50%;border:4px solid #ccc}
+  .mixr{display:flex;align-items:center;gap:10px;font:900 2rem system-ui;color:#555}.dot{display:inline-flex;align-items:center;justify-content:center;width:60px;height:60px;border-radius:50%;border:4px dashed #bbb;color:#fff}.big2{width:96px;height:96px;border-style:solid}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="wrap"><div id="card"></div><div id="pal"></div><button class="play" id="labB">🧪 Mescola i colori</button></div><div class="overlay" id="lab"><h2>🧪 Laboratorio dei colori</h2><div class="pots"></div><div class="mixr"></div><button class="btn" id="labX">✖ Chiudi</button></div>
+<script>
+(function(){
+
+  var C = [["rosso","#e53935",["🍓","🍅","🚒","❤️","🍎"],"come la fragola e il pomodoro"],["arancione","#fb8c00",["🍊","🥕","🦊","🎃","🏀"],"come l'arancia e la carota"],["giallo","#fdd835",["🍌","🌻","🐥","☀️","🍋"],"come la banana e il sole"],["verde","#43a047",["🐸","🥦","🌳","🥒","🍀"],"come la rana e l'erba"],["azzurro","#4fc3f7",["💧","🐳","🧊","🩵","🦋"],"come il cielo e l'acqua"],["blu","#1e88e5",["🫐","🌊","👖","🚙","💙"],"come il mare e i mirtilli"],["viola","#8e24aa",["🍇","🍆","🔮","☂️","💜"],"come l'uva e la melanzana"],["rosa","#f48fb1",["🐷","🌸","🦩","🎀","🍬"],"come il maialino e i fiori di ciliegio"],["marrone","#795548",["🐻","🌰","🍫","🪵","🐴"],"come l'orso e il cioccolato"],["nero","#212121",["🐈‍⬛","🎩","🎱","🕷️","🖤"],"come il gatto nero e la notte"],["bianco","#fafafa",["⛄","🐑","☁️","🥛","🦢"],"come la neve e il latte"],["grigio","#9e9e9e",["🐘","🐭","🪨","🐺","☁️"],"come l'elefante e il topolino"]];
+  var MIX = [["rosso","giallo","arancione"],["giallo","blu","verde"],["rosso","blu","viola"],["rosso","bianco","rosa"],["nero","bianco","grigio"],["blu","bianco","azzurro"]], pick = [];
+  function col(n){ return C.filter(function(c){ return c[0] === n; })[0]; }
+  function pal(){ G.$("pal").innerHTML = C.map(function(c, i){ return '<button data-i="' + i + '" style="background:' + c[1] + '"></button>'; }).join(""); G.$("pal").querySelectorAll("button").forEach(function(b){ b.onclick = function(){ show(C[+b.dataset.i]); }; }); }
+  function show(c){ document.body.style.background = c[1]; var dark = /nero|blu|viola|marrone|verde|rosso/.test(c[0]); G.$("card").innerHTML = '<div class="cn" style="color:' + (c[0] === "bianco" ? "#9e9e9e" : c[1]) + '">' + c[0].toUpperCase() + '</div><div class="ob">' + c[2].map(function(e){ return '<span class="pop">' + e + "</span>"; }).join("") + "</div>";
+    G.$("card").style.borderColor = c[1]; G.log("imparacolori", true, c[0]); G.say(G.cap(c[0]) + "! " + G.cap(c[0]) + " " + c[3] + "!"); }
+  function lab(){ var o = G.$("lab"); o.style.display = "flex"; pick = []; draw(); G.say("Laboratorio dei colori! Scegli due colori da mescolare!"); }
+  function draw(){ var o = G.$("lab"), base = ["rosso", "giallo", "blu", "bianco", "nero"];
+    o.querySelector(".pots").innerHTML = base.map(function(n){ return '<button data-n="' + n + '" style="background:' + col(n)[1] + '"></button>'; }).join("");
+    o.querySelector(".mixr").innerHTML = '<span class="dot" style="background:' + (pick[0] ? col(pick[0])[1] : "transparent") + '"></span> + <span class="dot" style="background:' + (pick[1] ? col(pick[1])[1] : "transparent") + '"></span> = <span class="dot big2" id="res"></span>';
+    o.querySelectorAll(".pots button").forEach(function(b){ b.onclick = function(){ if (pick.length >= 2) pick = []; pick.push(b.dataset.n); G.blip(pick.length * 3); draw(); if (pick.length === 2) mix(); }; }); }
+  function mix(){ var a = pick[0], b = pick[1], m = MIX.filter(function(x){ return (x[0] === a && x[1] === b) || (x[0] === b && x[1] === a); })[0], r = G.$("res");
+    if (a === b) { r.style.background = col(a)[1]; G.say(G.cap(a) + " più " + a + " fa sempre " + a + "!"); return; }
+    if (!m) { r.style.background = "#5d4037"; r.textContent = "?"; G.say("Mmm, questi due insieme fanno un colore scuro e pasticciato! Prova altri colori."); return; }
+    setTimeout(function(){ r.style.background = col(m[2])[1]; r.classList.add("pop"); G.yay(); G.say(G.cap(a) + " più " + b + " fa " + m[2] + "!"); G.log("imparacolori", true, "mix " + m[2]); }, 500); }
+  G.$("labB").onclick = lab; G.$("labX").onclick = function(){ G.$("lab").style.display = "none"; };
+  G.$("stars").style.display = "none"; G.$("rep").onclick = function(){ G.say("Tocca un colore per scoprirlo!"); };
+  pal(); show(C[0]);
+
+})();
+</script>
+</body></html>

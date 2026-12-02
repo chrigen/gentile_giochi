@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#263238">
+<title>Nascondino col telefono</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:#263238}
+  #menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;color:#fff;text-align:center;font:800 1.1rem system-ui}
+  #snd{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#snd button{font-size:2.4rem;border:0;border-radius:16px;background:rgba(255,255,255,.12);padding:6px}#snd button.on{background:#ffd54f}
+  #dark{position:fixed;inset:0;z-index:40;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:30px;color:#fff}
+  #cd{font:900 8rem system-ui}#found{font-size:2rem;padding:24px 40px}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div id="menu"><div style="font-size:4rem">🙈</div><div style="font-size:1.5rem">Nascondino col telefono</div><div>Un grande nasconde il telefono, che ogni tanto fa il verso di un animale. Trovalo seguendo il suono!</div><div>Che verso farà?</div><div id="snd"></div><button class="play" id="hide">▶ Nascondi il telefono</button><div id="res"></div></div><div id="dark"><div id="cd"></div><button class="play" id="found" style="display:none">🙌 Trovato!</button></div>
+<script>
+(function(){
+
+  var SND = [["gatto","🐱"],["cane","🐶"],["mucca","🐄"],["gallo","🐓"],["anatra","🦆"],["pecora","🐑"],["rana","🐸"],["uccellino","🐦"]];
+  var au = null, cur = null, iv = null, t0 = 0, rec = G.load("nascondino", { best: 0 });
+  G.$("snd").innerHTML = SND.map(function(s, i){ return '<button data-i="' + i + '"' + (i === 0 ? ' class="on"' : "") + ">" + s[1] + "</button>"; }).join(""); cur = SND[0];
+  G.$("snd").querySelectorAll("button").forEach(function(b){ b.onclick = function(){ cur = SND[+b.dataset.i]; G.$("snd").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x === b); }); play(); }; });
+  function play(){ try { au = new Audio("/suoni/" + cur[0] + ".mp3"); au.volume = 1; au.play().catch(function(){}); } catch (e) {} }
+  G.$("hide").onclick = function(){ G.audio(); G.keepAwake(); G.$("menu").style.display = "none"; G.$("dark").style.display = "flex"; var n = 10;
+    G.say("Mamma o papà: nascondete il telefono! Tu chiudi gli occhi e conta con me!", function(){ (function c(){ G.$("cd").textContent = n; G.say(String(n)); if (n-- > 1) setTimeout(c, 1000); else setTimeout(begin, 900); })(); }); };
+  function begin(){ G.$("cd").textContent = ""; G.say("Pronti o no, arrivo! Segui il verso dell'animale!"); t0 = Date.now(); setTimeout(play, 2500); iv = setInterval(play, 6000); G.$("found").style.display = ""; }
+  G.$("found").onclick = function(){ clearInterval(iv); var s = Math.round((Date.now() - t0) / 1000), best = !rec.best || s < rec.best; if (best) { rec.best = s; G.save("nascondino", rec); } G.log("nascondino", true, "trovato");
+    G.$("dark").style.display = "none"; G.$("menu").style.display = "flex"; G.$("found").style.display = "none"; G.yay(); G.confetti();
+    G.$("res").textContent = "Trovato in " + s + " secondi!" + (best ? " 🏆 Record!" : ""); G.say("Mi hai trovato in " + s + " secondi! " + G.bravo()); };
+  G.$("stars").style.display = "none"; G.$("rep").style.visibility = "hidden";
+  G.$("res").textContent = rec.best ? "🏆 Record: " + rec.best + " secondi" : "";
+
+})();
+</script>
+</body></html>

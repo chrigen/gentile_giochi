@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#283593">
+<title>Fai la nanna al bebè</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(180deg,#9fa8da,#e8eaf6)}
+  .crib{width:min(70vw,260px);height:150px;background:#fff;border-radius:0 0 130px 130px;border:6px solid #f8bbd0;display:flex;align-items:center;justify-content:center;transform-origin:50% 0;transition:transform .15s}
+  .bb{font-size:4.5rem;position:relative}.bb span{position:absolute;right:-24px;top:-12px;font-size:2.2rem}
+  .zz{font-size:2.6rem;height:3rem}.bar{width:min(80vw,320px);height:16px;background:rgba(0,0,0,.12);border-radius:8px;overflow:hidden}.bar div{height:100%;background:#7986cb;transition:width .2s}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div><button class="btn" id="rock" style="display:none;margin-top:12px;font-size:1.1rem">🤲 Tieni premuto per dondolare</button></div></div>
+<script>
+(function(){
+
+  var sleep = 0, cry = false, loop = null, avg = 0, tilt = 0, last = 0, mus = null, i = 0, game = new G.Game({ key: "bebe", levels: 1, round: round });
+  var MEL = [330, 330, 392, 330, 330, 392, 330, 392, 523, 494, 440, 440, 392];
+  function round(){ sleep = 0; cry = true; draw(); game.ask("Il bebè piange!", "Il bebè piange! Dondola piano piano il telefono per farlo addormentare. Ma attento: se lo scuoti forte si sveglia!"); clearInterval(loop); loop = setInterval(step, 100); }
+  function draw(){ var face = sleep >= 100 ? "😴" : sleep > 60 ? "😌" : sleep > 25 ? "🥹" : "😭";
+    G.$("vis").innerHTML = '<div class="crib" id="crib"><div class="bb">👶<span>' + face + '</span></div></div><div class="zz">' + (sleep > 60 ? "💤" : "") + '</div><div class="bar"><div style="width:' + sleep + '%"></div></div>'; }
+  function step(){
+    if (game.busy) return; var c = G.$("crib"); if (c) c.style.transform = "rotate(" + tilt * 18 + "deg)";
+    var gentle = avg > 0.25 && avg < 3.2, rough = avg > 6;
+    if (rough) { sleep = Math.max(0, sleep - 8); if (Date.now() - last > 2500) { last = Date.now(); G.say(G.pick(["Uè uè! Troppo forte!", "Piano piano, si sveglia!"])); } }
+    else if (gentle) { sleep = Math.min(100, sleep + 1.3); if (!mus) startMusic(); }
+    else { sleep = Math.max(0, sleep - 0.25); }
+    avg *= 0.85; draw();
+    if (sleep >= 100) { stopMusic(); G.say("Shhh... Il bebè dorme.", function(){ game.win(G.bravo() + "Sei stat" + (G.sex() === "f" ? "a" : "o") + " dolcissim" + (G.sex() === "f" ? "a" : "o") + "!", "nanna", 1500); }); clearInterval(loop); }
+  }
+  function startMusic(){ mus = setInterval(function(){ G.tone(MEL[i % MEL.length], 0.7, "sine", 0, 0.08); i++; }, 600); }
+  function stopMusic(){ clearInterval(mus); mus = null; }
+  G.$("rock").onpointerdown = function(){ var t = 0; G.$("rock")._iv = setInterval(function(){ t++; avg = 1.5; tilt = Math.sin(t / 3) * 0.6; }, 100); };
+  G.$("rock").onpointerup = G.$("rock").onpointerleave = function(){ clearInterval(G.$("rock")._iv); tilt = 0; };
+  G.start({ emoji: "👶", title: "Fai la nanna al bebè", text: "Dondola piano il telefono per far addormentare il bebè!", bg: "rgba(40,53,147,.97)", go: function(){
+    G.sensors({ motion: function(d){ avg = Math.max(avg, d); }, tilt: function(x){ tilt = x; }, noSensors: function(){ G.$("rock").style.display = ""; } }); game.next(); } });
+
+})();
+</script>
+</body></html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#d81b60">
+<title>Impara l'alfabeto</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#f48fb1,#fff59d)}
+  .wrap{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 66px) 10px 24px}
+  .big{font-size:1rem;background:#fff;border-radius:28px;padding:10px 20px;min-width:min(80vw,320px);text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.12);animation:none}
+  .nav{display:flex;gap:10px}.nav .btn{font-size:1.3rem}
+  .gridL{display:grid;gap:6px;width:min(96vw,480px)}
+  .gridL button{border:0;border-radius:14px;font:900 1.5rem system-ui;color:#fff;aspect-ratio:1;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+  .gridL button.on{outline:4px solid #fff;transform:scale(1.08)}
+  .L{font:900 min(30vw,130px) system-ui;color:#d81b60;line-height:1}.L small{font-size:.5em;color:#8e24aa;margin-left:12px}
+  .ex{font-size:min(18vw,80px);line-height:1.1}.wd{font:900 1.6rem system-ui;color:#37474f;letter-spacing:2px}.wd b{color:#d81b60}
+  .gridL{grid-template-columns:repeat(7,1fr)}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="wrap"><div class="big" id="card"></div><div class="nav"><button class="btn" id="prev">⬅️</button><button class="btn" id="sing">🎵 Tutto l'alfabeto</button><button class="btn" id="next">➡️</button></div><div class="gridL" id="grid"></div><button class="btn" id="ext" style="font-size:1rem">🌍 Lettere straniere</button></div>
+<script>
+(function(){
+
+  var A = [["A","a","ape","🐝"],["B","bi","balena","🐋"],["C","ci","cane","🐶"],["D","di","dado","🎲"],["E","e","elefante","🐘"],["F","effe","fragola","🍓"],["G","gi","gatto","🐱"],["H","acca","hamburger","🍔"],["I","i","isola","🏝️"],["L","elle","leone","🦁"],["M","emme","mela","🍎"],["N","enne","nave","🚢"],["O","o","orso","🐻"],["P","pi","pera","🍐"],["Q","cu","quadro","🖼️"],["R","erre","rana","🐸"],["S","esse","sole","☀️"],["T","ti","topo","🐭"],["U","u","uva","🍇"],["V","vu","vulcano","🌋"],["Z","zeta","zebra","🦓"]];
+  var X = [["J","i lunga","jeans","👖"],["K","cappa","koala","🐨"],["W","doppia vu","wafer","🧇"],["X","ics","xilofono","🎼"],["Y","ipsilon","yo-yo","🪀"]];
+  var list = A, cur = 0, auto = false, seen = G.load("alfabeto", { seen: {} });
+  function grid(){ G.$("grid").innerHTML = list.map(function(l, i){ return '<button data-i="' + i + '" style="background:' + G.COLS[i % 8] + '" class="' + (i === cur ? "on" : "") + '">' + l[0] + (seen.seen[l[0]] ? "" : "") + "</button>"; }).join("");
+    G.$("grid").querySelectorAll("button").forEach(function(b){ b.onclick = function(){ auto = false; show(+b.dataset.i); }; }); }
+  function show(i, then){
+    cur = (i + list.length) % list.length; var l = list[cur]; seen.seen[l[0]] = 1; G.save("alfabeto", seen); G.log("alfabeto", true, l[0]);
+    G.$("card").innerHTML = '<div class="L">' + l[0] + '<small>' + l[0].toLowerCase() + '</small></div><div class="ex">' + l[3] + '</div><div class="wd"><b>' + l[2].charAt(0).toUpperCase() + "</b>" + l[2].slice(1).toUpperCase() + "</div>"; G.again(G.$("card"));
+    grid(); G.blip(cur % 8); G.say(l[1] + "! " + G.cap(l[1]) + " come " + l[2] + "!", then);
+  }
+  G.$("prev").onclick = function(){ auto = false; show(cur - 1); }; G.$("next").onclick = function(){ auto = false; show(cur + 1); };
+  G.$("sing").onclick = function(){ auto = true; var i = 0; (function go(){ if (!auto || i >= list.length) { auto = false; return; } show(i++, function(){ setTimeout(go, 250); }); })(); };
+  G.$("ext").onclick = function(){ list = list === A ? X : A; cur = 0; this.textContent = list === A ? "🌍 Lettere straniere" : "🇮🇹 Alfabeto italiano"; show(0); };
+  G.$("stars").style.display = "none"; G.$("rep").onclick = function(){ show(cur); };
+  grid(); show(0);
+
+})();
+</script>
+</body></html>

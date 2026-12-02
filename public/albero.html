@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#2e7d32">
+<title>Scuoti l'albero</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(180deg,#81d4fa 60%,#8bc34a 60%)}
+  .tree{position:relative;width:min(80vw,320px);height:min(80vw,320px)}
+  .crown{position:absolute;left:5%;right:5%;top:0;height:72%;background:radial-gradient(circle at 40% 40%,#66bb6a,#2e7d32);border-radius:50%}
+  .trunk{position:absolute;left:44%;width:12%;bottom:0;height:34%;background:#6d4c41;border-radius:6px}
+  .fr{position:absolute;font-size:min(10vw,44px)}
+  .basket{font-size:min(16vw,70px);position:relative;text-align:center}.basket span{position:absolute;left:0;right:0;top:-6px;font-size:.35em;letter-spacing:-4px}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var game = new G.Game({ key: "albero", levels: 3, round: round }), fr = [], fallen = [], target = 0, mode = "", lastShake = 0, peak = 0, wait = null;
+  function round(L){
+    fallen = []; var n = L === 0 ? 3 + G.rnd(3) : 6 + G.rnd(3);
+    fr = []; for (var i = 0; i < n; i++) fr.push(L === 2 && Math.random() < 0.45 ? "🍐" : "🍎");
+    if (L === 2 && fr.indexOf("🍐") < 0) fr[0] = "🍐"; if (L === 2 && fr.indexOf("🍎") < 0) fr[1] = "🍎";
+    mode = ["tutte", "esatte", "conta"][L]; target = L === 1 ? 2 + G.rnd(4) : n; draw();
+    G.$("ans").innerHTML = mode === "esatte" ? '<button class="a word" id="stop" style="background:#43a047">✋ Basta!</button>' : "";
+    if (G.$("stop")) G.$("stop").onclick = check;
+    game.ask(mode === "esatte" ? "Fai cadere " + target + " mele!" : "Scuoti l'albero!", mode === "esatte" ? "Scuoti il telefono e fai cadere esattamente " + G.NUM[target] + " mele, poi tocca basta!" : "Scuoti forte il telefono per far cadere la frutta!");
+  }
+  function draw(){
+    var pos = [[30,30],[55,22],[72,38],[40,48],[62,55],[25,58],[48,35],[78,58]];
+    G.$("vis").innerHTML = '<div class="tree" id="tree"><div class="crown"></div><div class="trunk"></div>' + fr.map(function(f, i){ return fallen.indexOf(i) >= 0 ? "" : '<span class="fr" style="left:' + pos[i][0] + "%;top:" + pos[i][1] + '%">' + f + "</span>"; }).join("") + '</div><div class="basket">🧺<span>' + fallen.map(function(i){ return fr[i]; }).join("") + "</span></div>";
+    G.$("tree").onclick = shake;
+  }
+  function shake(){
+    if (game.busy) return; var left = fr.map(function(_, i){ return i; }).filter(function(i){ return fallen.indexOf(i) < 0; }); if (!left.length) return;
+    var t = G.$("tree"); G.again(t, "shake"); var i = G.pick(left); fallen.push(i); G.tone(500 - fallen.length * 30, 0.15, "sine", 0, 0.2); draw(); G.say(String(fallen.length));
+    if (mode === "tutte" && fallen.length === fr.length) game.win(G.bravo() + "Sono cadute tutte! Sono " + G.NUM[fr.length] + " mele!", "tutte", 900);
+    if (mode === "esatte" && fallen.length > target) { game.wrong("Ops, troppe! Ne servivano " + G.NUM[target] + ". Riproviamo!", "esatte"); setTimeout(function(){ game.next(); }, 2600); }
+    if (mode === "conta" && fallen.length === fr.length) { var m = fr.filter(function(x){ return x === "🍎"; }).length;
+      game.choice(G.$("ans"), G.opts([m - 1, m + 1, m + 2].filter(function(v){ return v >= 0; }), m, 3).map(function(v){ return { label: String(v), value: v }; }), m, G.bravo() + "Ci sono " + G.NUM[m] + " mele nel cestino!", function(){ return "Contale bene, solo le mele rosse!"; }, "conta");
+      game.ask("Quante mele 🍎?", "Quante mele rosse ci sono nel cestino?"); }
+  }
+  function check(){ if (game.busy) return; if (fallen.length === target) game.win(G.bravo() + "Proprio " + G.NUM[target] + " mele!", "esatte"); else game.wrong("Ne hai fatte cadere " + G.NUM[fallen.length] + ". Ne servono " + G.NUM[target] + "!", "esatte"); }
+  G.start({ emoji: "🌳", title: "Scuoti l'albero", text: "Scuoti il telefono per far cadere la frutta e poi contala!", bg: "rgba(46,125,50,.97)", go: function(){
+    G.sensors({ motion: function(d){ var now = Date.now(); if (d > 14 && now - lastShake > 450) { lastShake = now; shake(); } } }); game.next(); } });
+
+})();
+</script>
+</body></html>

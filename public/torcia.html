@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>La torcia nel buio</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:#1a237e}
+  #room{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 110px);bottom:0;background:linear-gradient(180deg,#ffe0b2,#bcaaa4);overflow:hidden}
+  #room::after{content:"";position:absolute;left:0;right:0;bottom:0;height:28%;background:#8d6e63}
+  .obj{position:absolute;transform:translate(-50%,-50%);z-index:1;line-height:1}.obj.found{animation:grow .6s;filter:drop-shadow(0 0 12px #ffeb3b)}
+  #dark{position:fixed;inset:0;z-index:5;pointer-events:none;background:rgba(0,0,10,.97)}
+  .top,.stage{z-index:10}.stage{pointer-events:none;bottom:auto}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div id="room"></div><div id="dark"></div><div class="stage"><div id="q"></div></div>
+<script>
+(function(){
+
+  var AN = [["il gatto","🐱"],["il cane","🐶"],["il gufo","🦉"],["la volpe","🦊"],["il coniglio","🐰"],["il topo","🐭"],["la rana","🐸"],["il pinguino","🐧"],["l'orsetto","🧸"],["il dinosauro","🦕"],["la tartaruga","🐢"],["il pulcino","🐥"]];
+  var DEC = ["🪑","🛏️","🪴","📚","🧦","🎈","🕰️","🧺","🪀"];
+  var game = new G.Game({ key: "torcia", levels: 3, round: round }), lx = 0.5, ly = 0.5, items = [], target = null, hold = 0, loop = null, Rl = 90;
+  function round(L){
+    var room = G.$("room"); room.innerHTML = ""; items = []; var n = [3, 5, 7][L], an = G.shuffle(AN.slice()).slice(0, n), dec = G.shuffle(DEC.slice()).slice(0, [2, 4, 6][L]);
+    Rl = [110, 90, 75][L]; var placed = [];
+    an.concat(dec).forEach(function(a, i){ var x, y, t = 0; do { x = 0.1 + Math.random() * 0.8; y = 0.15 + Math.random() * 0.75; t++; } while (t < 50 && placed.some(function(p){ return Math.hypot(p[0] - x, (p[1] - y) * 1.6) < 0.18; })); placed.push([x, y]);
+      var el = document.createElement("div"); el.className = "obj"; el.textContent = typeof a === "string" ? a : a[1]; el.style.left = x * 100 + "%"; el.style.top = y * 100 + "%"; el.style.fontSize = [64, 54, 46][L] + "px"; room.appendChild(el); if (typeof a !== "string") items.push({ a: a, x: x, y: y, el: el }); });
+    target = G.pick(items); hold = 0;
+    game.ask("Trova " + target.a[0] + "!", "È buio! Muovi il telefono come una torcia e trova " + target.a[0] + "!");
+    clearInterval(loop); loop = setInterval(step, 50);
+  }
+  function step(){
+    var r = G.$("room").getBoundingClientRect(), px = r.left + lx * r.width, py = r.top + ly * r.height;
+    G.$("dark").style.background = "radial-gradient(circle " + Rl + "px at " + px + "px " + py + "px, transparent 0, transparent 70%, rgba(0,0,10,.97) 100%)";
+    if (game.busy || !target) return; var tr = target.el.getBoundingClientRect(), d = Math.hypot(tr.left + tr.width / 2 - px, tr.top + tr.height / 2 - py);
+    if (d < Rl * 0.55) { hold++; if (hold === 1) G.tone(880, 0.08, "sine", 0, 0.12); if (hold > 14) { target.el.classList.add("found"); game.win(G.bravo() + "Hai trovato " + target.a[0] + "!", target.a[0], 1200); } } else hold = 0;
+  }
+  G.$("room").addEventListener("click", function(e){ if (game.busy || !target) return; var tr = target.el.getBoundingClientRect(); if (Math.hypot(tr.left + tr.width / 2 - e.clientX, tr.top + tr.height / 2 - e.clientY) < 40) { hold = 99; } });
+  G.start({ emoji: "🔦", title: "La torcia nel buio", text: "È buio! Muovi il telefono come una torcia per trovare gli animali nascosti!", bg: "rgba(13,16,51,.97)", go: function(){ G.keepAwake();
+    G.sensors({ tilt: function(x, y){ lx = Math.max(0.03, Math.min(0.97, 0.5 + x * 0.6)); ly = Math.max(0.03, Math.min(0.97, 0.5 + y * 0.6)); } }); game.next(); } });
+
+})();
+</script>
+</body></html>

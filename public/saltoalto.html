@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1565c0">
+<title>Quanto salti in alto?</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(180deg,#81d4fa,#e1f5fe)}
+  .ruler{position:relative;width:min(70vw,280px);height:52vh;background:repeating-linear-gradient(0deg,#fff 0 9px,#90caf9 9px 10px);border-radius:16px;border:5px solid #1565c0}
+  .mark,.best{position:absolute;left:0;right:0;text-align:center;font:900 1.4rem system-ui;transition:bottom .6s cubic-bezier(.3,1.5,.5,1);border-top:4px solid #e53935;color:#b71c1c}.best{border-top-color:#ffb300;color:#e65100;font-size:1rem}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var rec = G.load("saltoalto", { best: 0, n: 0 }), fall = 0, ready = false, busy = false;
+  function draw(h){ G.$("vis").innerHTML = '<div class="ruler"><div class="mark" style="bottom:' + Math.min(95, (h || 0) * 1.6) + '%">' + (h ? "🦘 " + h + " cm" : "") + '</div><div class="best" style="bottom:' + Math.min(95, rec.best * 1.6) + '%">🏆 ' + rec.best + ' cm</div></div>'; }
+  function animal(h){ return h < 8 ? "una formichina" : h < 15 ? "un coniglietto" : h < 22 ? "una rana" : h < 30 ? "un gatto" : "un canguro"; }
+  function result(t){
+    var h = Math.round(9.81 * t * t / 8 * 100); if (h < 2 || h > 90) return; busy = true; ready = false; draw(h); rec.n++;
+    var best = h > rec.best; if (best) { rec.best = h; G.confetti(); G.awardToast(); } G.save("saltoalto", rec); G.yay(); G.log("saltoalto", true, h + " cm");
+    G.$("q").textContent = h + " cm!"; G.say((best ? "Nuovo record! " : "") + "Hai saltato " + h + " centimetri! Come " + animal(h) + "!", function(){ busy = false; arm(); });
+  }
+  function arm(){ ready = true; G.$("q").textContent = "Pronto? Salta!"; }
+  G.start({ emoji: "🦘", title: "Quanto salti in alto?", text: "Tieni il telefono stretto con due mani contro la pancia e salta più in alto che puoi!", bg: "rgba(21,101,192,.97)", go: function(){
+    G.keepAwake(); draw(0);
+    G.say("Tieni il telefono stretto con due mani contro la pancia. Quando sei pronto, salta più in alto che puoi!", arm);
+    G.sensors({ motion: function(d, g){ if (!ready || busy) return; var m = Math.hypot(g.x || 0, g.y || 0, g.z || 0);
+      if (m < 3.5) { if (!fall) fall = performance.now(); } else if (fall) { var t = (performance.now() - fall) / 1000; fall = 0; if (t > 0.12 && t < 1) result(t); } },
+      noSensors: function(){ G.$("q").textContent = "Serve il telefono"; G.say("Questo gioco funziona solo sul telefono."); } }); } });
+  G.$("stars").style.display = "none"; G.$("rep").onclick = function(){ G.say("Il tuo record è " + rec.best + " centimetri!"); };
+  window.__jump = result;
+
+})();
+</script>
+</body></html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#00695c">
+<title>Indovina chi sono</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:#00897b}
+  .wrap{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:calc(env(safe-area-inset-top) + 64px) 12px 16px;color:#fff;font-family:system-ui}
+  #menu{display:flex;flex-direction:column;gap:12px;align-items:center}#menu .play{font-size:1.4rem;padding:12px 30px;min-width:240px}
+  #game{display:none;flex-direction:column;align-items:center;gap:10px;width:100%;flex:1}
+  #tm{font:900 2rem system-ui}
+  .card{flex:1;width:100%;max-width:900px;border-radius:30px;background:#fff;color:#004d40;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  .card .e{font-size:min(36vw,40vh);line-height:1}.card .w{font:900 min(12vw,14vh) system-ui}.card.okc{background:#66bb6a}.card.pass{background:#ffb74d}.card .hint{font:800 1.6rem system-ui;padding:20px}.card .list{font-size:2rem;margin:10px}
+  .bb{display:flex;gap:10px}.bb button{font-size:1.1rem}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="wrap"><div id="menu"><div style="font-size:3rem">🤔</div><div style="font:900 1.6rem system-ui">Indovina chi sono</div><div style="text-align:center;max-width:320px">Uno mette il telefono sulla fronte, gli altri mimano e danno indizi!</div><div id="cats" style="display:flex;flex-direction:column;gap:10px"></div></div><div id="game"><div id="tm">60</div><div class="card" id="card"></div><div class="bb"><button class="btn" id="passB">⏭️ Passo</button><button class="btn" id="okB">✅ Indovinato</button></div></div></div>
+<script>
+(function(){
+
+  var CAT = { animali: [["Leone","🦁"],["Elefante","🐘"],["Gatto","🐱"],["Cane","🐶"],["Scimmia","🐒"],["Serpente","🐍"],["Rana","🐸"],["Pinguino","🐧"],["Mucca","🐄"],["Gallina","🐔"],["Coniglio","🐰"],["Pesce","🐟"],["Cavallo","🐴"],["Giraffa","🦒"],["Canguro","🦘"],["Ape","🐝"],["Orso","🐻"],["Lupo","🐺"]],
+    mestieri: [["Pompiere","🧑‍🚒"],["Dottore","🧑‍⚕️"],["Cuoco","🧑‍🍳"],["Poliziotto","👮"],["Maestra","👩‍🏫"],["Astronauta","🧑‍🚀"],["Cantante","🧑‍🎤"],["Pilota","🧑‍✈️"],["Contadino","🧑‍🌾"],["Meccanico","🧑‍🔧"]],
+    cose: [["Macchina","🚗"],["Treno","🚂"],["Aereo","✈️"],["Bicicletta","🚲"],["Telefono","📱"],["Ombrello","☂️"],["Pallone","⚽"],["Spazzolino","🪥"],["Chitarra","🎸"],["Forbici","✂️"],["Martello","🔨"],["Libro","📕"]],
+    cibi: [["Pizza","🍕"],["Gelato","🍦"],["Banana","🍌"],["Spaghetti","🍝"],["Torta","🎂"],["Mela","🍎"],["Uovo","🥚"],["Carota","🥕"],["Panino","🥪"],["Limone","🍋"]] };
+  var NM = { animali: "🐾 Animali", mestieri: "👷 Mestieri", cose: "🚗 Cose", cibi: "🍕 Cibi" };
+  var deck = [], cur = null, score = 0, res = [], t0 = 0, T = 60, armed = true, loop = null, playing = false;
+  G.$("cats").innerHTML = Object.keys(CAT).map(function(k){ return '<button class="play" data-k="' + k + '">' + NM[k] + "</button>"; }).join("") + '<button class="play alt" data-k="tutto">🎲 Tutto</button>';
+  G.$("cats").querySelectorAll("button").forEach(function(b){ b.onclick = function(){ start(b.dataset.k); }; });
+  function start(k){
+    G.audio(); deck = G.shuffle(k === "tutto" ? [].concat(CAT.animali, CAT.mestieri, CAT.cose, CAT.cibi) : CAT[k].slice()); score = 0; res = [];
+    G.$("menu").style.display = "none"; G.$("game").style.display = "flex"; G.$("card").innerHTML = '<div class="hint">Metti il telefono sulla fronte,<br>con lo schermo verso gli altri!</div>'; G.keepAwake();
+    try { screen.orientation.lock("landscape").catch(function(){}); } catch (e) {}
+    G.say("Metti il telefono sulla fronte! Gli altri ti fanno indovinare. Giù se indovini, su per passare. Pronti? Tre, due, uno!", function(){ playing = true; t0 = Date.now(); next(); clearInterval(loop); loop = setInterval(tick, 200); });
+  }
+  function next(){ cur = deck.pop(); if (!cur) return end(); G.$("card").className = "card"; G.$("card").innerHTML = '<div class="e">' + cur[1] + '</div><div class="w">' + cur[0] + "</div>"; }
+  function tick(){ var l = Math.max(0, T - Math.floor((Date.now() - t0) / 1000)); G.$("tm").textContent = l; if (l <= 5 && l > 0) G.tone(700, 0.05, "square", 0, 0.1); if (l <= 0) end(); }
+  function mark(ok){ if (!playing || !cur || !armed) return; armed = false; res.push([cur, ok]); if (ok) { score++; G.yay(); } else G.tone(220, 0.2, "sine", 0, 0.2); if (navigator.vibrate) navigator.vibrate(ok ? 80 : [40, 40, 40]);
+    G.$("card").className = "card " + (ok ? "okc" : "pass"); G.$("card").innerHTML = '<div class="e">' + (ok ? "✅" : "⏭️") + "</div>"; setTimeout(next, 900); }
+  function end(){ if (!playing) return; playing = false; clearInterval(loop); try { screen.orientation.unlock(); } catch (e) {}
+    G.$("card").className = "card"; G.$("card").innerHTML = '<div class="w">' + score + " indovinati!</div><div class=\"list\">" + res.map(function(r){ return "<span" + (r[1] ? "" : ' style="opacity:.4"') + ">" + r[0][1] + "</span>"; }).join("") + '</div><button class="play" id="again">▶ ANCORA</button>';
+    G.$("again").onclick = function(){ G.$("game").style.display = "none"; G.$("menu").style.display = "flex"; }; G.confetti(); G.log("indovina", true, "partita"); G.say("Tempo scaduto! Hai indovinato " + score + " parole!"); }
+  G.sensors({ motion: function(d, g){ if (!playing) return; var z = g.z || 0; if (Math.abs(z) < 4) armed = true; else if (z < -7) mark(true); else if (z > 7) mark(false); } });
+  G.$("okB").onclick = function(){ armed = true; mark(true); }; G.$("passB").onclick = function(){ armed = true; mark(false); };
+  G.$("stars").style.display = "none"; G.$("rep").onclick = function(){ G.say("Metti il telefono sulla fronte. Inclinalo giù quando indovini, in su per passare."); };
+
+})();
+</script>
+</body></html>

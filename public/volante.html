@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#37474f">
+<title>Il volante</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:#546e7a}
+  #vis{margin:0}.area{padding:0}.stage{padding-left:0;padding-right:0}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var game = new G.Game({ key: "volante", levels: 3, round: round }), cv, cx, W, H, carX = 0.5, tx = 0, items = [], loop = null, rule = null, got = 0, NEED = 8, off = 0, speed = 3, spawnT = 0;
+  var COLC = G.pick(["#e53935", "#1e88e5", "#fdd835", "#43a047"]);
+  function mkRule(L){
+    if (L === 0) { var n = 1 + G.rnd(5); return { t: "Prendi il " + n + "!", s: "Guida e prendi solo i numeri " + n + "!", gen: function(good){ return good ? n : G.pick([1, 2, 3, 4, 5, 6].filter(function(x){ return x !== n; })); }, ok: function(v){ return v === n; } }; }
+    if (L === 1) { var even = Math.random() < 0.5; return { t: "Prendi i numeri " + (even ? "pari" : "dispari") + "!", s: "Prendi solo i numeri " + (even ? "pari, come due, quattro, sei" : "dispari, come uno, tre, cinque") + "!", gen: function(good){ var v; do { v = 1 + G.rnd(10); } while ((v % 2 === 0) !== (good ? even : !even)); return v; }, ok: function(v){ return (v % 2 === 0) === even; } }; }
+    var a = 1 + G.rnd(6), b = 1 + G.rnd(4), r = a + b; return { t: "Prendi " + a + " + " + b + "!", s: "Prendi solo il risultato di " + a + " più " + b + "!", gen: function(good){ var v; do { v = Math.max(1, r + G.rnd(7) - 3); } while (!good && v === r); return good ? r : v; }, ok: function(v){ return v === r; } };
+  }
+  function round(L){
+    W = Math.min(innerWidth, 520); H = innerHeight - 150; var dpr = devicePixelRatio || 1;
+    G.$("vis").innerHTML = '<canvas id="road" style="width:' + W + "px;height:" + H + 'px"></canvas>'; cv = G.$("road"); cv.width = W * dpr; cv.height = H * dpr; cx = cv.getContext("2d"); cx.scale(dpr, dpr);
+    rule = mkRule(L); items = []; got = 0; speed = [2.6, 3.4, 3.4][L]; carX = 0.5; game.ask(rule.t, rule.s);
+    clearInterval(loop); loop = setInterval(step, 16);
+  }
+  function step(){
+    off = (off + speed) % 60; carX = Math.max(0.12, Math.min(0.88, carX + tx * 0.02));
+    if (--spawnT <= 0) { spawnT = 55 + G.rnd(30); var good = Math.random() < 0.45; items.push({ x: 0.15 + Math.random() * 0.7, y: -30, v: rule.gen(good) }); }
+    items.forEach(function(it){ it.y += speed; });
+    var cy = H - 70;
+    items = items.filter(function(it){
+      if (!game.busy && Math.abs(it.y - cy) < 34 && Math.abs(it.x - carX) * W < 46) {
+        if (rule.ok(it.v)) { got++; G.tone(600 + got * 60, 0.12, "triangle", 0, 0.2); if (got >= NEED) { game.win(G.bravo() + "Che pilota! Hai preso tutti i numeri giusti!", "L" + game.level(), 1500); } }
+        else { G.boo(); if (navigator.vibrate) navigator.vibrate(120); G.log("volante", false, String(it.v)); got = Math.max(0, got - 1); }
+        return false; }
+      return it.y < H + 40; });
+    draw(cy);
+  }
+  function draw(cy){
+    cx.fillStyle = "#43a047"; cx.fillRect(0, 0, W, H); cx.fillStyle = "#455a64"; cx.fillRect(W * 0.06, 0, W * 0.88, H);
+    cx.fillStyle = "#fff"; for (var y = -60 + off; y < H; y += 60) { cx.fillRect(W * 0.36 - 3, y, 6, 30); cx.fillRect(W * 0.64 - 3, y, 6, 30); }
+    cx.textAlign = "center"; cx.textBaseline = "middle";
+    items.forEach(function(it){ cx.fillStyle = "#fff"; cx.beginPath(); cx.arc(it.x * W, it.y, 24, 0, 7); cx.fill(); cx.strokeStyle = "#ffb300"; cx.lineWidth = 4; cx.stroke(); cx.fillStyle = "#263238"; cx.font = "900 24px system-ui"; cx.fillText(it.v, it.x * W, it.y + 1); });
+    var x = carX * W; cx.save(); cx.translate(x, cy); cx.rotate(tx * 0.25);
+    cx.fillStyle = "#212121"; [[-24, -26], [16, -26], [-24, 14], [16, 14]].forEach(function(p){ cx.fillRect(p[0], p[1], 8, 16); });
+    cx.fillStyle = COLC; cx.beginPath(); cx.roundRect ? cx.roundRect(-20, -36, 40, 72, 12) : cx.rect(-20, -36, 40, 72); cx.fill(); cx.fillStyle = "#b3e5fc"; cx.fillRect(-14, -18, 28, 14); cx.restore();
+    cx.fillStyle = "rgba(0,0,0,.5)"; cx.fillRect(8, 8, 110, 30); cx.fillStyle = "#fff"; cx.font = "800 16px system-ui"; cx.textAlign = "left"; cx.fillText("✔️ " + got + " / " + NEED, 18, 24);
+  }
+  G.start({ emoji: "🛞", title: "Il volante", text: "Tieni il telefono come un volante e inclinalo per guidare. Prendi solo i numeri giusti!", bg: "rgba(55,71,79,.97)", go: function(){ G.keepAwake(); G.sensors({ tilt: function(x){ tx = x; } }); game.next(); } });
+
+})();
+</script>
+</body></html>

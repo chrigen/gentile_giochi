@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#5d4037">
+<title>La torre in equilibrio</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(180deg,#b3e5fc,#fff9c4)}
+  .cnt{font:900 1.6rem system-ui;color:#5d4037}
+  .tw{display:flex;flex-direction:column-reverse;align-items:center;transform-origin:50% 100%;min-height:200px;justify-content:flex-start}
+  .bl{width:90px;height:22px;border-radius:5px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.2);margin-top:1px}
+  .gr{width:min(80vw,300px);height:12px;background:#795548;border-radius:6px}
+  .lv{position:relative;width:min(80vw,300px);height:18px;margin-top:14px;background:rgba(0,0,0,.1);border-radius:9px}.lv i{position:absolute;top:2px;width:14px;height:14px;margin-left:-7px;border-radius:50%}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var game = new G.Game({ key: "torre", levels: 3, round: round }), blocks = 0, lean = 0, tx = 0, loop = null, addT = 0, goal = 10, gust = 0, COLS = ["#e53935","#fb8c00","#fdd835","#43a047","#1e88e5","#8e24aa","#ec407a","#26a69a"];
+  function round(L){ blocks = 1; lean = 0.02 * (Math.random() < 0.5 ? -1 : 1); goal = [8, 12, 16][L]; addT = 0; draw(); game.ask("Tieni la torre dritta!", "Inclina il telefono dalla parte opposta per tenere la torre dritta! Arriviamo a " + goal + " blocchi!"); clearInterval(loop); loop = setInterval(step, 30); }
+  function draw(){ var h = ""; for (var i = 0; i < blocks; i++) h += '<div class="bl" style="background:' + COLS[i % 8] + '"></div>'; G.$("vis").innerHTML = '<div class="cnt">' + blocks + " / " + goal + '</div><div class="tw" style="transform:rotate(' + lean * 30 + 'deg)">' + h + '</div><div class="gr"></div><div class="lv"><i style="left:' + (50 + lean * 45) + '%;background:' + (Math.abs(lean) > 0.6 ? "#e53935" : "#43a047") + '"></i></div>'; }
+  function step(){
+    if (game.busy) return; var L = game.level(), k = 0.012 + blocks * [0.0012, 0.0016, 0.002][L];
+    if (Math.random() < 0.004 * (1 + L)) gust = (Math.random() - 0.5) * 0.04;
+    lean += lean * k + tx * 0.03 + gust; gust *= 0.95;
+    if (++addT > [60, 52, 45][L]) { addT = 0; blocks++; G.tone(300 + blocks * 25, 0.08, "square", 0, 0.12); if (blocks >= goal) { clearInterval(loop); draw(); return game.win(G.bravo() + "Una torre altissima di " + goal + " blocchi!", "h" + goal, 1200); } }
+    if (Math.abs(lean) > 1) { clearInterval(loop); G.$("vis").querySelector(".tw").style.transition = "transform .7s ease-in"; G.$("vis").querySelector(".tw").style.transform = "rotate(" + (lean > 0 ? 90 : -90) + "deg)"; G.tone(120, 0.6, "sawtooth", 0, 0.25); if (navigator.vibrate) navigator.vibrate(300);
+      game.wrong("Patatrac! La torre è caduta con " + blocks + " blocchi! Riprova!", "h" + goal); setTimeout(function(){ game.next(); }, 3000); return; }
+    draw();
+  }
+  G.start({ emoji: "🗼", title: "La torre in equilibrio", text: "I blocchi si impilano da soli: inclina il telefono per non far cadere la torre!", bg: "rgba(93,64,55,.97)", go: function(){ G.keepAwake(); G.sensors({ tilt: function(x){ tx = x; } }); game.next(); } });
+
+})();
+</script>
+</body></html>

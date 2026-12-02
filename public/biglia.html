@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#6d4c41">
+<title>La biglia birichina</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#a1887f,#ffe0b2)}
+
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var game = new G.Game({ key: "biglia", levels: 3, round: round }), cv, cx, W, H, ball, goal, holes = [], walls = [], vx = 0, vy = 0, tx = 0, ty = 0, loop = null, sens = null, done = false, R = 16;
+  function round(L){
+    W = Math.min(innerWidth * 0.94, 520); H = Math.min(innerHeight * 0.66, 640); var dpr = devicePixelRatio || 1;
+    G.$("vis").innerHTML = '<canvas id="cv" style="width:' + W + "px;height:" + H + 'px;border-radius:22px;background:#8bc34a;box-shadow:inset 0 0 0 8px #5d4037"></canvas>';
+    cv = G.$("cv"); cv.width = W * dpr; cv.height = H * dpr; cx = cv.getContext("2d"); cx.scale(dpr, dpr);
+    ball = { x: 40, y: 40 }; goal = { x: W - 50, y: H - 50 }; vx = vy = 0; done = false; holes = []; walls = [];
+    var nh = [0, 3, 6][L]; while (holes.length < nh) { var h = { x: 50 + Math.random() * (W - 100), y: 60 + Math.random() * (H - 120) }; if (Math.hypot(h.x - ball.x, h.y - ball.y) > 90 && Math.hypot(h.x - goal.x, h.y - goal.y) > 90 && holes.every(function(o){ return Math.hypot(o.x - h.x, o.y - h.y) > 70; })) holes.push(h); }
+    if (L === 2) walls = [{ x: W * 0.25, y: H * 0.3, w: W * 0.5, h: 14 }, { x: W * 0.1, y: H * 0.62, w: W * 0.45, h: 14 }];
+    clearInterval(loop); loop = setInterval(step, 16);
+    game.ask("Porta la palla alla cuccia!", "Inclina il telefono piano piano per portare la palla fino alla cuccia del cagnolino!" + (nh ? " Attento alle buche!" : ""));
+  }
+  function step(){
+    if (done) return; vx = (vx + tx * 0.45) * 0.97; vy = (vy + ty * 0.45) * 0.97; ball.x += vx; ball.y += vy;
+    if (ball.x < R + 8) { ball.x = R + 8; vx = -vx * 0.4; } if (ball.x > W - R - 8) { ball.x = W - R - 8; vx = -vx * 0.4; } if (ball.y < R + 8) { ball.y = R + 8; vy = -vy * 0.4; } if (ball.y > H - R - 8) { ball.y = H - R - 8; vy = -vy * 0.4; }
+    walls.forEach(function(w){ if (ball.x > w.x - R && ball.x < w.x + w.w + R && ball.y > w.y - R && ball.y < w.y + w.h + R) { var dy = ball.y < w.y + w.h / 2 ? w.y - R - ball.y : w.y + w.h + R - ball.y, dx = ball.x < w.x + w.w / 2 ? w.x - R - ball.x : w.x + w.w + R - ball.x; if (Math.abs(dy) < Math.abs(dx)) { ball.y += dy; vy = -vy * 0.4; } else { ball.x += dx; vx = -vx * 0.4; } } });
+    for (var i = 0; i < holes.length; i++) if (Math.hypot(holes[i].x - ball.x, holes[i].y - ball.y) < 16) { G.tone(200, 0.4, "sine", 0, 0.2); if (navigator.vibrate) navigator.vibrate(150); G.log("biglia", false, "buca"); ball.x = 40; ball.y = 40; vx = vy = 0; G.say("Plop! Nella buca! Si riparte!"); }
+    if (Math.hypot(goal.x - ball.x, goal.y - ball.y) < 28) { done = true; draw(); game.win(G.bravo() + "La palla è arrivata alla cuccia! Bau bau!", "L" + game.level(), 900); return; }
+    draw();
+  }
+  function draw(){ cx.clearRect(0, 0, W, H); cx.font = "44px system-ui"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText("🏠", goal.x, goal.y - 6); cx.font = "26px system-ui"; cx.fillText("🐶", goal.x + 2, goal.y + 18);
+    holes.forEach(function(h){ cx.fillStyle = "#3e2723"; cx.beginPath(); cx.arc(h.x, h.y, 20, 0, 7); cx.fill(); });
+    cx.fillStyle = "#5d4037"; walls.forEach(function(w){ cx.fillRect(w.x, w.y, w.w, w.h); });
+    cx.font = "32px system-ui"; cx.fillText("⚽", ball.x, ball.y); }
+  G.start({ emoji: "⚽", title: "La biglia birichina", text: "Inclina il telefono per far rotolare la palla fino alla cuccia!", bg: "rgba(109,76,65,.97)", go: function(){ G.keepAwake(); sens = G.sensors({ tilt: function(x, y){ tx = x; ty = y; } }); game.next(); } });
+
+})();
+</script>
+</body></html>

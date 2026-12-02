@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1565c0">
+<title>Impara i numeri</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#90caf9,#c5e1a5)}
+  .wrap{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 66px) 10px 24px}
+  .big{font-size:1rem;background:#fff;border-radius:28px;padding:10px 20px;min-width:min(80vw,320px);text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.12);animation:none}
+  .nav{display:flex;gap:10px}.nav .btn{font-size:1.3rem}
+  .gridL{display:grid;gap:6px;width:min(96vw,480px)}
+  .gridL button{border:0;border-radius:14px;font:900 1.5rem system-ui;color:#fff;aspect-ratio:1;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+  .gridL button.on{outline:4px solid #fff;transform:scale(1.08)}
+  .N{font:900 min(30vw,130px) system-ui;color:#1565c0;line-height:1}.W{font:900 1.6rem system-ui;color:#37474f}.ob{font-size:min(9vw,40px);line-height:1.2;min-height:1.3em;max-width:80vw}
+  .gridL{grid-template-columns:repeat(7,1fr)}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="wrap"><div class="big" id="card"></div><div class="nav"><button class="btn" id="prev">⬅️</button><button class="btn" id="count">🔢 Contiamo</button><button class="btn" id="next">➡️</button></div><div class="gridL" id="grid"></div><button class="btn" id="upto" style="font-size:1rem">🔟 Fino a 20</button></div>
+<script>
+(function(){
+
+  var OBJ = ["🍎","⭐","🚗","🐟","🎈","🌼","🐞","🍪","🦆","⚽"], cur = 1, busy = false, max = 10;
+  function grid(){ var h = ""; for (var i = 0; i <= max; i++) h += '<button data-i="' + i + '" style="background:' + G.COLS[i % 8] + '" class="' + (i === cur ? "on" : "") + '">' + i + "</button>"; G.$("grid").innerHTML = h;
+    G.$("grid").querySelectorAll("button").forEach(function(b){ b.onclick = function(){ if (!busy) show(+b.dataset.i); }; }); }
+  function show(n, then){
+    cur = n; busy = true; grid(); var e = OBJ[n % OBJ.length]; G.log("numeri", true, String(n));
+    G.$("card").innerHTML = '<div class="N">' + n + '</div><div class="W">' + G.NUM[n] + '</div><div class="ob" id="ob"></div>'; G.again(G.$("card"));
+    if (n === 0) { G.$("ob").textContent = "🫙"; G.say("Zero! Zero vuol dire niente: il barattolo è vuoto!", function(){ busy = false; then && then(); }); return; }
+    var i = 0; G.say(G.cap(G.NUM[n]) + "! Contiamo insieme!", function c(){ if (i >= n) { G.say("Sono " + G.NUM[n] + "!", function(){ busy = false; then && then(); }); return; }
+      var s = document.createElement("span"); s.textContent = e; s.className = "pop"; G.$("ob").appendChild(s); if ((i + 1) % 5 === 0 && i + 1 < n) G.$("ob").appendChild(document.createElement("br")); i++; G.tone(400 + i * 40, 0.1, "triangle", 0, 0.15); G.say(G.NUM[i], function(){ setTimeout(c, 120); }, 1.1); });
+  }
+  G.$("prev").onclick = function(){ if (!busy && cur > 0) show(cur - 1); }; G.$("next").onclick = function(){ if (!busy && cur < max) show(cur + 1); };
+  G.$("upto").onclick = function(){ if (busy) return; max = max === 10 ? 20 : 10; this.textContent = max === 10 ? "🔟 Fino a 20" : "🔟 Fino a 10"; grid(); };
+  G.$("count").onclick = function(){ if (busy) return; busy = true; var i = 0, row = G.$("card"); row.innerHTML = '<div class="N" id="cn">0</div><div class="W">Contiamo fino a ' + G.NUM[max] + "!</div>";
+    G.say("Contiamo insieme fino a " + G.NUM[max] + "!", function c(){ if (i >= max) { G.yay(); G.confetti(); busy = false; return; } i++; G.$("cn").textContent = i; G.again(G.$("cn")); cur = i; grid(); G.tone(330 + i * 30, 0.12, "triangle", 0, 0.15); G.say(G.NUM[i], function(){ setTimeout(c, 200); }, 1.05); }); };
+  G.$("stars").style.display = "none"; G.$("rep").onclick = function(){ if (!busy) show(cur); };
+  grid(); show(1);
+
+})();
+</script>
+</body></html>

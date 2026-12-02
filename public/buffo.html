@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#c2185b">
+<title>Lo specchio buffo</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#f48fb1,#ce93d8)}
+  .wrap{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 64px) 8px calc(env(safe-area-inset-bottom) + 10px)}
+  #mir{position:relative;width:min(94vw,56vh);aspect-ratio:3/4;border-radius:24px;overflow:hidden;border:6px solid #fff;background:#f8bbd0;box-shadow:0 6px 0 rgba(0,0,0,.15);flex:none}
+  #vid{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  .oval{position:absolute;left:22%;right:22%;top:18%;bottom:18%;border:3px dashed rgba(255,255,255,.6);border-radius:50%;pointer-events:none}
+  .stk{position:absolute;transform:translate(-50%,-50%);line-height:1;touch-action:none;user-select:none}.stk.sel{filter:drop-shadow(0 0 6px #fff)}
+  #pal{display:flex;gap:4px;overflow-x:auto;max-width:96vw;padding:4px}#pal button{border:0;background:rgba(255,255,255,.85);border-radius:12px;font-size:1.9rem;padding:4px 6px;flex:none}
+  .ctl{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.ctl .btn{font-size:1.2rem;padding:6px 12px}
+  #snap{font-size:1.8rem!important;background:#ffeb3b}
+  #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .3s;z-index:50}#flash.on{opacity:1;transition:none}
+  #photo{display:none;background:rgba(136,14,79,.97)}#photo img{max-width:88vw;max-height:60vh;border-radius:18px;border:6px solid #fff}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="wrap"><div id="mir"><video id="vid" playsinline muted autoplay></video><div class="oval"></div></div><div id="pal"></div><div class="ctl"><button class="btn" id="small">➖</button><button class="btn" id="big">➕</button><button class="btn" id="del">🗑️</button><button class="btn" id="rnd">🎲</button><button class="btn" id="snap">📸</button></div></div><div id="flash"></div><div class="overlay" id="photo"><img><button class="play" id="save">💾 Salva / Invia</button><button class="btn" id="closeP" style="font-size:1rem">Chiudi</button></div>
+<script>
+(function(){
+
+  var ST = [["🎩",0.5,0.12],["👑",0.5,0.12],["🧢",0.5,0.14],["🎀",0.5,0.12],["🐰",0.5,0.1],["🕶️",0.5,0.42],["👓",0.5,0.42],["🥸",0.5,0.45],["👃",0.5,0.52],["👄",0.5,0.64],["🧔",0.5,0.7],["🌸",0.3,0.2],["⭐",0.75,0.2],["🦄",0.5,0.08],["👂",0.18,0.45],["🍕",0.82,0.75]];
+  var stream = null, sel = null, added = [];
+  function add(s, x, y, sz){ var el = document.createElement("div"); el.className = "stk"; el.textContent = s; el.style.left = x * 100 + "%"; el.style.top = y * 100 + "%"; el.dataset.sz = sz || 1; el.style.fontSize = (sz || 1) * 22 + "vmin"; G.$("mir").appendChild(el); added.push(el); pick(el); drag(el); G.blip(added.length % 8); return el; }
+  function pick(el){ added.forEach(function(x){ x.classList.remove("sel"); }); sel = el; el.classList.add("sel"); }
+  function drag(el){ var on = false, ox, oy; el.onpointerdown = function(e){ on = true; pick(el); el.setPointerCapture(e.pointerId); var r = G.$("mir").getBoundingClientRect(); ox = r; };
+    el.onpointermove = function(e){ if (!on) return; el.style.left = (e.clientX - ox.left) / ox.width * 100 + "%"; el.style.top = (e.clientY - ox.top) / ox.height * 100 + "%"; }; el.onpointerup = function(){ on = false; }; }
+  G.$("pal").innerHTML = ST.map(function(s, i){ return '<button data-i="' + i + '">' + s[0] + "</button>"; }).join("");
+  G.$("pal").querySelectorAll("button").forEach(function(b){ b.onclick = function(){ var s = ST[+b.dataset.i]; add(s[0], s[1], s[2], s[0] === "🕶️" || s[0] === "👓" ? 1.2 : 1); }; });
+  G.$("big").onclick = function(){ if (!sel) return; var z = Math.min(3, +sel.dataset.sz * 1.2); sel.dataset.sz = z; sel.style.fontSize = z * 22 + "vmin"; };
+  G.$("small").onclick = function(){ if (!sel) return; var z = Math.max(0.4, +sel.dataset.sz / 1.2); sel.dataset.sz = z; sel.style.fontSize = z * 22 + "vmin"; };
+  G.$("del").onclick = function(){ if (!sel) return; sel.remove(); added.splice(added.indexOf(sel), 1); sel = added[added.length - 1] || null; if (sel) pick(sel); };
+  G.$("rnd").onclick = function(){ added.forEach(function(x){ x.remove(); }); added = []; var hat = G.pick(ST.slice(0, 5)), eye = G.pick(ST.slice(5, 8)), low = G.pick(ST.slice(8, 11)); [hat, eye, low].forEach(function(s){ add(s[0], s[1], s[2], s[0] === "🕶️" || s[0] === "👓" ? 1.2 : 1); }); G.say(G.pick(["Ahahah! Che buffo!", "Sei irriconoscibile!", "Che travestimento!"])); };
+  G.$("snap").onclick = function(){
+    var v = G.$("vid"), m = G.$("mir"), r = m.getBoundingClientRect(), c = document.createElement("canvas"), W = 900, H = Math.round(W * r.height / r.width); c.width = W; c.height = H; var x = c.getContext("2d");
+    if (stream && v.videoWidth) { var vr = v.videoWidth / v.videoHeight, cr = W / H, sw, sh, sx, sy; if (vr > cr) { sh = v.videoHeight; sw = sh * cr; sx = (v.videoWidth - sw) / 2; sy = 0; } else { sw = v.videoWidth; sh = sw / cr; sx = 0; sy = (v.videoHeight - sh) / 2; } x.save(); x.translate(W, 0); x.scale(-1, 1); x.drawImage(v, sx, sy, sw, sh, 0, 0, W, H); x.restore(); } else { x.fillStyle = "#f8bbd0"; x.fillRect(0, 0, W, H); }
+    x.textAlign = "center"; x.textBaseline = "middle"; added.forEach(function(el){ var er = el.getBoundingClientRect(), px = (er.left + er.width / 2 - r.left) / r.width * W, py = (er.top + er.height / 2 - r.top) / r.height * H, fs = parseFloat(getComputedStyle(el).fontSize) / r.width * W; x.font = fs + "px system-ui"; x.fillText(el.textContent, px, py); });
+    G.tone(1600, 0.05, "square", 0, 0.2); G.$("flash").classList.add("on"); setTimeout(function(){ G.$("flash").classList.remove("on"); }, 300);
+    var url = c.toDataURL("image/jpeg", 0.9), o = G.$("photo"); o.style.display = "flex"; o.querySelector("img").src = url; G.log("buffo", true, "foto"); G.say("Che bella foto!");
+    G.$("save").onclick = function(){ c.toBlob(function(b){ var f = new File([b], "specchio-buffo.jpg", { type: "image/jpeg" }); if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: "Specchio buffo" }).catch(function(){}); else { var a = document.createElement("a"); a.href = url; a.download = "specchio-buffo.jpg"; a.click(); } }, "image/jpeg", 0.9); };
+  };
+  G.$("closeP").onclick = function(){ G.$("photo").style.display = "none"; };
+  G.$("stars").style.display = "none"; G.$("rep").onclick = function(){ G.say("Tocca i cappelli, gli occhiali e i baffi per travestirti, poi scatta la foto!"); };
+  G.start({ emoji: "🪞", title: "Lo specchio buffo", text: "Guardati allo specchio e travestiti con cappelli, occhiali e baffi!", bg: "rgba(194,24,91,.97)", go: function(){
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false }).then(function(s){ stream = s; G.$("vid").srcObject = s; G.$("vid").play().catch(function(){}); }).catch(function(){});
+    G.say("Metti la faccia nel cerchio e travestiti!"); } });
+
+})();
+</script>
+</body></html>

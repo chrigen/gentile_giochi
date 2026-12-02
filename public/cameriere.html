@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#bf360c">
+<title>Il cameriere</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#ffccbc,#fff8e1)}
+  .time{font:900 2.4rem system-ui;color:#bf360c}
+  .tray{margin-top:30px;transition:transform .1s;display:flex;flex-direction:column;align-items:center}.gl{font-size:3.4rem;letter-spacing:4px;line-height:1}.pl{width:min(70vw,280px);height:16px;background:#90a4ae;border-radius:8px;box-shadow:0 4px 0 #546e7a}
+  .lvl{position:relative;width:min(80vw,300px);height:30px;background:#e0f2f1;border-radius:15px;margin-top:40px;border:3px solid #80cbc4}.lvl i{position:absolute;top:0;bottom:0;width:2px;background:#00695c}
+  .bub{position:absolute;top:3px;width:24px;height:24px;margin-left:-12px;border-radius:50%;transition:left .1s}
+  .st{font:800 1.1rem system-ui;color:#5d4037;margin-top:10px}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var game = new G.Game({ key: "cameriere", levels: 3, round: round }), glasses = 3, tilt = 0, over = 0, T = 20, t0 = 0, loop = null, steps = 0, lastStep = 0, limit = 0.45;
+  function round(L){ glasses = [3, 3, 4][L]; T = [20, 30, 40][L]; limit = [0.5, 0.4, 0.32][L]; steps = 0; over = 0; t0 = Date.now(); draw(0);
+    game.ask("Porta il vassoio!", "Sei il cameriere! Cammina per casa tenendo il vassoio dritto per " + T + " secondi, senza far cadere i bicchieri!");
+    clearInterval(loop); loop = setInterval(step, 100); }
+  function draw(a){ var g = ""; for (var i = 0; i < glasses; i++) g += "🥤"; var left = Math.max(0, Math.ceil(T - (Date.now() - t0) / 1000));
+    G.$("vis").innerHTML = '<div class="time">⏱️ ' + left + '</div><div class="tray" style="transform:rotate(' + a * 40 + 'deg)"><div class="gl">' + g + '</div><div class="pl"></div></div><div class="lvl"><div class="bub" style="left:' + (50 + a * 45) + '%;background:' + (Math.abs(a) > limit ? "#e53935" : "#66bb6a") + '"></div><i style="left:' + (50 - limit * 45) + '%"></i><i style="left:' + (50 + limit * 45) + '%"></i></div><div class="st">👣 ' + steps + " passi</div>"; }
+  function step(){
+    if (game.busy) return; var a = tilt; draw(a);
+    if (Math.abs(a) > limit) { over++; if (over === 3) G.tone(300, 0.1, "square", 0, 0.1); if (over > 6) { glasses--; over = 0; G.tone(1800, 0.05, "square", 0, 0.2); G.tone(1200, 0.2, "sawtooth", 0.05, 0.15); if (navigator.vibrate) navigator.vibrate(200); G.log("cameriere", false, "bicchiere");
+      if (glasses <= 0) { game.wrong("Crash! Sono caduti tutti i bicchieri! Riproviamo, più piano.", "vassoio"); clearInterval(loop); setTimeout(function(){ game.next(); }, 3000); return; } G.say("Ops! È caduto un bicchiere!"); } } else over = Math.max(0, over - 1);
+    if ((Date.now() - t0) / 1000 >= T) { clearInterval(loop); game.win(G.bravo() + "Sei un cameriere perfett" + (G.sex() === "f" ? "a" : "o") + "! Hai portato " + G.NUM[glasses] + " bicchieri" + (steps ? " facendo " + steps + " passi" : "") + "!", "vassoio"); }
+  }
+  G.start({ emoji: "🍽️", title: "Il cameriere", text: "Tieni il telefono come un vassoio e cammina senza far cadere i bicchieri!", bg: "rgba(191,54,12,.97)", go: function(){ G.keepAwake();
+    G.sensors({ tilt: function(x, y){ tilt = Math.abs(x) > Math.abs(y) ? x : y; }, motion: function(d){ var n = Date.now(); if (d > 2.2 && n - lastStep > 350) { lastStep = n; steps++; } } }); game.next(); } });
+
+})();
+</script>
+</body></html>
