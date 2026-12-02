@@ -22,6 +22,9 @@
   #setup .chips button.on::after{content:'\2714';position:absolute;top:-8px;right:-8px;background:#43a047;color:#fff;border-radius:50%;width:28px;height:28px;font-size:1rem;line-height:28px}
   #setup .chips button.on{background:#ffd54f;color:#4a148c}
   #setup input{border:0;border-radius:14px;padding:10px 12px;font:800 1.1rem system-ui;width:150px;text-align:center}
+  .ages{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+  .ages button{border:0;border-radius:12px;padding:8px 12px;font:900 1.1rem system-ui;background:rgba(255,255,255,.2);color:#fff;min-width:44px}
+  .ages button.on{background:#ffd54f;color:#4a148c}
   #rounds button{border:0;border-radius:14px;padding:8px 14px;font:900 1.1rem system-ui;background:rgba(255,255,255,.18);color:#fff;margin:0 4px}
   #rounds button.on{background:#ffd54f;color:#4a148c}
   #turn{position:fixed;inset:0;z-index:35;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(0,0,0,.55);color:#fff;font:900 2rem system-ui;text-align:center}
@@ -36,6 +39,11 @@
   <div id="hintSel">Toccate i nomi dei fratelli che giocano la sfida (da 2 a 4)</div>
   <div class="chips" id="chips"></div>
   <div id="addG"><input id="gName" placeholder="Nome ospite" maxlength="14"> <button class="btn" id="gAdd" style="font-size:1rem">➕ Aggiungi</button></div>
+  <div id="gAsk" style="display:none;background:rgba(255,255,255,.14);border-radius:20px;padding:12px;max-width:420px">
+    <div id="gQ" style="margin-bottom:8px"></div><div class="ages" id="gAges"></div>
+    <div style="margin:10px 0 6px">È un bambino o una bambina?</div><div class="ages" id="gSex"><button data-g="m">👦 Bambino</button><button data-g="f">👧 Bambina</button></div>
+    <div style="margin-top:12px"><button class="btn" id="gOk" style="font-size:1.05rem">✔️ Aggiungi</button> <button class="btn" id="gNo" style="font-size:1.05rem">✖</button></div>
+  </div>
   <div id="rounds">Domande a testa: <button data-n="3">3</button><button data-n="5" class="on">5</button><button data-n="8">8</button></div>
   <button class="play" id="go" disabled style="opacity:.4">▶ VIA!</button>
 </div>
@@ -52,15 +60,29 @@
     ch.innerHTML = "";
     pool.forEach(function(p){
       var b = document.createElement("button"), on = sel.indexOf(p) >= 0; b.className = on ? "on" : "";
-      b.innerHTML = "<span>" + (p.guest ? "🙂" : p.g === "f" ? "👧" : "👦") + "</span>" + String(p.name).replace(/[<>&"]/g, "") + "<small>" + (p.guest ? "ospite" : p.age + " anni") + "</small>";
+      b.innerHTML = "<span>" + (p.g === "f" ? "👧" : "👦") + "</span>" + String(p.name).replace(/[<>&"]/g, "") + "<small>" + p.age + " anni" + (p.guest ? " · ospite" : "") + "</small>";
       b.onclick = function(){ G.audio(); var i = sel.indexOf(p); if (i >= 0) sel.splice(i, 1); else if (sel.length < 4) { sel.push(p); G.blip(sel.length); G.say(p.name + "!"); } else G.say("Massimo quattro giocatori!"); chips(); };
       ch.appendChild(b);
     });
     var go = G.$("go"), ok = sel.length >= 2; go.disabled = !ok; go.style.opacity = ok ? 1 : 0.4;
     G.$("hintSel").textContent = sel.length === 0 ? "Toccate i nomi dei fratelli che giocano la sfida (da 2 a 4)" : sel.length === 1 ? "Bene! Ora scegli almeno un altro giocatore" : "Giocano: " + sel.map(function(p){ return p.name; }).join(", ");
   }
-  G.$("gAdd").onclick = function(){ var n = G.$("gName").value.trim(); if (!n) { G.$("gName").focus(); return; } if (pool.some(function(p){ return p.name.toLowerCase() === n.toLowerCase(); })) return;
-    var p = { name: n, age: 6, g: "m", guest: true }; pool.push(p); if (sel.length < 4) sel.push(p); G.$("gName").value = ""; chips(); };
+  // ospite: si chiede quanti anni ha (le domande dipendono dall'età) e se è bambino o bambina
+  var gAge = 0, gSex = "", gN = "";
+  var ab = G.$("gAges"); for (var y = 3; y <= 10; y++) (function(y){ var b = document.createElement("button"); b.textContent = y; b.onclick = function(){ gAge = y; ab.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x === b); }); }; ab.appendChild(b); })(y);
+  G.$("gSex").querySelectorAll("button").forEach(function(b){ b.onclick = function(){ gSex = b.dataset.g; G.$("gSex").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x === b); }); }; });
+  function gReset(){ gAge = 0; gSex = ""; gN = ""; G.$("gAsk").style.display = "none"; G.$("addG").style.display = ""; document.querySelectorAll("#gAges button,#gSex button").forEach(function(x){ x.classList.remove("on"); }); }
+  G.$("gAdd").onclick = function(){
+    var n = G.$("gName").value.trim(); if (!n) { G.$("gName").focus(); return; }
+    if (pool.some(function(p){ return p.name.toLowerCase() === n.toLowerCase(); })) { G.say(n + " c'è già!"); return; }
+    gN = n; G.$("gQ").textContent = "Quanti anni ha " + n + "?"; G.$("addG").style.display = "none"; G.$("gAsk").style.display = "block"; G.say("Quanti anni ha " + n + "?");
+  };
+  G.$("gOk").onclick = function(){
+    if (!gAge) { G.say("Quanti anni ha " + gN + "?"); return; }
+    if (!gSex) { G.say(gN + " è un bambino o una bambina?"); return; }
+    var p = { name: gN, age: gAge, g: gSex, guest: true }; pool.push(p); if (sel.length < 4) sel.push(p); G.$("gName").value = ""; gReset(); chips();
+  };
+  G.$("gNo").onclick = gReset;
   chips();
   setTimeout(function(){ G.say("Chi gioca insieme alla sfida? Toccate i vostri nomi!"); }, 400);
   document.querySelectorAll("#rounds button").forEach(function(b){ b.onclick = function(){ perHead = Number(b.dataset.n); document.querySelectorAll("#rounds button").forEach(function(x){ x.classList.toggle("on", x === b); }); }; });
