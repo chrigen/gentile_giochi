@@ -22,9 +22,12 @@
   .ico{font-size:2.8rem;line-height:1}
   .t{font-size:1.08rem;font-weight:800;line-height:1.15}
   .sec.first{order:-1}
+  #whoBar{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:0;right:0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 10px}
+  .copy{text-align:center;font-size:.8rem;opacity:.75;margin:10px 0}.copy a{color:inherit}
+  #who .copy{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 10px);left:0;right:0;color:#fff;margin:0}
   #homeBar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0 4px}
   .hb{border:0;border-radius:16px;padding:8px 14px;font:800 .95rem system-ui;background:rgba(255,255,255,.9);color:#37474f;text-decoration:none;box-shadow:0 3px 0 rgba(0,0,0,.12)}
-  #famO{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);padding:16px}
+  #famO{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);padding:16px}
   #famO .fbox{background:#fff;border-radius:24px;padding:18px;max-width:380px;width:100%;text-align:center;display:flex;flex-direction:column;gap:10px;font-family:system-ui}
   #famO h2{margin:0;color:#1565c0}#famO .fs{font-size:.95rem;color:#546e7a}
   #famO .code{font:900 2rem system-ui;letter-spacing:3px;color:#1565c0}
@@ -186,20 +189,22 @@
 <a class="card" href="/cucciolo"><div class="ico">🐶</div><div class="t">Il mio cucciolo</div></a>
 </div></div>
 </div>
-<div id="ver" style="text-align:center;font-size:.75rem;opacity:.6;margin:6px 0"></div>
+<div class="copy" id="ver"></div>
 <a id="parents" href="/genitori">&#x1F468;&#x200D;&#x1F469;&#x200D;&#x1F467; Area genitori</a>
 <button id="inst">&#x1F4F2; Installa sul telefono</button>
 <button id="notif">&#x1F514; Attiva notifiche</button>
 <div id="ios">Per installarla: tocca <b>Condividi</b> e poi <b>Aggiungi alla schermata Home</b>. Su iPhone le notifiche funzionano solo dall'app installata.</div>
 
 <div id="who">
+  <div id="whoBar"><a class="hb" href="/genitori">&#x1F468;&#x200D;&#x1F469;&#x200D;&#x1F467; Area genitori</a><button class="hb" id="famWho">&#x2601;&#xFE0F; Codice famiglia</button></div>
+  <div class="copy" id="whoCopy"></div>
   <div class="step on" id="stAsk">
     <h2>Chi sta giocando?</h2>
     <button id="mic">&#x1F3A4;</button>
     <div id="whoMsg">Tocca il microfono e dimmi il tuo nome!</div>
     <button class="small" id="typeBtn">&#x2328;&#xFE0F; Scrivi il nome</button>
     <div class="chips" id="chips"></div>
-    <button class="small" id="famBtn" style="display:none">&#x2601;&#xFE0F; Ho un codice famiglia</button>
+
     <button class="small" id="editBtn" style="display:none">Modifica nomi</button>
   </div>
   <div class="step" id="stConfirm">
@@ -359,7 +364,8 @@
   $("typeBtn").onclick = typeName;
   $("typeMic").onclick = function(){ if (SR) { fails = 0; askName(); } else $("whoMsg").textContent = failMsg("nosr"); };
   $("nameIn").addEventListener("keydown", function(e){ if (e.key === "Enter") $("typeOk").onclick(); });
-  $("famBtn").onclick = function(){ step("stFam"); $("famMsg").textContent = ""; setTimeout(function(){ $("famIn").focus(); }, 100); };
+  $("famWho").onclick = function(){ famOpen(); };
+  (function(){ var f = function(){ step("stFam"); $("famMsg").textContent = ""; setTimeout(function(){ $("famIn").focus(); }, 100); }; })();
   $("famBack").onclick = function(){ step("stAsk"); };
   $("famOk").onclick = function(){ var c = $("famIn").value; $("famMsg").textContent = "Collego..."; G.famJoin(c).then(function(){ $("famMsg").textContent = "Fatto!"; location.reload(); }, function(){ $("famMsg").textContent = "Codice non trovato. Controlla e riprova."; }); };
   function famOpen(){
@@ -373,9 +379,9 @@
   $("famIn2").addEventListener("keydown", function(e){ if (e.key === "Enter") $("famGo").onclick(); });
   $("famGo").onclick = function(){ $("famMsg2").textContent = "Collego..."; G.famJoin($("famIn2").value).then(function(){ $("famMsg2").textContent = "Fatto!"; location.reload(); }, function(){ $("famMsg2").textContent = "Codice non trovato. Controlla e riprova."; }); };
   $("famNew").onclick = function(){ G.parents(function(){ $("famMsg2").textContent = "Creo il codice..."; G.famCreate().then(function(){ famOpen(); }, function(){ $("famMsg2").textContent = "Non riesco a collegarmi. Riprova."; }); }); };
-  function famLabel(){ var c = G.famCode(); $("famHome").innerHTML = c ? "&#x2601;&#xFE0F; Famiglia " + c : "&#x2601;&#xFE0F; Codice famiglia"; }
+  function famLabel(){ var c = G.famCode(), t = c ? "&#x2601;&#xFE0F; Famiglia " + c : "&#x2601;&#xFE0F; Codice famiglia"; $("famHome").innerHTML = t; if ($("famWho")) $("famWho").innerHTML = t; }
   famLabel();
-  try { $("ver").textContent = "Versione " + window.APPV; } catch (e) {}
+  (function(){ var t = "Versione " + (window.APPV || "") + " \u00B7 \u00A9 " + new Date().getFullYear() + " by "; ["ver", "whoCopy"].forEach(function(id){ var e = $(id); if (e) e.innerHTML = t + '<a href="https://gentilelabs.it" target="_blank" rel="noopener">Gentilelabs.it</a>'; }); })();
   window.addEventListener("gsync", function(e){ if (e.detail.some(function(k){ return k === "giocatori" || k === "giochiCfg"; }) && $("who").style.display !== "flex") location.reload(); });
 
   function newPlayer(name){
@@ -438,7 +444,7 @@
     step("stAsk"); $("chips").classList.remove("edit"); $("editBtn").textContent = "Modifica nomi"; drawChips();
     $("whoMsg").textContent = SR ? "Tocca il microfono e dimmi il tuo nome, oppure scrivilo!" : "Tocca il tuo nome qui sotto oppure scrivilo!";
     $("mic").style.display = SR ? "" : "none";
-    $("famBtn").style.display = !G.famCode() ? "" : "none"; fails = 0;
+    fails = 0; famLabel();
     $("who").style.display = "flex";
   }
   $("chg").onclick = openWho;
