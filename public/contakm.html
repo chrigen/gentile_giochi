@@ -62,7 +62,7 @@
   </div>
 </div>
 <div id="msg">In attesa del GPS&#x2026;</div>
-<div id="bar"><button id="reset" class="box" style="border:0;color:#fff;font-size:1.3rem;font-family:inherit">&#x21BA;</button><button id="sir" class="box" style="border:0;color:#fff;font-size:1.3rem;font-family:inherit;display:none">&#x1F6A8;</button><button id="gas">&#x1F9B6; GAS</button><button id="cars" class="box" style="border:0;color:#fff;font-size:1.3rem;font-family:inherit">&#x1F697;</button></div>
+<div id="bar"><button id="reset" class="box" style="border:0;color:#fff;font-size:1.3rem;font-family:inherit">&#x21BA;</button><button id="gas">&#x1F9B6; GAS</button><button id="cars" class="box" style="border:0;color:#fff;font-size:1.3rem;font-family:inherit">&#x1F697;</button></div>
 
 <div class="ov" id="pCars"><h2>Scegli la tua auto</h2><div class="hint">Tocca un'auto per salire a bordo!</div><div class="cars" id="carList"></div><button class="box" style="border:0;color:#fff;font-family:inherit;font-size:1rem;padding:10px 18px" data-close>&#x2716;&#xFE0F; Chiudi</button></div>
 <div class="ov" id="pSet">
@@ -98,7 +98,7 @@
     futuro: { name: "Elettrica del futuro", e: "⚡", bg: "#0b0f1a", twin: true,
       face: "#101626", rim: "#1f2b47", tick: "#7fdbff", minor: "#33476e", num: "#c7d2ea", needle: "#00e5ff", hub: "#0b0f1a", red: "#ff1744", font: "system-ui,sans-serif", glow: "rgba(0,229,255,.35)", arc: true,
       eng: { electric: true, idle: 0, max: 16000 } },
-    polizia: { name: "Polizia", e: "\uD83D\uDE93", bg: "#0d1b3e", twin: true, siren: true,
+    polizia: { name: "Polizia", e: "\uD83D\uDE93", bg: "#0d1b3e", twin: true,
       face: "#0d47a1", rim: "#e3f2fd", tick: "#ffffff", minor: "#90caf9", num: "#ffffff", needle: "#ff1744", hub: "#ffffff", red: "#ff1744", font: "Arial,sans-serif", glow: "rgba(41,121,255,.35)",
       eng: { div: 20, idle: 800, max: 6500, tone: 1.05 } },
     muscle: { name: "Muscle car V8", e: "\uD83D\uDE97", bg: "#1a0000", twin: true,
@@ -160,7 +160,6 @@
   function build(){
     car = CARS[set.car] || CARS.sportiva; document.body.style.background = car.bg;
     $("label").textContent = car.name.toUpperCase(); $("mulv").textContent = set.mul === 1 ? "Reale" : "x" + set.mul; $("sEmo").textContent = car.e;
-    $("sir").style.display = car.siren ? "" : "none";
     var f1 = !!car.f1; $("dials").style.display = f1 ? "none" : "flex"; $("f1").style.display = f1 ? "flex" : "none";
     if (f1) {
       var l = $("leds"); l.innerHTML = ""; LEDS = [];
@@ -228,22 +227,6 @@
     E.out.gain.setTargetAtTime(on ? 0.06 + load * 0.16 : 0, t, 0.06);
   }
 
-  // ---------------- sirena (polizia) ----------------
-  var sirOn = false, sirO = null, sirG = null, sirT = null;
-  function siren(on){
-    sirOn = !!on && !!ac; $("sir").style.background = sirOn ? "#d50000" : "";
-    if (sirT) { clearInterval(sirT); sirT = null; }
-    if (sirO) { try { sirO.stop(); } catch (e) {} sirO = null; }
-    document.body.style.boxShadow = "";
-    if (!sirOn) return;
-    sirO = ac.createOscillator(); sirO.type = "square"; sirG = ac.createGain(); sirG.gain.value = 0.06;
-    var lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2200;
-    sirO.connect(lp); lp.connect(sirG); sirG.connect(ac.destination); sirO.start();
-    var hi = false;
-    function tick(){ hi = !hi; sirO.frequency.setValueAtTime(hi ? 1160 : 870, ac.currentTime); document.body.style.boxShadow = "inset 0 0 90px 20px " + (hi ? "rgba(41,121,255,.8)" : "rgba(255,23,68,.8)"); }
-    tick(); sirT = setInterval(tick, 520);
-  }
-
   // ---------------- marce e giri ----------------
   var gear = 1, rpm = 0, gasOn = false, gasRev = 0, running = false, startT = 0, prevShown = 0;
   var TOPS = [0.18, 0.32, 0.48, 0.64, 0.8, 1.0]; // velocita massima di ogni marcia (frazione del fondo scala)
@@ -294,7 +277,7 @@
       var c = CARS[k], b = document.createElement("button"); b.className = "car" + (set.car === k ? " sel" : "");
       b.style.background = c.f1 ? "linear-gradient(#111,#333)" : "radial-gradient(circle," + c.face + " 0 55%," + c.rim + " 56%)"; b.style.color = c.f1 ? "#fff" : c.num;
       b.innerHTML = '<span class="e"></span><span></span>'; b.children[0].textContent = c.e; b.children[1].textContent = c.name;
-      b.onclick = function(){ set.car = k; saveSet(); siren(false); build(); drawCars(); $("pCars").classList.remove("on"); if (running) { startT = Date.now(); rpm = 0; } };
+      b.onclick = function(){ set.car = k; saveSet(); build(); drawCars(); $("pCars").classList.remove("on"); if (running) { startT = Date.now(); rpm = 0; } };
       l.appendChild(b);
     });
   }
@@ -314,7 +297,6 @@
   $("set").onclick = $("sSet").onclick = function(){ drawMul(); open("pSet"); };
   $("cars").onclick = $("sCars").onclick = function(){ drawCars(); open("pCars"); };
   $("reset").onclick = function(){ best = 0; distKm = 0; };
-  $("sir").onclick = function(){ if (ac && ac.state === "suspended") ac.resume(); siren(!sirOn); };
   // pedale del gas: tenendolo premuto il motore va su di giri
   var gas = $("gas");
   function gasDown(e){ e.preventDefault(); gasOn = true; gas.classList.add("on"); if (ac && ac.state === "suspended") ac.resume(); }
