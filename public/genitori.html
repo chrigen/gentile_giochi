@@ -28,6 +28,10 @@
   li{margin:6px 0}
   .tip{background:#e8f5e9;border-radius:12px;padding:10px 12px;font-size:.95rem;margin-top:8px}
   .danger{border:0;background:#ffebee;color:#c62828;border-radius:12px;padding:10px 14px;font-weight:700;font-size:.95rem}
+  .prof{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px;font-size:.95rem}
+  .prof button{border:0;border-radius:999px;padding:8px 14px;font-size:.95rem;font-weight:700;background:#eceff1;color:#455a64}
+  .prof button.on{background:#ff9800;color:#fff}
+  .prof select{font-size:1rem;padding:6px 10px;border-radius:10px;border:1px solid #cfd8dc}
   .links a{display:inline-block;margin-right:12px;color:#1565c0;font-weight:600}
   .week{display:flex;gap:6px;align-items:flex-end;height:70px}
   .week div{flex:1;background:#ffb74d;border-radius:6px 6px 0 0;min-height:3px;position:relative}
@@ -49,6 +53,7 @@
     { k: "tesoro", n: "Caccia al tesoro", e: "🗺️" }, { k: "statue", n: "Statue musicali", e: "🗿" }
   ];
   var players = []; try { players = JSON.parse(localStorage.getItem("giocatori") || "[]"); } catch (e) {}
+  function savePl(){ try { localStorage.setItem("giocatori", JSON.stringify(players)); } catch (e) {} }
   function sfx(p){ return p ? "@" + p.toLowerCase() : ""; }
   function get(k, p){ try { return JSON.parse(localStorage.getItem(k + sfx(p)) || "null"); } catch (e) { return null; } }
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -74,6 +79,8 @@
       '<div class="kpi"><b>' + tot + '</b><span>risposte totali</span></div>' +
       '<div class="kpi"><b>' + (tot ? Math.round(ok / tot * 100) : 0) + '%</b><span>giuste</span></div>' +
       '<div class="kpi"><b>' + Object.keys(days).length + '</b><span>giorni di gioco</span></div></div>' +
+      (info ? '<div class="prof"><span>È:</span><button data-g="m" class="' + (info.g === "m" ? "on" : "") + '">👦 Bambino</button><button data-g="f" class="' + (info.g === "f" ? "on" : "") + '">👧 Bambina</button>' +
+        '<span style="margin-left:8px">Età:</span><select id="age">' + [3,4,5,6,7,8,9,10].map(function(n){ return '<option' + (info.age === n ? " selected" : "") + '>' + n + '</option>'; }).join("") + '</select></div>' : "") +
       '<h2 style="margin-top:16px">Ultimi 7 giorni</h2><div class="week">' + week.map(function(w){ var dd = new Date(w[0]); return '<div style="height:' + Math.round(w[1] / maxW * 100) + '%"><span>' + ["D","L","M","M","G","V","S"][dd.getDay()] + '</span></div>'; }).join("") + '</div><div style="height:16px"></div></div>';
 
     // giochi
@@ -104,6 +111,10 @@
     h += '<div class="box"><h2>🔒 PIN area genitori</h2><button class="danger" style="background:#e3f2fd;color:#1565c0" id="chpin">Cambia PIN</button> <span class="muted" id="pinmsg"></span></div>';
     h += '<div class="box links"><a href="/admin">🔔 Invia una notifica</a><a href="/tesoro">🗺️ Nascondi i tesori</a></div>';
     out.innerHTML = h;
+    if (info) {
+      Array.prototype.forEach.call(document.querySelectorAll(".prof [data-g]"), function(b){ b.onclick = function(){ info.g = b.getAttribute("data-g"); savePl(); render(); }; });
+      document.getElementById("age").onchange = function(){ info.age = Number(this.value); savePl(); };
+    }
     document.getElementById("chpin").onclick = function(){
       G.askPin({ title: "Scrivi il nuovo PIN (6 cifre)", check: function(){ return true; }, onOk: function(p1){
         G.askPin({ title: "Riscrivi il nuovo PIN per conferma", check: function(v){ return v === p1; }, wrong: "I due PIN non sono uguali, riprova", onOk: function(){

@@ -72,7 +72,7 @@
     phase = "judge";
     if (!sens) { G.$("msg").textContent = "Brava statua!"; game.win(G.bravo() + "Che bella statua!", "statua", 800); return; }
     if (moved > 2.2) { G.$("msg").textContent = "Ti sei mosso! 😄"; G.boo(); G.log("statue", false, "statua"); G.say("Ti sei mosso! Riproviamo!", function(){ T(dance, 400); }); }
-    else { G.$("msg").textContent = "Perfetto! 🌟"; game.win(G.bravo() + "Che bella statua, eri fermissimo!", "statua", 800); }
+    else { G.$("msg").textContent = "Perfetto! 🌟"; game.win(G.bravo() + "Che bella statua, eri " + (G.sex() === "f" ? "fermissima!" : "fermissimo!"), "statua", 800); }
   }
   game.next = function(){ game.busy = false; if (playing) dance(); };
   G.$("stopBtn").onclick = function(){ playing = false; clearAll(); music(false); phase = "idle"; document.body.className = ""; G.$("dancer").className = ""; G.$("msg").textContent = ""; G.hush(); location.href = "/"; };

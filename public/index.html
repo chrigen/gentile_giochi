@@ -258,15 +258,15 @@
   }
   $("ageSkip").onclick = function(){ try { if (rec) rec.abort(); } catch (e) {} if (lastNew) askSex(lastNew); };
   function setAge(p, n){ try { if (rec) rec.abort(); } catch (e) {} p.age = n; savePlayers(); askSex(p); }
-  function setSex(p, g){ try { if (rec) rec.abort(); } catch (e) {} p.g = g; savePlayers(); choose(p, true); }
-  function askSex(p){
+  function setSex(p, g, isNew){ try { if (rec) rec.abort(); } catch (e) {} p.g = g; savePlayers(); choose(p, isNew); }
+  function askSex(p, isNew){ if (isNew === undefined) isNew = true;
     step("stSex"); $("sexTxt").textContent = p.name + ", sei un bambino o una bambina?";
-    $("boy").onclick = function(){ setSex(p, "m"); }; $("girl").onclick = function(){ setSex(p, "f"); };
+    $("boy").onclick = function(){ setSex(p, "m", isNew); }; $("girl").onclick = function(){ setSex(p, "f", isNew); };
     say("Sei un bambino o una bambina?", function(){
       if (!$("stSex").classList.contains("on")) return;
       listen(function(alts){
         var t = norm(alts.join(" "));
-        if (/bambina|femmina|ragazza/.test(t)) setSex(p, "f"); else if (/bambino|maschio|ragazzo/.test(t)) setSex(p, "m"); else say("Tocca il bambino o la bambina!");
+        if (/bambina|femmina|ragazza/.test(t)) setSex(p, "f", isNew); else if (/bambino|maschio|ragazzo/.test(t)) setSex(p, "m", isNew); else say("Tocca il bambino o la bambina!");
       }, function(){});
     });
   }
@@ -277,6 +277,7 @@
   function tipFor(p){ var g = group(p); return g ? TIPS[g][0] : ""; }
   function choose(p, isNew){
     try { if (rec) rec.abort(); } catch (e) {}
+    if (!p.g) { $("who").style.display = "flex"; askSex(p, !!isNew); return; }
     setCurrent(p.name); $("who").style.display = "none"; render();
     var tip = tipFor(p);
     say((isNew ? (p.g === "f" ? "Benvenuta " : "Benvenuto ") : "Ciao ") + p.name + "! " + (tip ? "Ti consiglio " + TIPNAME[tip] + "!" : "A cosa vuoi giocare?"));
