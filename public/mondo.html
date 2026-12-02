@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#00695c">
+<title>Il giro del mondo</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#4fc3f7,#81c784)}
+
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var HAB = [["il pinguino","🐧","❄️ Ghiaccio","ghiaccio"],["l'orso polare","🐻‍❄️","❄️ Ghiaccio","ghiaccio"],["il cammello","🐫","🏜️ Deserto","deserto"],["la scimmia","🐒","🌴 Giungla","giungla"],["il pappagallo","🦜","🌴 Giungla","giungla"],["la balena","🐋","🌊 Mare","mare"],["il polpo","🐙","🌊 Mare","mare"],["la mucca","🐄","🚜 Fattoria","fattoria"],["la gallina","🐔","🚜 Fattoria","fattoria"],["lo scoiattolo","🐿️","🌲 Bosco","bosco"],["il cervo","🦌","🌲 Bosco","bosco"],["la giraffa","🦒","🌾 Savana","savana"],["la zebra","🦓","🌾 Savana","savana"]];
+  var PLACES = []; HAB.forEach(function(h){ if (!PLACES.some(function(p){ return p[1] === h[3]; })) PLACES.push([h[2], h[3]]); });
+  var WORLD = [["il canguro","🦘","Australia"],["il koala","🐨","Australia"],["il panda","🐼","Cina"],["la tigre","🐅","India"],["il leone","🦁","Africa"],["l'elefante","🐘","Africa"],["il lama","🦙","Perù"],["il bisonte","🦬","America"],["il pinguino imperatore","🐧","Antartide"],["l'orso polare","🐻‍❄️","Polo Nord"]];
+  var FLAGS = [["🇮🇹","Italia"],["🇫🇷","Francia"],["🇩🇪","Germania"],["🇪🇸","Spagna"],["🇬🇧","Inghilterra"],["🇺🇸","Stati Uniti"],["🇯🇵","Giappone"],["🇧🇷","Brasile"],["🇨🇳","Cina"],["🇦🇺","Australia"],["🇨🇦","Canada"],["🇬🇷","Grecia"],["🇨🇭","Svizzera"],["🇦🇷","Argentina"],["🇲🇽","Messico"],["🇮🇳","India"],["🇪🇬","Egitto"]];
+  var last = "";
+  G.quiz({ key: "mondo", emoji: "🌍", title: "Il giro del mondo", text: "Dove vivono gli animali? Di chi è questa bandiera? Facciamo il giro del mondo!", bg: "rgba(0,105,92,.97)", make: function(L){
+    var t = L === 0 ? "hab" : L === 1 ? G.pick(["hab", "world", "world"]) : G.pick(["world", "flag", "flag"]);
+    if (t === "hab") { var h; do { h = G.pick(HAB); } while (h[0] === last); last = h[0]; var pl = PLACES.filter(function(p){ return p[1] === h[3]; })[0];
+      return { vis: h[1], q: "Dove vive " + h[0] + "?", say: "Dove vive " + h[0] + "?", word: true, tag: h[0], items: G.opts(PLACES, pl, 3).map(function(p){ return { label: p[0], value: p[1] }; }), ok: h[3],
+        okMsg: G.bravo() + G.cap(h[0]) + " vive " + ({ ghiaccio: "sul ghiaccio", deserto: "nel deserto", giungla: "nella giungla", mare: "nel mare", fattoria: "in fattoria", bosco: "nel bosco", savana: "nella savana" })[h[3]] + "!", wrongMsg: function(){ return h[3] === "fattoria" ? "No! Pensa: dove vivono gli animali del contadino?" : "No! Pensa: fa caldo o freddo dove vive " + h[0] + "?"; } }; }
+    if (t === "world") { var w; do { w = G.pick(WORLD); } while (w[0] === last); last = w[0]; var places = WORLD.map(function(x){ return x[2]; }).filter(function(x, i, a){ return a.indexOf(x) === i; });
+      return { vis: "🌍 " + w[1], q: "Dove vive " + w[0] + "?", say: "Dove vive " + w[0] + "?", word: true, tag: w[0], items: G.opts(places, w[2], 3).map(function(p){ return { label: p, value: p }; }), ok: w[2],
+        okMsg: G.bravo() + G.cap(w[0]) + " vive " + (/^(Africa|America|Australia|Cina|India|Antartide)$/.test(w[2]) ? "in " : /Polo/.test(w[2]) ? "al " : "in ") + w[2] + "!", wrongMsg: function(){ return "No, riprova!"; } }; }
+    var f; do { f = G.pick(FLAGS); } while (f[1] === last); last = f[1];
+    return { vis: '<span style="font-size:min(30vw,140px)">' + f[0] + "</span>", q: "Di chi è questa bandiera?", say: "Di quale paese è questa bandiera?", word: true, tag: f[1], items: G.opts(FLAGS, f, 3).map(function(x){ return { label: x[1], value: x[1] }; }), ok: f[1],
+      okMsg: G.bravo() + "È la bandiera " + (/^(Stati Uniti)$/.test(f[1]) ? "degli " : /^[AEIOU]/.test(f[1]) ? "dell'" : /^(Brasile|Canada|Giappone|Messico|Egitto)$/.test(f[1]) ? "del " : "della ") + f[1] + "!", wrongMsg: function(){ return "No, riprova! Guarda bene i colori."; } };
+  } });
+
+})();
+</script>
+</body></html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#8d6e63">
+<title>Chi c'è nella casetta?</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(180deg,#81d4fa,#aed581)}
+  .house{display:flex;flex-direction:column;align-items:center}
+  .roof{width:0;height:0;border-left:110px solid transparent;border-right:110px solid transparent;border-bottom:80px solid #e53935}
+  .wall{width:180px;height:130px;background:#ffe082;display:flex;align-items:flex-end;justify-content:center;border-radius:0 0 8px 8px}
+  .door{width:84px;height:100px;background:#8d6e63;border-radius:40px 40px 0 0;font-size:3.6rem;display:flex;align-items:center;justify-content:center}
+  .door.open{background:#fff8e1;animation:grow .6s}
+  #clues{display:flex;flex-direction:column;gap:6px;margin-top:10px;align-items:center}
+  .clue{background:#fff;border-radius:14px;padding:6px 14px;font:800 1.05rem system-ui;color:#4e342e}
+  #more{margin-top:6px;font-size:1rem}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div><button class="btn" id="more">💡 Un altro indizio</button></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var A = [["l'elefante",0x1F418,["è grande grande","è grigio","ha una proboscide lunga"]],["il leone",0x1F981,["ha una grande criniera","fa roarrr","è il re della savana"]],["la giraffa",0x1F992,["ha il collo lunghissimo","ha le macchie","mangia le foglie degli alberi alti"]],
+    ["la mucca",0x1F404,["fa muuu","ci dà il latte","ha le macchie bianche e nere"]],["il gatto",0x1F431,["fa miao","ha i baffi","gli piace giocare col gomitolo"]],["il cane",0x1F436,["fa bau bau","muove la coda quando è contento","è il migliore amico dell'uomo"]],
+    ["il coniglio",0x1F430,["ha le orecchie lunghe","salta saltella","mangia le carote"]],["la rana",0x1F438,["è verde","fa cra cra","salta nello stagno"]],["il pesce",0x1F41F,["vive nell'acqua","ha le pinne","nuota tutto il giorno"]],
+    ["l'uccellino",0x1F426,["ha le ali","vola nel cielo","fa cip cip"]],["il maiale",0x1F437,["è rosa","fa oink oink","gli piace il fango"]],["la scimmia",0x1F412,["salta sugli alberi","mangia le banane","è molto furba"]],
+    ["il pinguino",0x1F427,["vive dove fa freddo","cammina dondolando","non vola ma nuota benissimo"]],["la tartaruga",0x1F422,["è lenta lenta","ha un guscio sulla schiena","può vivere tanti anni"]],["il cavallo",0x1F434,["ha la criniera","galoppa veloce","fa iii-iii"]],["l'ape",0x1F41D,["è gialla e nera","fa bzz bzz","fa il miele"]]];
+  var game = new G.Game({ key: "casetta", levels: 3, round: round }), cur = null, ci = 0, last = "";
+  function round(L){
+    do { cur = G.pick(A); } while (cur[0] === last); last = cur[0]; ci = 0;
+    G.$("vis").innerHTML = '<div class="house"><div class="roof"></div><div class="wall"><div class="door" id="door">🚪</div></div></div><div id="clues"></div>';
+    var n = [3, 3, 4][L];
+    game.choice(G.$("ans"), G.opts(A, cur, n).map(function(x){ return { label: G.E(x[1]), value: x[0], emo: true }; }), cur[0],
+      function(){ open(); return G.bravo() + "Nella casetta c'era " + cur[0] + "!"; }, function(it){ return "No, non è " + it.value + ". Ascolta un altro indizio!"; }, cur[0], null);
+    G.$("ans").querySelectorAll(".a").forEach(function(b){ var oc = b.onclick; b.onclick = function(){ var wasNo = b.classList.contains("no"); oc(); if (!wasNo && b.classList.contains("no")) setTimeout(function w(){ if (window.speechSynthesis && speechSynthesis.speaking) setTimeout(w, 300); else clue(); }, 900); }; });
+    game.qText = "Chi c'è nella casetta?"; G.$("q").textContent = "Chi c'è nella casetta?";
+    G.say("Toc toc! Chi c'è nella casetta? Ascolta gli indizi!", clue);
+  }
+  function clue(){ if (ci >= cur[2].length) { G.say("Ultimo aiuto: comincia con " + cur[0].replace(/^(il |la |l')/, "").charAt(0).toUpperCase() + "!"); return; } var c = cur[2][ci++]; var d = document.createElement("div"); d.className = "clue pop"; d.textContent = "💡 " + G.cap(c); G.$("clues").appendChild(d); game.qText = c; G.say(G.cap(c) + "."); }
+  function open(){ var d = G.$("door"); if (d) { d.textContent = G.E(cur[1]); d.classList.add("open"); } }
+  G.$("rep").onclick = function(){ G.say(cur[2].slice(0, ci).join(". ")); };
+  G.$("more").onclick = function(){ if (!game.busy) clue(); };
+  G.start({ emoji: "🏠", title: "Chi c'è nella casetta?", text: "Un animale si è nascosto: ascolta gli indizi e indovina chi è!", bg: "rgba(141,110,99,.97)", go: function(){ game.next(); } });
+
+})();
+</script>
+</body></html>

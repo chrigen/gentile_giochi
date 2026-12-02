@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#d84315">
+<title>Il corpo umano</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#ffab91,#fff9c4)}
+
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var EXT = [["il naso","👃","Con cosa senti i profumi?"],["gli occhi","👀","Con cosa vedi?"],["l'orecchio","👂","Con cosa senti i suoni?"],["la bocca","👄","Con cosa parli e mangi?"],["la mano","✋","Con cosa prendi le cose?"],["il piede","🦶","Con cosa cammini?"],["i denti","🦷","Con cosa mastichi il cibo?"],["la lingua","👅","Con cosa senti se una cosa è dolce o salata?"],["la gamba","🦵","Cosa usi per correre e saltare?"],["il braccio","💪","Cosa usi per abbracciare la mamma?"]];
+  var INT = [["il cuore","🫀","Cosa batte nel petto e spinge il sangue in tutto il corpo?"],["il cervello","🧠","Con cosa pensi e ricordi le cose?"],["i polmoni","🫁","Cosa si riempie d'aria quando respiri?"],["le ossa","🦴","Cosa tiene dritto il corpo, da dentro?"],["la pancia","🍽️","Dove va il cibo quando lo mangi?"]];
+  var last = "";
+  G.quiz({ key: "corpo", emoji: "🧍", title: "Il corpo umano", text: "Scopri le parti del corpo e a cosa servono!", bg: "rgba(216,67,21,.97)", make: function(L){
+    var pool = L === 0 ? EXT : L === 1 ? EXT : EXT.concat(INT, INT), p; do { p = G.pick(pool); } while (p[0] === last); last = p[0];
+    var same = INT.indexOf(p) >= 0 ? INT.concat(EXT.slice(0, 3)) : EXT, o = G.opts(same, p, L === 0 ? 3 : 4);
+    if (L === 0) return { vis: G.sex() === "f" ? "🧒" : "🧒", q: "Dov'è " + p[0] + "?", say: "Tocca " + p[0] + "!", items: o.map(function(x){ return { label: x[1], value: x[0], emo: true }; }), ok: p[0], tag: p[0],
+      okMsg: function(){ var art = p[0].indexOf("'") > 0 ? "l'" : p[0].split(" ")[0]; return G.bravo() + G.cap(G.questo(art, p[0].replace(/^(il |la |l'|gli |i |le )/, ""))) + " " + p[0] + "!"; }, wrongMsg: function(it){ return "No, quello è " + it.value + ". Riprova!"; } };
+    return { vis: "🤔", q: p[2], say: p[2], items: o.map(function(x){ return L === 2 ? { label: x[1] + " " + x[0].replace(/^(il |la |l'|gli |i |le )/, ""), value: x[0], word: true } : { label: x[1], value: x[0], emo: true }; }), ok: p[0], tag: p[0], word: L === 2,
+      okMsg: G.bravo() + "Proprio così: " + p[0] + "!", wrongMsg: function(it){ return "No, non " + (/^(gli|i|le) /.test(it.value) ? "sono " : "è ") + it.value + ". Pensa bene!"; } };
+  } });
+
+})();
+</script>
+</body></html>

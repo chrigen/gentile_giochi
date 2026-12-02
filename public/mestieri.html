@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1565c0">
+<title>I mestieri</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#90caf9,#ffcc80)}
+
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var M = [["il pompiere","👨‍🚒","🧯","spegne il fuoco"],["il dottore","🧑‍⚕️","🩺","cura le persone malate"],["il cuoco","🧑‍🍳","🍳","prepara da mangiare"],["il meccanico","🧑‍🔧","🔧","aggiusta le macchine"],["il contadino","🧑‍🌾","🚜","coltiva i campi"],["l'astronauta","🧑‍🚀","🚀","va nello spazio"],["il poliziotto","👮","🚓","aiuta a rispettare le regole"],["la maestra","👩‍🏫","📚","insegna ai bambini a scuola"],["il pittore","🧑‍🎨","🎨","dipinge i quadri"],["il muratore","👷","🧱","costruisce le case"],["il pilota","🧑‍✈️","✈️","guida l'aereo"],["il parrucchiere","💇","✂️","taglia i capelli"],["lo scienziato","🧑‍🔬","🔬","fa gli esperimenti"],["il cantante","🧑‍🎤","🎤","canta le canzoni"]];
+  var last = "";
+  G.quiz({ key: "mestieri", emoji: "👷", title: "I mestieri", text: "Chi usa questo attrezzo? Chi spegne il fuoco? Scopri i mestieri!", bg: "rgba(21,101,192,.97)", make: function(L){
+    var m; do { m = G.pick(M); } while (m[0] === last); last = m[0]; var o = G.opts(M, m, L === 0 ? 3 : 4), n = function(x){ return x.replace(/^(il |la |l'|lo )/, ""); };
+    if (L === 0) return { vis: m[2], q: "Chi usa questo?", say: "Chi usa questo?", tag: m[0], items: o.map(function(x){ return { label: x[1], value: x[0], emo: true }; }), ok: m[0], okMsg: G.bravo() + G.cap(m[0]) + "! " + G.cap(m[0]) + " " + m[3] + ".", wrongMsg: function(it){ return "No, " + it.value + " non lo usa. Riprova!"; } };
+    if (L === 1 || Math.random() < 0.5) return { vis: "❓", q: "Chi " + m[3] + "?", say: "Chi " + m[3] + "?", tag: m[0], items: o.map(function(x){ return { label: x[1], value: x[0], emo: true }; }), ok: m[0], okMsg: G.bravo() + G.cap(m[0]) + " " + m[3] + "!", wrongMsg: function(it){ return "No, " + it.value + " " + M.filter(function(x){ return x[0] === it.value; })[0][3] + "!"; } };
+    return { vis: m[1], q: "Cosa usa " + m[0] + "?", say: "Cosa usa " + m[0] + " per lavorare?", tag: m[0], items: o.map(function(x){ return { label: x[2], value: x[0], emo: true }; }), ok: m[0], okMsg: G.bravo() + "Proprio così!", wrongMsg: function(){ return "No, pensa a cosa fa " + m[0] + ": " + m[3] + "."; } };
+  } });
+
+})();
+</script>
+</body></html>

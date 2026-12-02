@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0277bd">
+<title>Autolavaggio</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(180deg,#81d4fa,#e1f5fe)}
+
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var COLS = [["rosso","#e53935"],["blu","#1e88e5"],["giallo","#fdd835"],["verde","#43a047"],["arancione","#fb8c00"],["viola","#8e24aa"],["rosa","#f06292"],["azzurro","#4fc3f7"],["nero","#263238"]];
+  var game = new G.Game({ key: "autolavaggio", levels: 1, round: round }), cv, cx, base = 0, phase = "", W = 0, H = 0, color = "", timer = null;
+  function svgUrl(svg){ return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); }
+  function round(){
+    color = G.pick(COLS)[1]; W = Math.min(innerWidth * 0.92, 420); H = W / 2;
+    G.$("vis").innerHTML = '<div id="wash" style="position:relative;width:' + W + 'px;height:' + H + 'px"><div id="carImg">' + G.car({ color: color, wheels: 2, lights: true, w: W }) + '</div><canvas id="dirt" style="position:absolute;inset:0;touch-action:none"></canvas></div>';
+    cv = G.$("dirt"); var dpr = devicePixelRatio || 1; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px"; cx = cv.getContext("2d", { willReadFrequently: true }); cx.scale(dpr, dpr);
+    // fango: macchie marroni, poi tengo solo quelle sopra la macchina
+    for (var i = 0; i < 70; i++) { cx.fillStyle = G.pick(["rgba(93,64,55,.9)","rgba(121,85,72,.85)","rgba(78,52,46,.9)","rgba(141,110,99,.8)"]); cx.beginPath(); cx.arc(Math.random() * W, H * 0.15 + Math.random() * H * 0.7, 8 + Math.random() * 26, 0, 7); cx.fill(); }
+    var img = new Image(); img.onload = function(){ cx.globalCompositeOperation = "destination-in"; cx.drawImage(img, 0, 0, W, H); cx.globalCompositeOperation = "destination-out"; base = dirty(); phase = "sapone"; };
+    img.src = svgUrl(G.car({ color: "#000", wheels: 2, w: W }));
+    var down = false;
+    function scrub(e){ if (!down || phase !== "sapone") return; var r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; cx.beginPath(); cx.arc(x, y, 24, 0, 7); cx.fill(); if (Math.random() < 0.35) bubble(e.clientX, e.clientY); }
+    cv.onpointerdown = function(e){ down = true; cv.setPointerCapture(e.pointerId); scrub(e); }; cv.onpointermove = scrub; cv.onpointerup = cv.onpointercancel = function(){ down = false; check(); };
+    tools("sapone"); game.ask("Lava la macchina!", "Che sporca! Strofina col dito per pulire tutto il fango!");
+    clearInterval(timer); timer = setInterval(check, 700);
+  }
+  function dirty(){ var d = cx.getImageData(0, 0, cv.width, cv.height).data, n = 0; for (var i = 3; i < d.length; i += 64) if (d[i] > 40) n++; return n; }
+  function bubble(x, y){ var b = document.createElement("div"); b.textContent = G.pick(["🫧", "🫧", "💦"]); b.style.cssText = "position:fixed;left:" + (x - 14 + Math.random() * 28) + "px;top:" + (y - 14) + "px;font-size:" + (18 + Math.random() * 20) + "px;pointer-events:none;z-index:20;transition:all 1s;opacity:1"; document.body.appendChild(b); setTimeout(function(){ b.style.transform = "translateY(-40px)"; b.style.opacity = 0; }, 30); setTimeout(function(){ b.remove(); }, 1100); }
+  function check(){ if (phase !== "sapone" || !base) return; var left = dirty() / base; G.$("bar").style.width = Math.round((1 - left) * 100) + "%"; if (left < 0.06) { phase = "acqua"; cx.clearRect(0, 0, W, H); G.yay(); tools("acqua"); game.ask("Risciacqua!", "Pulita! Adesso tocca l'acqua per risciacquare la schiuma!"); } }
+  function tools(p){
+    var a = G.$("ans"); a.className = "ans"; a.innerHTML = '<div style="width:80vw;max-width:400px;height:18px;background:rgba(0,0,0,.12);border-radius:9px;overflow:hidden"><div id="bar" style="height:100%;width:0;background:#29b6f6;transition:width .3s"></div></div>';
+    if (p === "acqua") { var b = document.createElement("button"); b.className = "a"; b.style.background = "#29b6f6"; b.textContent = "🚿"; a.appendChild(b); G.$("bar").style.width = "100%";
+      b.onclick = function(){ b.remove(); var r = G.$("wash").getBoundingClientRect(); for (var i = 0; i < 40; i++) (function(i){ setTimeout(function(){ var d = document.createElement("div"); d.textContent = "💧"; d.style.cssText = "position:fixed;left:" + (r.left + Math.random() * r.width) + "px;top:" + (r.top - 30) + "px;font-size:22px;z-index:20;transition:transform .9s ease-in,opacity .9s;pointer-events:none"; document.body.appendChild(d); setTimeout(function(){ d.style.transform = "translateY(" + (r.height + 40) + "px)"; d.style.opacity = 0; }, 20); setTimeout(function(){ d.remove(); }, 1000); G.tone(1200 + Math.random() * 600, 0.05, "sine", 0, 0.05); }, i * 45); })(i);
+        setTimeout(paint, 2200); };
+    }
+  }
+  function paint(){
+    phase = "colore"; game.ask("Nuovo colore?", "Che bella! Vuoi cambiare colore alla macchina? Scegli la vernice!");
+    var a = G.$("ans"); a.innerHTML = "";
+    COLS.forEach(function(c){ var b = document.createElement("button"); b.className = "a"; b.style.cssText = "min-width:58px;height:58px;border-radius:50%;padding:0;background:" + c[1]; b.onclick = function(){ G.$("carImg").innerHTML = G.car({ color: c[1], wheels: 2, lights: true, w: W }); G.blip(4); G.say(G.cap(c[0]) + "!"); fin.style.display = ""; }; a.appendChild(b); });
+    var fin = document.createElement("button"); fin.className = "a word"; fin.style.background = "#43a047"; fin.textContent = "✨ Finito!"; fin.style.display = "none"; a.appendChild(fin);
+    fin.onclick = function(){ clearInterval(timer); game.win(G.bravo() + "La macchina è pulitissima e brilla!", "lavata", 1200); };
+  }
+  G.start({ emoji: "🧽", title: "Autolavaggio", text: "Strofina col dito per pulire la macchina, risciacqua e cambia colore!", bg: "rgba(2,119,189,.97)", go: function(){ game.next(); } });
+
+})();
+</script>
+</body></html>

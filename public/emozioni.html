@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#6a1b9a">
+<title>Lo specchio delle emozioni</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#ce93d8,#fff59d)}
+  .mir{position:relative;width:min(80vw,340px);aspect-ratio:3/4;border-radius:26px;overflow:hidden;border:6px solid #fff;box-shadow:0 6px 0 rgba(0,0,0,.15);background:#000}
+  .mir video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  .face{position:absolute;top:8px;right:8px;font-size:4.2rem;background:rgba(255,255,255,.85);border-radius:20px;padding:0 6px}
+  .pair{display:flex;gap:10px;align-items:center}.pair img{width:min(44vw,200px);border-radius:18px;border:5px solid #fff}.face2{font-size:min(28vw,120px)}
+  .sit{background:#fff;border-radius:22px;padding:16px 20px;font:800 1.35rem system-ui;color:#4a148c;max-width:420px;text-align:center}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var E = [["felice","felice","😄","Quando ti senti felice?"],["triste","triste","😢","Cosa ti fa diventare triste? Cosa ti aiuta quando sei triste?"],["arrabbiato","arrabbiata","😠","Quando ti arrabbi? Cosa puoi fare per calmarti?"],["sorpreso","sorpresa","😲","Qual è la cosa più bella che ti ha sorpreso?"],["spaventato","spaventata","😨","Di cosa hai paura? Chi ti aiuta quando hai paura?"],["innamorato","innamorata","😍","Chi ti vuole tanto bene?"],["assonnato","assonnata","😴","A che ora vai a dormire?"]];
+  var SIT = [["Ti regalano un cucciolo!","felice"],["Il gelato è caduto per terra.","triste"],["Un amico ti rompe il disegno apposta.","arrabbiato"],["Apri la porta e ci sono tutti gli amici per la tua festa!","sorpreso"],["Di notte senti un rumore fortissimo.","spaventato"],["È sera tardi e hai giocato tutto il giorno.","assonnato"],["Il tuo amico si trasferisce lontano.","triste"],["Vinci una gara!","felice"]];
+  var game = new G.Game({ key: "emozioni", levels: 2, round: round }), st = null, f = G.sex() === "f", cam = false, last = "";
+  function nm(e){ return f ? e[1] : e[0]; }
+  function round(L){
+    G.$("ans").innerHTML = "";
+    if (cam && (L === 0 || Math.random() < 0.5)) return mirror();
+    var s; do { s = G.pick(SIT); } while (s[0] === last); last = s[0]; var e = E.filter(function(x){ return x[0] === s[1]; })[0];
+    G.$("vis").innerHTML = '<div class="sit">' + s[0] + "</div>";
+    game.choice(G.$("ans"), G.opts(E.slice(0, 5).concat(E[6]), e, 3).map(function(x){ return { label: x[2], value: x[0], emo: true }; }), e[0], function(){ return G.bravo() + "Ti sentiresti " + nm(e) + ". " + e[3]; }, function(it){ var x = E.filter(function(y){ return y[0] === it.value; })[0]; return "Mmm, " + nm(x) + "? Pensa bene a come ti sentiresti."; }, e[0]);
+    game.ask("Come ti senti?", s[0] + " Come ti senti?");
+  }
+  function mirror(){
+    var e = G.pick(E);
+    G.$("vis").innerHTML = '<div class="mir"><video id="v" playsinline muted autoplay></video><div class="face">' + e[2] + '</div></div><canvas id="c" style="display:none"></canvas>';
+    G.$("v").srcObject = st; G.$("v").play().catch(function(){});
+    var a = G.$("ans"); a.innerHTML = '<button class="a word" id="snap" style="background:#ab47bc">📸 Fatto!</button>';
+    G.$("snap").onclick = function(){ if (game.busy) return; var v = G.$("v"), c = G.$("c"); c.width = v.videoWidth || 320; c.height = v.videoHeight || 240; var x = c.getContext("2d"); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(v, 0, 0);
+      G.$("vis").innerHTML = '<div class="pair"><img src="' + c.toDataURL("image/jpeg", 0.8) + '"><div class="face2">' + e[2] + "</div></div>";
+      game.win(G.bravo() + "Che faccia " + nm(e) + "! " + e[3], e[0], 2500); };
+    game.ask("Fai la faccia " + nm(e) + "!", "Guarda la faccina e fai la faccia " + nm(e) + " come lei! Poi tocca Fatto.");
+  }
+  function go(){ if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false }).then(function(s){ st = s; cam = true; game.next(); }).catch(function(){ game.next(); }); else game.next(); }
+  G.start({ emoji: "🪞", title: "Lo specchio delle emozioni", text: "Felice, triste, arrabbiato, sorpreso... imita le faccine e scopri le emozioni!", bg: "rgba(106,27,154,.97)", go: go });
+
+})();
+</script>
+</body></html>

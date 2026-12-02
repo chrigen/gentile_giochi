@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#37474f">
+<title>Detective delle parole</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#90a4ae,#ffe082)}
+
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var K = [
+    { n: "frutta", is: "un frutto", f: 0, it: [["la mela",0x1F34E],["la banana",0x1F34C],["l'uva",0x1F347],["la fragola",0x1F353],["la pera",0x1F350],["l'arancia",0x1F34A],["la ciliegia",0x1F352],["l'anguria",0x1F349]] },
+    { n: "verdura", is: "una verdura", f: 1, it: [["la carota",0x1F955],["il broccolo",0x1F966],["il pomodoro",0x1F345],["la melanzana",0x1F346],["il mais",0x1F33D],["il peperone",0x1FAD1],["la patata",0x1F954],["il cetriolo",0x1F952]] },
+    { n: "animali", is: "un animale", f: 0, it: [["il cane",0x1F436],["il gatto",0x1F431],["il leone",0x1F981],["la mucca",0x1F42E],["la rana",0x1F438],["il coniglio",0x1F430],["l'elefante",0x1F418],["il maiale",0x1F437]] },
+    { n: "veicoli", is: "un veicolo", f: 0, it: [["la macchina",0x1F697],["l'autobus",0x1F68C],["il treno",0x1F682],["l'aereo",0x2708],["la bicicletta",0x1F6B2],["la nave",0x1F6A2],["il camion",0x1F69A],["la moto",0x1F3CD]] },
+    { n: "vestiti", is: "un vestito", f: 0, it: [["la maglietta",0x1F455],["i pantaloni",0x1F456],["il vestito",0x1F457],["la sciarpa",0x1F9E3],["i calzini",0x1F9E6],["il cappello",0x1F3A9],["i guanti",0x1F9E4],["la giacca",0x1F9E5]] },
+    { n: "strumenti musicali", is: "uno strumento musicale", f: 0, it: [["la chitarra",0x1F3B8],["il tamburo",0x1F941],["la tromba",0x1F3BA],["il violino",0x1F3BB],["il pianoforte",0x1F3B9],["il sassofono",0x1F3B7]] },
+    { n: "giocattoli", is: "un giocattolo", f: 0, it: [["la palla",0x26BD],["l'orsacchiotto",0x1F9F8],["l'aquilone",0x1FA81],["il dado",0x1F3B2],["la trottola",0x1FA80],["il palloncino",0x1F388]] },
+    { n: "dolci", is: "un dolce", f: 0, it: [["la torta",0x1F382],["il gelato",0x1F366],["la ciambella",0x1F369],["il biscotto",0x1F36A],["il lecca lecca",0x1F36D],["il cioccolato",0x1F36B],["la caramella",0x1F36C]] }
+  ];
+  var CLOSE = { frutta: "verdura", verdura: "frutta", dolci: "frutta", veicoli: "giocattoli", giocattoli: "veicoli" };
+  var game = new G.Game({ key: "intruso", levels: 3, round: round }), lastK = "";
+  function round(L){
+    var a; do { a = G.pick(K); } while (a.n === lastK); lastK = a.n;
+    var b = L >= 1 && CLOSE[a.n] && Math.random() < 0.7 ? K.filter(function(k){ return k.n === CLOSE[a.n]; })[0] : G.pick(K.filter(function(k){ return k !== a; }));
+    var three = G.shuffle(a.it.slice()).slice(0, 3), odd = G.pick(b.it), all = G.shuffle(three.concat([odd]));
+    var word = L === 2;
+    game.choice(G.$("ans"), all.map(function(x){ return { label: word ? x[0].replace(/^(il |la |l'|i |gli |le |lo |uno |una |un )/, "").toUpperCase() : G.E(x[1]), value: x[0], emo: !word, word: word }; }), odd[0],
+      function(){ return G.bravo() + G.cap(odd[0]) + " non è " + a.is + ", è " + b.is + "! Gli altri sono " + a.n + "."; },
+      function(it){ return G.cap(it.value) + " è " + a.is + ", come gli altri. Cerca quello diverso!"; }, a.n);
+    G.$("vis").textContent = "🕵️";
+    game.ask("Chi è l'intruso?", word ? "Leggi le parole. Quale non c'entra con le altre?" : "Guarda bene. Quale non c'entra con gli altri?");
+  }
+  G.start({ emoji: "🕵️", title: "Detective delle parole", text: "Trova l'intruso: quello che non c'entra con gli altri!", bg: "rgba(55,71,79,.97)", go: function(){ game.next(); } });
+
+})();
+</script>
+</body></html>

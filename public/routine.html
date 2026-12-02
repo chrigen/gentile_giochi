@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#f57f17">
+<title>Routine con le stelline</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#fff59d,#ffcc80)}
+  .wrap{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 70px) 14px 30px;color:#4e342e;font-family:system-ui}
+  .wk{background:#fff;border-radius:20px;padding:10px 14px;width:min(92vw,440px);font-weight:700;text-align:center;box-shadow:0 5px 0 rgba(0,0,0,.1)}
+  .bar{height:16px;background:#ffe0b2;border-radius:8px;overflow:hidden;margin:6px 0}.bar div{height:100%;background:linear-gradient(90deg,#ffca28,#ff7043)}
+  .sec{font:900 1.2rem system-ui;margin-top:8px;width:min(92vw,440px)}
+  .tk{display:flex;align-items:center;gap:10px;width:min(92vw,440px);border:0;border-radius:18px;background:rgba(255,255,255,.75);padding:10px 12px;font:800 1.05rem system-ui;color:#4e342e;text-align:left}
+  .tk span{font-size:2rem}.tk b{margin-left:auto;font-size:1.6rem}
+  .tk.fatto{background:#fff;box-shadow:inset 0 0 0 3px #ffb300}
+  #ed{display:none;background:rgba(62,39,35,.97);justify-content:flex-start;overflow:auto;padding-top:40px;color:#fff;gap:10px}
+  #ed .lst{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:480px}
+  #ed .lst button{border:0;border-radius:12px;padding:8px 10px;background:rgba(255,255,255,.15);color:#fff;font:700 .9rem system-ui}
+  #ed .lst button.on{background:#ffd54f;color:#3e2723}
+  #ed input,#ed select{border:0;border-radius:10px;padding:8px;font:700 1rem system-ui}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="wrap"><div style="font:900 1.5rem system-ui">⭐ Le mie stelline</div><div id="list"></div><button class="btn" id="edit" style="font-size:1rem;margin-top:10px">🔒 Genitori: modifica</button></div>
+<div class="overlay" id="ed"><h2 style="color:#fff;margin:0">Modifica la routine</h2><div>Tocca per aggiungere o togliere:</div><div class="lst"></div>
+<div><input id="cust" placeholder="Altra attività" maxlength="40"> <select id="custW"><option value="m">☀️</option><option value="s">🌙</option></select> <button class="btn" id="addC" style="font-size:1rem">➕</button></div>
+<div>Obiettivo settimanale: <input id="goal" type="number" min="1" max="200" style="width:70px"> ⭐</div><div>Premio: <input id="prize" maxlength="40"></div><button class="play" id="edOk">✔️ Salva</button></div>
+<script>
+(function(){
+
+  var PRE = [["🪥","Lavare i denti (mattina)","m"],["👕","Vestirsi da solo","m"],["🥣","Fare colazione","m"],["🛏️","Sistemare il letto","m"],["🎒","Preparare lo zaino","m"],["🧸","Mettere a posto i giochi","s"],["🍽️","Apparecchiare la tavola","s"],["🛁","Fare il bagnetto","s"],["🪥","Lavare i denti (sera)","s"],["🩳","Mettere il pigiama","s"],["📚","Leggere un libro","s"],["🐶","Dare da mangiare al cane","m"],["🌱","Annaffiare le piante","s"],["🧦","Calzini nel cesto","s"]];
+  var R = G.load("routine", { tasks: [0, 1, 2, 5, 8, 9].map(function(i){ return PRE[i]; }), goal: 25, prize: "un gelato 🍦", done: {} });
+  var today = new Date().toISOString().slice(0, 10), f = G.sex() === "f";
+  function week(){ var d = new Date(), wd = (d.getDay() + 6) % 7, n = 0; for (var i = 0; i <= wd; i++) { var k = new Date(d - i * 864e5).toISOString().slice(0, 10); n += (R.done[k] || []).length; } return n; }
+  function clean(){ var ks = Object.keys(R.done).sort(); while (ks.length > 21) delete R.done[ks.shift()]; }
+  function draw(){
+    var td = R.done[today] || [], w = week(), pct = Math.min(100, w / R.goal * 100);
+    var h = '<div class="wk"><div>Questa settimana: <b>' + w + " ⭐</b> su " + R.goal + '</div><div class="bar"><div style="width:' + pct + '%"></div></div><div>🎁 Premio: <b>' + esc(R.prize) + "</b>" + (w >= R.goal ? " — <b>CONQUISTATO!</b> 🎉" : "") + "</div></div>";
+    [["m", "☀️ Mattina"], ["s", "🌙 Sera"]].forEach(function(p){ var ts = R.tasks.map(function(t, i){ return [t, i]; }).filter(function(x){ return x[0][2] === p[0]; }); if (!ts.length) return;
+      h += '<div class="sec">' + p[1] + "</div>" + ts.map(function(x){ var ok = td.indexOf(x[1]) >= 0; return '<button class="tk' + (ok ? " fatto" : "") + '" data-i="' + x[1] + '"><span>' + x[0][0] + "</span>" + esc(x[0][1]) + "<b>" + (ok ? "⭐" : "◯") + "</b></button>"; }).join(""); });
+    G.$("list").innerHTML = h;
+    G.$("list").querySelectorAll(".tk").forEach(function(b){ b.onclick = function(){ var i = +b.dataset.i, td = R.done[today] = R.done[today] || [], k = td.indexOf(i);
+      if (k >= 0) { td.splice(k, 1); } else { td.push(i); G.yay(); G.log("routine", true, R.tasks[i][1]); var w0 = week(); if (w0 === R.goal) { G.confetti(); G.confetti(); G.say(G.bravo() + "Hai raggiunto l'obiettivo della settimana! Hai vinto " + R.prize.replace(/[^\w\sàèéìòù']/g, "") + "!"); G.awardToast(); } else G.say(G.pick(["Stellina!", "Brav" + (f ? "a" : "o") + "!", "Bravissim" + (f ? "a" : "o") + "!", "Un'altra stella!"]) + " " + R.tasks[i][1].replace(/\s*\(.*\)/, "") + "."); }
+      clean(); G.save("routine", R); draw(); }; });
+  }
+  function esc(s){ return String(s).replace(/[<>&"]/g, ""); }
+  G.$("edit").onclick = function(){ G.parents(function(){
+    var o = G.$("ed"); o.style.display = "flex";
+    function d(){ o.querySelector(".lst").innerHTML = PRE.map(function(p, i){ var on = R.tasks.some(function(t){ return t[1] === p[1]; }); return '<button data-i="' + i + '" class="' + (on ? "on" : "") + '">' + p[0] + " " + p[1] + "</button>"; }).join("") + R.tasks.filter(function(t){ return !PRE.some(function(p){ return p[1] === t[1]; }); }).map(function(t){ return '<button class="on cu" data-t="' + esc(t[1]) + '">' + t[0] + " " + esc(t[1]) + " ✖</button>"; }).join("");
+      o.querySelectorAll(".lst button[data-i]").forEach(function(b){ b.onclick = function(){ var p = PRE[+b.dataset.i], k = -1; R.tasks.forEach(function(t, j){ if (t[1] === p[1]) k = j; }); if (k >= 0) R.tasks.splice(k, 1); else R.tasks.push(p); R.done = {}; d(); }; });
+      o.querySelectorAll(".lst button.cu").forEach(function(b){ b.onclick = function(){ R.tasks = R.tasks.filter(function(t){ return t[1] !== b.dataset.t; }); R.done = {}; d(); }; }); }
+    d(); G.$("goal").value = R.goal; G.$("prize").value = R.prize;
+    G.$("addC").onclick = function(){ var t = G.$("cust").value.trim(); if (!t) return; R.tasks.push(["⭐", t, G.$("custW").value]); G.$("cust").value = ""; d(); };
+    G.$("edOk").onclick = function(){ R.goal = Math.max(1, +G.$("goal").value || 25); R.prize = G.$("prize").value.trim() || "una sorpresa 🎁"; G.save("routine", R); o.style.display = "none"; draw(); };
+  }); };
+  G.$("stars").style.display = "none"; G.$("rep").onclick = function(){ G.say("Questa settimana hai " + week() + " stelline. Il premio è " + R.prize + "!"); };
+  draw(); setTimeout(function(){ G.say((G.name() ? "Ciao " + G.name() + "! " : "") + "Tocca le cose che hai fatto per vincere le stelline!"); }, 500);
+
+})();
+</script>
+</body></html>

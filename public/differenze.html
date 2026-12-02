@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#6a1b9a">
+<title>Trova le differenze</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#ce93d8,#80deea)}
+  .pair{display:flex;flex-direction:column;gap:12px;align-items:center}
+  .grid{display:grid;gap:4px;background:#fff;border-radius:18px;padding:8px;box-shadow:0 5px 0 rgba(0,0,0,.12)}
+  .grid button{border:0;background:#f3e5f5;border-radius:10px;font-size:min(8vw,40px);width:min(13vw,62px);height:min(13vw,62px);padding:0}
+  .grid button.hit{background:#ffeb3b;box-shadow:inset 0 0 0 4px #e53935;border-radius:50%}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var SETS = [[0x1F34E,0x1F34C,0x1F347,0x1F353,0x1F352,0x1F350,0x1F34A,0x1F349],[0x1F436,0x1F431,0x1F42D,0x1F430,0x1F43B,0x1F43C,0x1F438,0x1F437],[0x1F697,0x1F68C,0x1F6B2,0x1F69A,0x2708,0x1F682,0x1F6A2,0x1F680],[0x2B50,0x1F319,0x2600,0x2601,0x1F308,0x26A1,0x2744,0x1F525],[0x26BD,0x1F3C0,0x1F3BE,0x1F388,0x1F381,0x1F9F8,0x1FA81,0x1F3B2]];
+  var game = new G.Game({ key: "differenze", levels: 3, round: round }), found = 0, need = 0;
+  function grid(cells, n, id){ return '<div class="grid" id="' + id + '" style="grid-template-columns:repeat(' + n + ',1fr)">' + cells.map(function(c, i){ return '<button data-i="' + i + '">' + G.E(c) + "</button>"; }).join("") + "</div>"; }
+  function round(L){
+    var n = [3, 4, 4][L], diff = [2, 3, 5][L], set = G.pick(SETS), a = [], i;
+    for (i = 0; i < n * n; i++) a.push(G.pick(set));
+    var b = a.slice(), idx = G.shuffle(a.map(function(_, i){ return i; })).slice(0, diff);
+    idx.forEach(function(k){ var c; do { c = G.pick(set); } while (c === a[k]); b[k] = c; });
+    found = 0; need = diff;
+    G.$("vis").innerHTML = '<div class="pair">' + grid(a, n, "g1") + grid(b, n, "g2") + "</div>";
+    ["g1", "g2"].forEach(function(g){ G.$(g).querySelectorAll("button").forEach(function(btn){ btn.onclick = function(){
+      if (game.busy) return; var k = +btn.dataset.i;
+      if (idx.indexOf(k) >= 0) { if (G.$("g1").children[k].classList.contains("hit")) return; G.$("g1").children[k].classList.add("hit"); G.$("g2").children[k].classList.add("hit"); found++; G.blip(found * 2); G.$("q").textContent = "Differenze: " + found + " di " + need;
+        if (found === need) game.win(G.bravo() + "Le hai trovate tutte!", "L" + L); else G.say(G.pick(["Trovata!", "Sì!", "Brav" + (G.sex() === "f" ? "a" : "o") + "!"]) + " Ne mancano " + (need - found) + ".");
+      } else { G.again(btn, "shake"); G.boo(); G.log("differenze", false, "L" + L); }
+    }; }); });
+    game.ask("Trova " + diff + " differenze!", "Guarda bene i due disegni. Ci sono " + G.NUM[diff] + " cose diverse: trovale!");
+  }
+  G.start({ emoji: "🔍", title: "Trova le differenze", text: "Guarda bene i due disegni e tocca le cose diverse!", bg: "rgba(106,27,154,.97)", go: function(){ game.next(); } });
+
+})();
+</script>
+</body></html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#ad1457">
+<title>Le tabelline</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#f48fb1,#ffcc80)}
+  .seq{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .seq span{background:rgba(255,255,255,.5);border-radius:14px;font:900 1.8rem system-ui;padding:8px 10px;color:#880e4f;text-align:center;transition:all .2s}
+  .seq span.lit{background:#fff;transform:scale(1.12)}
+  .op{font:900 min(14vw,64px) system-ui;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.2)}
+  .dots{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:92vw;font-size:1.1rem;color:#880e4f}
+  .grp{background:#fff;border-radius:10px;padding:2px 6px;letter-spacing:1px}
+  #singB{font-size:1rem}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div><button class="btn" id="singB">🎵 Canta la tabellina</button></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var LV = [[2, 5, 10], [2, 3, 4, 5, 10], [6, 7, 8, 9, 3, 4]], sung = {}, t = 2, n = 1, lastQ = "";
+  var game = new G.Game({ key: "tabelline", levels: 3, round: round });
+  function sing(tab, then){
+    var seq = []; for (var i = 1; i <= 10; i++) seq.push(tab * i);
+    G.$("vis").innerHTML = '<div class="seq">' + seq.map(function(v, i){ return '<span id="s' + i + '">' + v + "</span>"; }).join("") + "</div>";
+    var i = 0; G.say("La tabellina del " + G.NUM[tab] + "! Cantiamo insieme!", function next(){
+      if (i >= 10) { then && then(); return; } var el = G.$("s" + i); if (el) el.classList.add("lit"); G.tone(392 + i * 40, 0.25, "triangle", 0, 0.2);
+      var k = i++; G.say(String(seq[k]), function(){ setTimeout(next, 120); }, 1.05);
+    });
+  }
+  function round(L){
+    var q; do { t = G.pick(LV[L]); n = 1 + G.rnd(10); q = t + "x" + n; } while (q === lastQ); lastQ = q;
+    if (!sung[t]) { sung[t] = 1; game.busy = true; G.$("ans").innerHTML = ""; G.$("q").textContent = "Tabellina del " + t; sing(t, function(){ game.busy = false; ask(L); }); return; }
+    ask(L);
+  }
+  function ask(L){
+    var r = t * n, dots = "";
+    if (L === 0 && r <= 30) { for (var g = 0; g < n; g++) { dots += '<span class="grp">'; for (var d = 0; d < t; d++) dots += "●"; dots += "</span>"; } }
+    G.$("vis").innerHTML = '<div class="op">' + t + " × " + n + " = ?</div>" + (dots ? '<div class="dots">' + dots + "</div>" : "");
+    var o = G.opts([r - t, r + t, r + 1, r - 1, t * (n + 2)].filter(function(v){ return v > 0 && v !== r; }), r, 3);
+    game.choice(G.$("ans"), o.map(function(v){ return { label: String(v), value: v }; }), r, function(){ return G.bravo() + t + " per " + n + " fa " + r + "!"; },
+      function(it){ return "No, non fa " + it.value + ". Conta di " + t + " in " + t + "!"; }, "x" + t);
+    game.ask(t + " × " + n, "Quanto fa " + t + " per " + n + "?");
+  }
+  G.$("singB").onclick = function(){ if (game.busy) return; game.busy = true; sing(t, function(){ game.busy = false; ask(game.level()); }); };
+  G.start({ emoji: "✖️", title: "Le tabelline", text: "Canta le tabelline e poi rispondi alle domande!", bg: "rgba(173,20,87,.97)", go: function(){ game.next(); } });
+
+})();
+</script>
+</body></html>

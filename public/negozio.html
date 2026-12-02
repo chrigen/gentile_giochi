@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#ef6c00">
+<title>Il negozio</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#ffcc80,#fff59d)}
+  .shop{display:flex;align-items:center;gap:12px;background:#fff;border-radius:22px;padding:8px 18px;box-shadow:0 5px 0 rgba(0,0,0,.12)}
+  .it{font-size:min(18vw,80px)}
+  .tag{font:900 1.8rem system-ui;color:#e65100;background:#fff3e0;border-radius:12px;padding:4px 10px;transform:rotate(-4deg)}
+  .tray{font-size:1rem;margin-top:12px;min-height:76px;width:min(90vw,420px);background:rgba(121,85,72,.25);border:3px dashed #8d6e63;border-radius:20px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center;padding:6px}
+  .hint{color:#6d4c41;font-weight:800}
+  #tot{font:900 1.2rem system-ui;color:#4e342e;margin-top:6px;min-height:1.4em}
+  .coin{border:0;background:transparent;padding:0;filter:drop-shadow(0 4px 0 rgba(0,0,0,.2))}
+  .pay{margin-top:12px;font:900 1.3rem system-ui;color:#4e342e;display:flex;align-items:center;gap:8px}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var ITEMS = [["il gelato",0x1F366],["la mela",0x1F34E],["il pane",0x1F35E],["il libro",0x1F4D5],["la palla",0x26BD],["il succo",0x1F9C3],["la macchinina",0x1F697],["il peluche",0x1F9F8],["la pizza",0x1F355],["i biscotti",0x1F36A],["il latte",0x1F95B],["le banane",0x1F34C],["il quaderno",0x1F4D2],["i pastelli",0x1F58D]];
+  var game = new G.Game({ key: "negozio", levels: 3, round: round }), price = 0, tray = [], item = null, coinsL = [];
+  function coin(c, small){ var z = small ? 0.75 : 1;
+    if (c >= 500) return '<svg viewBox="0 0 120 64" width="' + 96 * z + '"><rect x="2" y="2" width="116" height="60" rx="6" fill="' + (c === 500 ? "#b0bec5" : "#ef9a9a") + '" stroke="rgba(0,0,0,.3)" stroke-width="2"/><text x="60" y="44" font-size="30" font-weight="900" text-anchor="middle" font-family="system-ui" fill="#37474f">' + c / 100 + ' €</text></svg>';
+    var big = c >= 100, r = c === 200 ? 30 : c === 100 ? 28 : c === 50 ? 27 : c === 20 ? 24 : 22;
+    var outer = big ? (c === 200 ? "#ffd54f" : "#cfd8dc") : "#ffca28", inner = big ? (c === 200 ? "#cfd8dc" : "#ffd54f") : "#ffca28";
+    return '<svg viewBox="0 0 64 64" width="' + r * 2 * z + '"><circle cx="32" cy="32" r="30" fill="' + outer + '" stroke="rgba(0,0,0,.3)" stroke-width="2"/><circle cx="32" cy="32" r="' + (big ? 20 : 26) + '" fill="' + inner + '"/><text x="32" y="' + (big ? 39 : 38) + '" font-size="' + (big ? 18 : 17) + '" font-weight="900" text-anchor="middle" font-family="system-ui" fill="#5d4037">' + (big ? c / 100 + "€" : c + "c") + "</text></svg>"; }
+  function money(c){ var e = Math.floor(c / 100), ct = c % 100; return (e ? (e === 1 ? "un euro" : G.NUM[e] + " euro") : "") + (e && ct ? " e " : "") + (ct ? (ct <= 20 ? G.NUM[ct] : { 30: "trenta", 40: "quaranta", 50: "cinquanta", 60: "sessanta", 70: "settanta", 80: "ottanta", 90: "novanta" }[ct]) + " centesimi" : ""); }
+  function fmt(c){ return (c / 100).toFixed(2).replace(".", ",") + " €"; }
+  function sum(){ return tray.reduce(function(a, b){ return a + b; }, 0); }
+  function round(L){
+    item = G.pick(ITEMS); tray = [];
+    if (L === 2 && Math.random() < 0.6) return resto();
+    price = L === 0 ? (1 + G.rnd(5)) * 100 : (1 + G.rnd(45)) * 10 + (Math.random() < 0.3 ? 100 : 0);
+    coinsL = L === 0 ? [100, 200] : [10, 20, 50, 100, 200];
+    G.$("vis").innerHTML = '<div class="shop"><div class="it">' + G.E(item[1]) + '</div><div class="tag">' + fmt(price) + '</div></div><div class="tray" id="tray"><span class="hint">Metti qui le monete</span></div><div id="tot"></div>';
+    var a = G.$("ans"); a.innerHTML = ""; a.className = "ans";
+    coinsL.forEach(function(c){ var b = document.createElement("button"); b.className = "coin"; b.innerHTML = coin(c).replace(/width="([\d.]+)"/, function(m, w){ return 'width="' + (+w * 1.35) + '"'; }); b.onclick = function(){ add(c); }; a.appendChild(b); });
+    game.ask(G.cap(item[0]) + " costa " + fmt(price), G.cap(item[0]) + " costa " + money(price) + ". Paga con le monete giuste!");
+  }
+  function add(c){ if (game.busy) return; tray.push(c); G.tone(1400, 0.08, "triangle", 0, 0.2); G.tone(1800, 0.1, "triangle", 0.05, 0.15); draw(); var s = sum();
+    if (s === price) game.win(G.bravo() + "Hai pagato " + money(price) + " giusti giusti!", fmt(price));
+    else if (s > price) { G.boo(); G.log("negozio", false, fmt(price)); G.say("Ops, troppi soldi! Hai messo " + money(s) + ". Tocca una moneta per toglierla."); } }
+  function draw(){ var t = G.$("tray"); t.innerHTML = tray.length ? "" : '<span class="hint">Metti qui le monete</span>'; tray.forEach(function(c, i){ var s = document.createElement("span"); s.innerHTML = coin(c, true); s.onclick = function(){ if (game.busy) return; tray.splice(i, 1); draw(); }; t.appendChild(s); }); G.$("tot").textContent = tray.length ? "Hai messo: " + fmt(sum()) : ""; }
+  function resto(){
+    price = (5 + G.rnd(40)) * 10; var paid = price <= 500 && Math.random() < 0.6 ? 500 : 1000, r = paid - price;
+    G.$("vis").innerHTML = '<div class="shop"><div class="it">' + G.E(item[1]) + '</div><div class="tag">' + fmt(price) + '</div></div><div class="pay">Paghi con ' + coin(paid) + "</div>";
+    var o = G.opts([r + 10, r - 10, r + 100, r - 50, r + 50].filter(function(v){ return v > 0 && v !== r; }), r, 3);
+    game.choice(G.$("ans"), o.map(function(v){ return { label: fmt(v), value: v, word: true }; }), r, function(){ return G.bravo() + "Il resto è " + money(r) + "!"; }, function(){ return "No! Conta da " + money(price) + " fino a " + money(paid) + "."; }, "resto");
+    game.ask("Quanto resto?", G.cap(item[0]) + " costa " + money(price) + ". Paghi con " + money(paid) + ". Quanto ti danno di resto?");
+  }
+  G.start({ emoji: "🛍️", title: "Il negozio", text: "Paga con le monete giuste e calcola il resto!", bg: "rgba(239,108,0,.97)", go: function(){ game.next(); } });
+
+})();
+</script>
+</body></html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#00897b">
+<title>Vesti la stagione</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(180deg,#b3e5fc,#c8e6c9)}
+  .sky{font-size:min(20vw,90px);line-height:1;animation:bounce 1.2s infinite alternate}
+  .kid{font-size:min(26vw,120px);line-height:1;text-align:center}
+  #worn{font-size:min(10vw,44px);min-height:1.1em}
+  .ans{gap:8px}
+  .cl{border:0;border-radius:18px;background:#fff;font:800 .85rem system-ui;color:#37474f;padding:6px 4px;width:min(28vw,120px);box-shadow:0 4px 0 rgba(0,0,0,.12)}
+  .cl span{display:block;font-size:2.4rem;line-height:1.2}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var W = { sole: { e: 0x2600, n: "C'è il sole e fa caldo", bg: "linear-gradient(180deg,#ffe082,#fff8e1)", ok: ["maglietta","pantaloncini","cappellino","occhiali da sole","sandali","costume"] },
+    pioggia: { e: 0x1F327, n: "Piove", bg: "linear-gradient(180deg,#90a4ae,#cfd8dc)", ok: ["impermeabile","stivali di gomma","ombrello","pantaloni"] },
+    neve: { e: 0x2744, n: "Nevica e fa freddo", bg: "linear-gradient(180deg,#e3f2fd,#ffffff)", ok: ["giaccone","sciarpa","guanti","berretto di lana","scarponi"] },
+    vento: { e: 0x1F343, n: "È autunno e c'è vento", bg: "linear-gradient(180deg,#ffcc80,#d7ccc8)", ok: ["felpa","pantaloni","giacca","scarpe da ginnastica"] } };
+  var C = { maglietta: 0x1F455, pantaloncini: 0x1FA73, cappellino: 0x1F9E2, "occhiali da sole": 0x1F576, sandali: 0x1FA74, costume: 0x1FA71, impermeabile: 0x1F9E5, "stivali di gomma": 0x1F462, ombrello: 0x2602, pantaloni: 0x1F456,
+    giaccone: 0x1F9E5, sciarpa: 0x1F9E3, guanti: 0x1F9E4, "berretto di lana": 0x1F9E2, scarponi: 0x1F97E, felpa: 0x1F455, giacca: 0x1F9E5, "scarpe da ginnastica": 0x1F45F };
+  var game = new G.Game({ key: "vesti", levels: 3, round: round }), w = null, picked = [], last = "";
+  function round(L){
+    var k; do { k = G.pick(Object.keys(W)); } while (k === last); last = k; w = W[k]; picked = [];
+    var good = G.shuffle(w.ok.slice()).slice(0, [2, 3, 3][L]), bad = G.shuffle(Object.keys(C).filter(function(c){ return w.ok.indexOf(c) < 0 && !Object.keys(W).some(function(o){ return o !== k && false; }); }).filter(function(c){ return !sameEmoji(c, w.ok); })).slice(0, [2, 3, 5][L]);
+    var all = G.shuffle(good.concat(bad));
+    document.body.style.background = w.bg;
+    G.$("vis").innerHTML = '<div class="sky">' + G.E(w.e) + '</div><div class="kid">' + (G.sex() === "f" ? "👧" : "👦") + '<div id="worn"></div></div>';
+    var a = G.$("ans"); a.innerHTML = ""; a.className = "ans";
+    all.forEach(function(c){ var b = document.createElement("button"); b.className = "cl"; b.innerHTML = "<span>" + G.E(C[c]) + "</span>" + c; b.onclick = function(){
+      if (game.busy || b.classList.contains("used")) return;
+      if (w.ok.indexOf(c) >= 0) { b.classList.add("used"); picked.push(c); G.$("worn").innerHTML += G.E(C[c]); G.blip(picked.length * 2);
+        if (picked.length >= good.length && good.every(function(g){ return picked.indexOf(g) >= 0; })) game.win(G.bravo() + "Sei vestit" + (G.sex() === "f" ? "a" : "o") + " perfettamente!", k);
+        else G.say(G.pick(["Giusto!", "Sì!", "Perfetto!"]) + " " + G.cap(c) + "."); }
+      else { G.again(b, "shake"); game.wrong("No, " + c + " no! " + w.n + "!", k); } }; a.appendChild(b); });
+    game.ask(w.n + "!", w.n + "! Cosa ti metti? Scegli " + G.NUM[good.length] + " cose giuste!");
+  }
+  function sameEmoji(c, list){ return list.some(function(o){ return C[o] === C[c]; }); }
+  G.start({ emoji: "🧥", title: "Vesti la stagione", text: "Guarda che tempo fa e scegli i vestiti giusti!", bg: "rgba(0,137,123,.97)", go: function(){ game.next(); } });
+
+})();
+</script>
+</body></html>

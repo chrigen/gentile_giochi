@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#283593">
+<title>Il gioco del silenzio</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(180deg,#1a237e,#5c6bc0)}
+  .sleep{font-size:min(36vw,170px);line-height:1;position:relative;animation:bounce 2.5s infinite alternate}
+  .sleep .z{position:absolute;top:-10px;right:-30px;font-size:.35em}
+  .sleep.awake{animation:wob .3s 4}
+  .time{font:900 3rem system-ui;color:#fff}
+  .bar{position:relative;width:min(80vw,340px);height:18px;background:rgba(255,255,255,.25);border-radius:9px;overflow:hidden}
+  .bar div{height:100%;width:0;transition:width .1s}
+  .bar i{position:absolute;top:0;bottom:0;width:3px;background:#fff}
+  .msg{color:#fff;font-weight:800;text-align:center;max-width:340px;margin-top:8px}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  function noMic(){ G.$("vis").innerHTML = '<div class="msg">🎤 Non riesco ad accendere il microfono. Chiedi a mamma o papà di dare il permesso nelle impostazioni del telefono.</div>'; G.say("Non riesco ad accendere il microfono."); }
+
+  var game = new G.Game({ key: "silenzio", levels: 3, round: round }), mic = null, base = 0, thr = 0.1, loop = null, t0 = 0, loud = 0, GOAL = [15, 30, 60], A = [["l'orso", "🐻"], ["il leone", "🦁"], ["il drago", "🐉"], ["il gatto", "🐱"], ["il cane", "🐶"]], who = null;
+  function round(L){
+    who = G.pick(A); var goal = GOAL[L];
+    G.$("vis").innerHTML = '<div class="sleep" id="an">' + who[1] + '<span class="z">💤</span></div><div class="time" id="tm">0</div><div class="bar"><div id="lv"></div><i id="th"></i></div><div class="msg">Obiettivo: ' + goal + " secondi di silenzio</div>";
+    G.$("ans").innerHTML = "";
+    game.ask("Non svegliare " + who[0] + "!", "Shhh! " + G.cap(who[0]) + " sta dormendo. Resta in silenzio per " + goal + " secondi senza svegliarl" + (/^la /.test(who[0]) ? "a" : "o") + "!");
+    game.busy = true; setTimeout(function wait(){ if (window.speechSynthesis && speechSynthesis.speaking) return setTimeout(wait, 300); calibrate(goal); }, 500);
+  }
+  function calibrate(goal){
+    var s = [], c = setInterval(function(){ s.push(mic.level()); }, 50);
+    setTimeout(function(){ clearInterval(c); s.sort(); base = s[Math.floor(s.length * 0.7)] || 0.02; thr = Math.min(0.6, Math.max(0.12, base * 2.5 + 0.06)); G.$("th").style.left = thr * 100 + "%"; go(goal); }, 1200);
+  }
+  function go(goal){
+    t0 = Date.now(); loud = 0; game.busy = false; clearInterval(loop);
+    loop = setInterval(function(){
+      var v = mic.level(), el = (Date.now() - t0) / 1000; G.$("lv").style.width = Math.min(100, v * 100) + "%"; G.$("lv").style.background = v > thr ? "#e53935" : "#66bb6a"; G.$("tm").textContent = Math.floor(el);
+      loud = v > thr ? loud + 1 : 0;
+      if (loud >= 3) { clearInterval(loop); var an = G.$("an"); an.innerHTML = who[1] + '<span class="z">❗</span>'; an.className = "sleep awake"; G.tone(110, 0.5, "sawtooth", 0, 0.25); var best = rec(el);
+        game.wrong("Oh no! " + G.cap(who[0]) + " si è svegliat" + (/^la /.test(who[0]) ? "a" : "o") + "! Sei rimast" + (G.sex() === "f" ? "a" : "o") + " in silenzio " + Math.floor(el) + " secondi." + (best ? " È il tuo record!" : "") + " Riproviamo!", "rumore"); setTimeout(function wait(){ if (window.speechSynthesis && speechSynthesis.speaking) return setTimeout(wait, 300); game.next(); }, 2500); }
+      else if (el >= goal) { clearInterval(loop); rec(el); game.win(G.bravo() + G.cap(who[0]) + " dorme ancora! Che silenzio perfetto!", goal + "s", 1500); }
+    }, 100);
+  }
+  function rec(s){ var r = G.load("silenzio-rec", { best: 0 }); if (s > r.best) { r.best = Math.floor(s); G.save("silenzio-rec", r); return true; } return false; }
+  G.start({ emoji: "🤫", title: "Il gioco del silenzio", text: "Un animale dorme: resta in silenzio senza svegliarlo!", bg: "rgba(26,35,126,.97)", go: function(){ G.mic(function(m){ mic = m; game.next(); }, noMic); } });
+
+})();
+</script>
+</body></html>

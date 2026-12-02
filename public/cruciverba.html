@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#283593">
+<title>Cruciverba</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#9fa8da,#ffe082)}
+  .cw{display:grid;gap:4px;width:min(94vw,480px)}
+  .cell,.nil,.clue{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:8px;font:900 min(7vw,30px) system-ui}
+  .cell{background:#fff;color:#283593;box-shadow:inset 0 -3px 0 rgba(0,0,0,.1)}
+  .cell.on{background:#fff59d;box-shadow:inset 0 0 0 3px #f9a825}
+  .cell.full{color:#2e7d32}
+  .clue{font-size:min(6vw,26px);flex-direction:column;line-height:1}
+  .clue.act{background:rgba(255,255,255,.6)}
+  .tile{border:0;border-radius:16px;width:min(16vw,70px);height:min(16vw,70px);font:900 min(9vw,40px) system-ui;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.2)}
+  .ans{gap:8px}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var game = new G.Game({ key: "cruciverba", levels: 3, round: round }), words = [], cur = 0, cells = {}, R = 0, C = 0;
+  function pick(min, max){ var l = G.WORDS.filter(function(w){ return w[0].length >= min && w[0].length <= max; }); return G.pick(l); }
+  function round(L){
+    cells = {}; words = [];
+    if (L === 0) { var w = pick(3, 4); words = [{ w: w, r: 0, c: 0, d: "h" }]; R = 1; C = w[0].length; }
+    else {
+      for (var t = 0; t < 200; t++) {
+        var h = pick(L === 1 ? 3 : 4, L === 1 ? 5 : 7), v = pick(3, L === 1 ? 5 : 6); if (h === v) continue;
+        var ok = []; for (var i = 0; i < h[0].length; i++) for (var j = 0; j < v[0].length; j++) if (h[0][i] === v[0][j]) ok.push([i, j]);
+        if (!ok.length) continue; var p = G.pick(ok);
+        words = [{ w: h, r: p[1], c: 0, d: "h" }, { w: v, r: 0, c: p[0], d: "v" }]; R = v[0].length; C = h[0].length; break;
+      }
+    }
+    words.forEach(function(o){ o.pos = []; for (var k = 0; k < o.w[0].length; k++) { var r = o.r + (o.d === "v" ? k : 0), c = o.c + (o.d === "h" ? k : 0), key = r + "," + c; o.pos.push(key); cells[key] = cells[key] || { ch: o.w[0][k], v: "" }; } });
+    if (L === 0) cells[words[0].pos[0]].v = words[0].w[0][0]; // aiuto: prima lettera
+    cur = 0; drawGrid(); tiles(); askWord();
+  }
+  function drawGrid(){
+    var h = '<div class="cw" style="grid-template-columns:44px repeat(' + C + ',1fr)">';
+    for (var r = -1; r < R; r++) for (var c = -1; c < C; c++) {
+      if (r === -1 && c === -1) { h += "<div></div>"; continue; }
+      if (r === -1) { var vw = words.filter(function(o){ return o.d === "v" && o.c === c; })[0]; h += '<div class="clue' + (vw && words.indexOf(vw) === cur ? " act" : "") + '">' + (vw ? G.wemo(vw.w) + "⬇" : "") + "</div>"; continue; }
+      if (c === -1) { var hw = words.filter(function(o){ return o.d === "h" && o.r === r; })[0]; h += '<div class="clue' + (hw && words.indexOf(hw) === cur ? " act" : "") + '">' + (hw ? G.wemo(hw.w) + "➡" : "") + "</div>"; continue; }
+      var k = r + "," + c, cl = cells[k];
+      h += cl ? '<div class="cell' + (words[cur] && words[cur].pos.indexOf(k) >= 0 ? " on" : "") + (cl.v ? " full" : "") + '">' + cl.v + "</div>" : '<div class="nil"></div>';
+    }
+    G.$("vis").innerHTML = h + "</div>";
+  }
+  function need(){ var o = words[cur]; for (var i = 0; i < o.pos.length; i++) if (!cells[o.pos[i]].v) return i; return -1; }
+  function tiles(){
+    var o = words[cur], miss = o.pos.filter(function(k){ return !cells[k].v; }).map(function(k){ return cells[k].ch; });
+    var extra = G.shuffle("AEIOULMNPRST".split("").filter(function(x){ return miss.indexOf(x) < 0; })).slice(0, 2);
+    var a = G.$("ans"); a.innerHTML = ""; a.className = "ans";
+    G.shuffle(miss.concat(extra)).forEach(function(ch, i){ var b = document.createElement("button"); b.className = "tile"; b.style.background = G.COLS[i % 8]; b.textContent = ch; b.onclick = function(){ put(ch, b); }; a.appendChild(b); });
+  }
+  function put(ch, b){
+    if (game.busy || b.classList.contains("used")) return; var i = need(), o = words[cur]; if (i < 0) return;
+    if (cells[o.pos[i]].ch === ch) { cells[o.pos[i]].v = ch; b.classList.add("used"); G.blip(i); drawGrid();
+      if (need() < 0) { G.yay(); G.log("cruciverba", true, o.w[0]);
+        if (cur < words.length - 1) { G.say(G.pick(["Esatto! ", "Bravissim" + (G.sex() === "f" ? "a" : "o") + "! "]) + o.w[0].toLowerCase() + "!", function(){ cur++; while (cur < words.length && need() < 0) cur++; if (cur >= words.length) return done(); drawGrid(); tiles(); askWord(); }); }
+        else done(); } }
+    else { G.again(b, "shake"); G.boo(); G.log("cruciverba", false, o.w[0]); G.say("No, non è la " + (G.LETTER[ch] || ch) + "! Ascolta bene: " + o.w[0].toLowerCase() + "!"); }
+  }
+  function done(){ var ws = words.map(function(o){ return o.w[0].toLowerCase(); }).join(" e "); game.win(G.bravo() + "Hai completato il cruciverba: " + ws + "!", "fatto"); }
+  function askWord(){ var o = words[cur]; game.ask("Scrivi: " + G.wemo(o.w) + (words.length > 1 ? (o.d === "h" ? " ➡" : " ⬇") : ""), "Scrivi la parola " + o.w[0].toLowerCase() + (words.length > 1 ? (o.d === "h" ? ", in orizzontale" : ", in verticale, dall'alto in basso") : "") + "!"); }
+  G.start({ emoji: "🧩", title: "Cruciverba", text: "Guarda le figure e scrivi le parole nelle caselle!", bg: "rgba(40,53,147,.97)", go: function(){ game.next(); } });
+
+})();
+</script>
+</body></html>

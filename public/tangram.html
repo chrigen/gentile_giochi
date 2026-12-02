@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#00838f">
+<title>Forme e figure</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#80deea,#fff59d)}
+  .tray{gap:12px;align-items:flex-end;min-height:120px}
+  .pc{touch-action:none;filter:drop-shadow(0 4px 0 rgba(0,0,0,.18))}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var FIG = [
+    { n: "la casa", e: 0x1F3E0, lv: 0, p: [[[20,45],[50,15],[80,45]], [[25,45],[75,45],[75,95],[25,95]]] },
+    { n: "il pesce", e: 0x1F41F, lv: 0, p: [[[18,50],[50,25],[82,50],[50,75]], [[82,50],[98,32],[98,68]]] },
+    { n: "il gatto", e: 0x1F431, lv: 0, p: [[[30,40],[70,40],[70,80],[30,80]], [[30,40],[30,20],[46,40]], [[70,40],[70,20],[54,40]]] },
+    { n: "la barca", e: 0x26F5, lv: 1, p: [[[15,65],[85,65],[72,85],[28,85]], [[52,15],[52,60],[82,60]], [[47,25],[47,60],[24,60]]] },
+    { n: "l'albero", e: 0x1F332, lv: 1, p: [[[30,42],[50,10],[70,42]], [[24,70],[50,36],[76,70]], [[43,70],[57,70],[57,94],[43,94]]] },
+    { n: "il razzo", e: 0x1F680, lv: 1, p: [[[40,32],[50,8],[60,32]], [[40,32],[60,32],[60,78],[40,78]], [[40,58],[40,84],[26,84]], [[60,58],[74,84],[60,84]], [[44,78],[56,78],[50,96]]] },
+    { n: "il robot", e: 0x1F916, lv: 2, p: [[[35,12],[65,12],[65,38],[35,38]], [[28,40],[72,40],[72,75],[28,75]], [[30,77],[45,77],[45,95],[30,95]], [[55,77],[70,77],[70,95],[55,95]], [[10,42],[26,42],[26,66],[10,66]], [[74,42],[90,42],[90,66],[74,66]]] },
+    { n: "il castello", e: 0x1F3F0, lv: 2, p: [[[15,40],[35,40],[35,92],[15,92]], [[65,40],[85,40],[85,92],[65,92]], [[35,55],[65,55],[65,92],[35,92]], [[13,40],[25,20],[37,40]], [[63,40],[75,20],[87,40]]] }
+  ];
+  var PC = ["#e53935","#1e88e5","#fdd835","#43a047","#8e24aa","#fb8c00"];
+  var game = new G.Game({ key: "tangram", levels: 3, round: round }), fig = null, done = [], last = "";
+  function bb(p){ var xs = p.map(function(q){ return q[0]; }), ys = p.map(function(q){ return q[1]; }); return [Math.min.apply(null, xs), Math.min.apply(null, ys), Math.max.apply(null, xs), Math.max.apply(null, ys)]; }
+  function sig(p){ var b = bb(p); return JSON.stringify(p.map(function(q){ return [q[0] - b[0], q[1] - b[1]]; }).sort()); }
+  function pts(p, dx, dy){ return p.map(function(q){ return (q[0] - dx) + "," + (q[1] - dy); }).join(" "); }
+  function round(L){
+    var pool = FIG.filter(function(f){ return f.lv <= L; }); do { fig = G.pick(pool); } while (fig.n === last && pool.length > 1); last = fig.n; done = [];
+    var W = Math.min(innerWidth * 0.78, 300), s = W / 100; fig.s = s;
+    var guide = L < 2 ? ' stroke="#fff" stroke-width="1.2" stroke-dasharray="3 2"' : "";
+    G.$("vis").innerHTML = '<svg id="board" viewBox="0 0 100 100" width="' + W + '" style="background:rgba(255,255,255,.35);border-radius:18px">' + fig.p.map(function(p, i){ return '<polygon id="t' + i + '" points="' + pts(p, 0, 0) + '" fill="#546e7a"' + guide + "/>"; }).join("") + "</svg>";
+    var a = G.$("ans"); a.innerHTML = ""; a.className = "ans tray";
+    G.shuffle(fig.p.map(function(p, i){ return i; })).forEach(function(i){
+      var p = fig.p[i], b = bb(p), w = (b[2] - b[0]) * s, h = (b[3] - b[1]) * s, col = PC[i % PC.length];
+      var d = document.createElement("div"); d.className = "pc"; d.dataset.i = i; d.dataset.col = col; d.innerHTML = '<svg viewBox="' + [b[0] - 1, b[1] - 1, b[2] - b[0] + 2, b[3] - b[1] + 2].join(" ") + '" width="' + (w + 2 * s) + '" height="' + (h + 2 * s) + '"><polygon points="' + pts(p, 0, 0) + '" fill="' + col + '" stroke="rgba(0,0,0,.25)" stroke-width="1"/></svg>';
+      a.appendChild(d); G.drag(d, drop);
+    });
+    game.ask("Costruisci " + fig.n + "!", "Trascina le forme sulla sagoma e costruisci " + fig.n + "!");
+  }
+  function drop(x, y, el){
+    if (game.busy) return false; var r = el.getBoundingClientRect(), br = G.$("board").getBoundingClientRect(), s = br.width / 100;
+    var cx = (r.left + r.width / 2 - br.left) / s, cy = (r.top + r.height / 2 - br.top) / s, me = fig.p[+el.dataset.i], ms = sig(me), best = -1, bd = 18;
+    fig.p.forEach(function(p, i){ if (done.indexOf(i) >= 0 || sig(p) !== ms) return; var b = bb(p), d = Math.hypot((b[0] + b[2]) / 2 - cx, (b[1] + b[3]) / 2 - cy); if (d < bd) { bd = d; best = i; } });
+    if (best < 0) { G.tone(200, 0.12, "sine", 0, 0.12); return false; }
+    done.push(best); var t = G.$("t" + best); t.setAttribute("fill", el.dataset.col); t.removeAttribute("stroke-dasharray"); t.setAttribute("stroke", "rgba(0,0,0,.25)"); el.remove(); G.blip(done.length * 2);
+    if (done.length === fig.p.length) game.win(G.bravo() + "Hai costruito " + fig.n + "! " + G.E(fig.e), fig.n);
+    else G.say(G.pick(["Perfetto!", "Giusto!", "Sì!", "Ben fatto!"]));
+    return true;
+  }
+  G.start({ emoji: "🔺", title: "Forme e figure", text: "Trascina triangoli e quadrati sulla sagoma per costruire una figura!", bg: "rgba(0,131,143,.97)", go: function(){ game.next(); } });
+
+})();
+</script>
+</body></html>

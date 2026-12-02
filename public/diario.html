@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#5d4037">
+<title>Il diario della giornata</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#ffe0b2,#d7ccc8)}
+  .wrap{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 70px) 16px 30px;color:#3e2723}
+  #ttl{font:900 1.5rem system-ui;text-align:center}
+  #ask{background:#fff;border-radius:20px;padding:12px 18px;font:800 1.3rem system-ui;text-align:center;max-width:400px}
+  #mic{width:150px;height:150px;border-radius:50%;border:0;background:#ef5350;font-size:4.2rem;box-shadow:0 8px 0 #b71c1c}
+  #mic.on{animation:bounce .5s infinite alternate;background:#d32f2f}
+  #tm{font:900 1.3rem system-ui;min-height:1.4em}
+  #list{width:100%;max-width:460px;display:flex;flex-direction:column;gap:8px}
+  #list h3{margin:8px 0 0}
+  .it{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.8);border-radius:16px;padding:8px}
+  .it div{flex:1}.it small{display:block;opacity:.75}.it button{border:0;background:#fff;border-radius:12px;font-size:1.5rem;padding:6px 10px}
+  .empty{text-align:center;opacity:.8}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="wrap"><div id="ttl">📔 Il diario della giornata</div><div id="rec" style="display:flex;flex-direction:column;align-items:center;gap:12px"><div id="ask"></div><button id="mic">🎙️</button><div id="tm"></div></div><div id="list"></div></div>
+<script>
+(function(){
+
+  var parent = /tutti/.test(location.search), me = G.name() || "", db = null, rec = null, chunks = [], t0 = 0, tmr = null, stream = null;
+  var ASK = ["Cosa hai fatto oggi?", "Qual è stata la cosa più bella di oggi?", "Con chi hai giocato oggi?", "Cosa hai mangiato di buono?", "C'è stata una cosa che non ti è piaciuta?", "Cosa hai imparato di nuovo?", "Cosa vuoi fare domani?"];
+  function open(cb){ var r = indexedDB.open("gentile-diario", 1); r.onupgradeneeded = function(){ r.result.createObjectStore("rec", { keyPath: "id", autoIncrement: true }); }; r.onsuccess = function(){ db = r.result; cb(); }; r.onerror = function(){ G.$("list").textContent = "Il diario non funziona su questo telefono."; }; }
+  function all(cb){ var out = [], tx = db.transaction("rec").objectStore("rec").openCursor(null, "prev"); tx.onsuccess = function(e){ var c = e.target.result; if (c) { out.push(c.value); c.continue(); } else cb(out); }; }
+  function fmtD(ts){ var d = new Date(ts); return ["dom","lun","mar","mer","gio","ven","sab"][d.getDay()] + " " + d.getDate() + "/" + (d.getMonth() + 1) + " " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); }
+  function list(){
+    all(function(items){
+      if (!parent) items = items.filter(function(x){ return x.name === me; }).slice(0, 15);
+      var by = {}; items.forEach(function(x){ (by[x.name || "?"] = by[x.name || "?"] || []).push(x); });
+      var h = ""; Object.keys(by).forEach(function(n){ if (parent) h += "<h3>" + n.replace(/[<>&]/g, "") + "</h3>"; by[n].forEach(function(x){ h += '<div class="it"><button class="pl" data-id="' + x.id + '">▶️</button><div><b>' + fmtD(x.ts) + "</b><small>" + (x.q || "") + " · " + Math.round(x.dur) + " s</small></div>" + (parent ? '<button class="del" data-id="' + x.id + '">🗑️</button>' : "") + "</div>"; }); });
+      G.$("list").innerHTML = h || '<p class="empty">' + (parent ? "Nessun racconto registrato." : "Non hai ancora registrato niente. Premi il microfono!") + "</p>";
+      G.$("list").querySelectorAll(".pl").forEach(function(b){ b.onclick = function(){ play(+b.dataset.id); }; });
+      G.$("list").querySelectorAll(".del").forEach(function(b){ b.onclick = function(){ if (!confirmDel(b)) return; db.transaction("rec", "readwrite").objectStore("rec").delete(+b.dataset.id).onsuccess = list; }; });
+    });
+  }
+  function confirmDel(b){ if (b.dataset.sure) return true; b.dataset.sure = 1; b.textContent = "❓"; setTimeout(function(){ b.textContent = "🗑️"; delete b.dataset.sure; }, 2500); return false; }
+  var au = new Audio();
+  function play(id){ db.transaction("rec").objectStore("rec").get(id).onsuccess = function(e){ var x = e.target.result; if (!x) return; au.src = URL.createObjectURL(x.blob); au.play(); }; }
+  var q = G.pick(ASK);
+  function startRec(){
+    if (rec) return stopRec();
+    if (!window.MediaRecorder || !navigator.mediaDevices) { G.say("Su questo telefono non riesco a registrare."); return; }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function(s){
+      stream = s; chunks = []; rec = new MediaRecorder(s); rec.ondataavailable = function(e){ if (e.data.size) chunks.push(e.data); };
+      rec.onstop = function(){ var dur = (Date.now() - t0) / 1000; stream.getTracks().forEach(function(t){ t.stop(); }); var blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" }); rec = null;
+        if (dur < 1.5) { G.$("mic").classList.remove("on"); G.say("Troppo corto! Tieni premuto e racconta."); return; }
+        db.transaction("rec", "readwrite").objectStore("rec").add({ name: me, ts: Date.now(), dur: dur, q: q, blob: blob }).onsuccess = function(){ G.yay(); G.log("diario", true, "racconto"); G.say(G.bravo() + "Ho salvato il tuo racconto nel diario!"); list(); q = G.pick(ASK); G.$("ask").textContent = q; }; };
+      rec.start(); t0 = Date.now(); G.$("mic").classList.add("on"); G.$("mic").textContent = "⏹️";
+      tmr = setInterval(function(){ var s = Math.floor((Date.now() - t0) / 1000); G.$("tm").textContent = "🔴 " + s + " s"; if (s >= 90) stopRec(); }, 250);
+    }).catch(function(){ G.say("Non riesco ad accendere il microfono."); });
+  }
+  function stopRec(){ clearInterval(tmr); G.$("tm").textContent = ""; G.$("mic").classList.remove("on"); G.$("mic").textContent = "🎙️"; if (rec && rec.state !== "inactive") rec.stop(); }
+  G.$("mic").onclick = function(){ G.hush(); setTimeout(startRec, 150); };
+  G.$("ask").textContent = q; G.$("rep").onclick = function(){ G.say(q); }; G.$("stars").style.display = "none";
+  if (parent) { G.$("rec").style.display = "none"; G.$("ttl").textContent = "🎙️ I racconti dei bambini"; G.parents(function(){ open(list); }, function(){ location.href = "/genitori"; }); }
+  else { open(list); setTimeout(function(){ G.say((me ? "Ciao " + me + "! " : "") + q + " Premi il microfono e raccontamelo!"); }, 600); }
+
+})();
+</script>
+</body></html>

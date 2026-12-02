@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#00695c">
+<title>Il mio mostriciattolo</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#a5d6a7,#ce93d8)}
+  .nm{font:900 2rem system-ui;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.2)}
+  .parts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(94vw,440px)}
+  .parts button{border:0;border-radius:16px;background:#fff;font:800 .8rem system-ui;color:#004d40;padding:6px 2px;box-shadow:0 4px 0 rgba(0,0,0,.12)}
+  .parts button span{display:block;font-size:1.8rem}
+  #galO{display:none;background:rgba(0,77,64,.98);justify-content:flex-start;padding-top:60px;overflow:auto}
+  #galO .list{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:520px}
+  #galO .g{background:rgba(255,255,255,.15);border-radius:14px;padding:4px;color:#fff;text-align:center}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q">Il mio mostriciattolo</div><div class="area"><div id="vis"></div></div><div class="parts">
+<button data-p="c"><span>🎨</span>Colore</button><button data-p="b"><span>🟣</span>Corpo</button><button data-p="e"><span>👀</span>Occhi</button><button data-p="m"><span>👄</span>Bocca</button>
+<button data-p="h"><span>🦄</span>Testa</button><button data-p="a"><span>🙌</span>Braccia</button><button id="nm"><span>🏷️</span>Nome</button><button id="rnd"><span>🎲</span>A caso</button>
+<button id="sv" style="grid-column:span 2;background:#43a047;color:#fff"><span>💾</span>Salva</button><button id="gal" style="grid-column:span 2"><span>🖼️</span>Collezione</button></div></div>
+<div class="overlay" id="galO"><h2 style="color:#fff">I tuoi mostriciattoli</h2><div class="list"></div><button class="play" id="galX">OK</button></div>
+<script>
+(function(){
+
+  var COLS = ["#66bb6a","#ab47bc","#29b6f6","#ff7043","#ffca28","#ec407a","#26a69a","#8d6e63","#5c6bc0","#d4e157"];
+  var BODY = ['<ellipse cx="100" cy="115" rx="70" ry="68" fill="C"/>','<rect x="35" y="50" width="130" height="130" rx="34" fill="C"/>','<path d="M100 40 C160 40 175 100 168 150 C160 190 40 190 32 150 C25 100 40 40 100 40Z" fill="C"/>','<path d="M100 35 L175 180 L25 180 Z" fill="C" stroke="C" stroke-width="20" stroke-linejoin="round"/>','<ellipse cx="100" cy="125" rx="58" ry="62" fill="C"/><circle cx="100" cy="70" r="40" fill="C"/>'];
+  function eye(x, y, r){ return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#fff" stroke="#263238" stroke-width="3"/><circle cx="' + (x + r * 0.2) + '" cy="' + (y + r * 0.15) + '" r="' + r * 0.45 + '" fill="#263238"/><circle cx="' + (x + r * 0.35) + '" cy="' + (y - r * 0.1) + '" r="' + r * 0.15 + '" fill="#fff"/>'; }
+  var EYES = [function(){ return eye(100, 95, 26); }, function(){ return eye(75, 95, 18) + eye(125, 95, 18); }, function(){ return eye(65, 100, 14) + eye(100, 85, 17) + eye(135, 100, 14); }, function(){ return eye(70, 90, 12) + eye(100, 80, 10) + eye(130, 90, 12) + eye(85, 112, 9) + eye(115, 112, 9); }];
+  var MOUTH = ['<path d="M70 140 Q100 170 130 140" fill="none" stroke="#263238" stroke-width="6" stroke-linecap="round"/>','<path d="M65 135 Q100 185 135 135 Z" fill="#4e342e"/><path d="M75 137 L82 150 L90 138 M110 138 L118 150 L125 137" fill="#fff"/>','<path d="M70 138 Q100 168 130 138 Z" fill="#4e342e"/><ellipse cx="100" cy="155" rx="14" ry="10" fill="#f48fb1"/>','<path d="M65 145 L78 135 L90 148 L102 135 L114 148 L126 135 L138 145" fill="none" stroke="#263238" stroke-width="5" stroke-linejoin="round"/>','<circle cx="100" cy="148" r="14" fill="#4e342e"/>'];
+  var HORN = ['', '<path d="M55 60 L45 15 L80 50 Z M145 60 L155 15 L120 50 Z" fill="#fff59d" stroke="#f9a825" stroke-width="3"/>', '<path d="M80 50 Q70 20 60 12 M120 50 Q130 20 140 12" stroke="#263238" stroke-width="4" fill="none"/><circle cx="60" cy="12" r="8" fill="#ff4081"/><circle cx="140" cy="12" r="8" fill="#ff4081"/>', '<path d="M60 48 L70 20 L85 40 L100 15 L115 40 L130 20 L140 48 Z" fill="#ffd54f" stroke="#f9a825" stroke-width="3"/>', '<path d="M70 45 Q100 0 130 45" fill="none" stroke="#263238" stroke-width="10" stroke-linecap="round"/>'];
+  var ARMS = ['', '<path d="M35 120 Q10 110 8 85 M165 120 Q190 110 192 85" stroke="C" stroke-width="14" fill="none" stroke-linecap="round"/>', '<path d="M35 125 Q5 140 12 165 M165 125 Q195 140 188 165" stroke="C" stroke-width="14" fill="none" stroke-linecap="round"/>'];
+  var FEET = ['<ellipse cx="70" cy="185" rx="22" ry="12" fill="C" stroke="rgba(0,0,0,.2)" stroke-width="3"/><ellipse cx="130" cy="185" rx="22" ry="12" fill="C" stroke="rgba(0,0,0,.2)" stroke-width="3"/>', ''];
+  var SYL = ["Bo", "Gu", "Zi", "Pa", "Lu", "Mo", "Ru", "Fi", "Ta", "Ne", "Pip", "Zon", "Bub", "Gro", "Ci", "Fru"];
+  var m = G.load("mostro-cur", { c: 0, b: 0, e: 1, m: 0, h: 1, a: 1, f: 0, n: "Bobù" });
+  function svg(x, w){ var C = COLS[x.c]; return '<svg viewBox="0 0 200 205" width="' + (w || 240) + '">' + (ARMS[x.a] || "").replace(/C/g, C) + (FEET[x.f] || "").replace(/="C"/g, '="' + C + '"') + HORN[x.h] + BODY[x.b].replace(/"C"/g, '"' + C + '"') + EYES[x.e]() + MOUTH[x.m] + "</svg>"; }
+  function draw(){ G.$("vis").innerHTML = '<div class="mon pop">' + svg(m) + '</div><div class="nm">' + m.n + "</div>"; G.save("mostro-cur", m); }
+  function boing(){ var f = 200 + G.rnd(500); G.tone(f, 0.12, "square", 0, 0.12); G.tone(f * 1.5, 0.15, "square", 0.08, 0.1); }
+  var P = { c: COLS.length, b: BODY.length, e: EYES.length, m: MOUTH.length, h: HORN.length, a: ARMS.length };
+  document.querySelectorAll("[data-p]").forEach(function(b){ b.onclick = function(){ var k = b.dataset.p; m[k] = (m[k] + 1) % P[k]; boing(); draw(); }; });
+  G.$("rnd").onclick = function(){ Object.keys(P).forEach(function(k){ m[k] = G.rnd(P[k]); }); m.f = G.rnd(2); m.n = name(); boing(); draw(); G.say("Ciao! Io sono " + m.n + "!", null, 1.2); };
+  function name(){ var n = ""; for (var i = 0; i < 2 + G.rnd(2); i++) n += G.pick(SYL).toLowerCase(); return G.cap(n); }
+  G.$("nm").onclick = function(){ m.n = name(); draw(); G.say("Mi chiamo " + m.n + "!", null, 1.2); };
+  G.$("sv").onclick = function(){ var all = G.load("mostri", []); all.unshift(JSON.parse(JSON.stringify(m))); G.save("mostri", all.slice(0, 24)); G.yay(); G.confetti(); G.log("mostro", true, m.n); G.say(G.bravo() + m.n + " è nella tua collezione di mostriciattoli!"); };
+  G.$("gal").onclick = function(){ var all = G.load("mostri", []), o = G.$("galO"); o.style.display = "flex"; o.querySelector(".list").innerHTML = all.length ? all.map(function(x){ return '<div class="g">' + svg(x, 110) + "<b>" + x.n + "</b></div>"; }).join("") : "<p>Non hai ancora salvato nessun mostriciattolo!</p>"; };
+  G.$("galX").onclick = function(){ G.$("galO").style.display = "none"; };
+  G.$("rep").onclick = function(){ G.say("Ciao! Io sono " + m.n + "!", null, 1.2); };
+  G.start({ emoji: "👾", title: "Il mio mostriciattolo", text: "Crea un mostriciattolo buffo: corpo, occhi, bocca, corna... e dagli un nome!", bg: "rgba(0,105,92,.97)", go: function(){ draw(); G.say("Crea il tuo mostriciattolo! Tocca i bottoni per cambiare i pezzi."); } });
+
+})();
+</script>
+</body></html>

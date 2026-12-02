@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#455a64">
+<title>Officina</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#78909c,#ffb74d)}
+  .slot{position:absolute;transform:translate(-50%,-50%);width:56px;height:56px;border-radius:50%;border:4px dashed #fff;background:rgba(255,255,255,.35);font-size:1.8rem;animation:bounce .8s infinite alternate}
+  #garBtn{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:31;font-size:1.1rem}
+  #garage{display:none;background:rgba(55,71,79,.98);z-index:45;justify-content:flex-start;padding-top:60px;overflow:auto}
+  #garage .list{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:520px}
+  .gcar{background:rgba(255,255,255,.12);border-radius:16px;padding:6px;text-align:center;color:#fff}
+  .gcar small{display:block;font-weight:800}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div><button class="btn" id="garBtn">🚗 Garage</button><div class="overlay" id="garage"><h2 style="color:#fff">Il tuo garage</h2><div class="list"></div><button class="play" id="garClose">OK</button></div>
+<script>
+(function(){
+
+  var COLS = [["rosso","#e53935"],["blu","#1e88e5"],["giallo","#fdd835"],["verde","#43a047"],["arancione","#fb8c00"],["viola","#8e24aa"],["nero","#263238"],["bianco","#f5f5f5"],["rosa","#f06292"],["azzurro","#4fc3f7"]];
+  var ENG = [["piccolo", "🐢", "auto", 0.75], ["sportivo", "🐆", "auto", 1.15], ["potente", "🐘", "camion", 0.9], ["elettrico", "⚡", "", 1]];
+  var car = { color: "", wheels: 0, lights: false, spoiler: false, eng: null }, step = 0, buf = {}, src = null, gain = null, osc = null, revT = null;
+  var game = new G.Game({ key: "officina", levels: 1, round: function(){ newCar(); } });
+  function draw(slots){
+    var html = G.car({ color: car.color || "#cfd8dc", wheels: car.wheels, lights: car.lights, spoiler: car.spoiler, w: Math.min(innerWidth * 0.9, 380) });
+    G.$("vis").innerHTML = '<div id="carBox" style="position:relative;display:inline-block">' + html + (slots || "") + "</div>";
+  }
+  function slotHtml(pts){ return pts.map(function(p, i){ return '<button class="slot" data-i="' + i + '" style="left:' + (p[0] / 3) + '%;top:' + (p[1] / 1.5) + '%">' + p[2] + "</button>"; }).join(""); }
+  function opts(list, fn){ var a = G.$("ans"); a.innerHTML = ""; a.className = "ans"; list.forEach(function(it, i){ var b = document.createElement("button"); b.className = "a word"; b.style.background = it.col || G.COLS[i % 4]; b.innerHTML = it.label; b.onclick = function(){ fn(it, b); }; a.appendChild(b); }); }
+  function say(t, then){ G.$("q").textContent = t.replace(/!.*$/, "!"); game.qText = t; G.say(t, then); }
+  function newCar(){ car = { color: "", wheels: 0, lights: false, spoiler: false, eng: null }; stopEngine(); stepColor(); }
+  function stepColor(){
+    draw(); say("Benvenut" + (G.sex() === "f" ? "a" : "o") + " in officina! Di che colore la vuoi?");
+    opts(COLS.map(function(c){ return { label: "", col: c[1], v: c }; }), function(it){ car.color = it.v[1]; G.blip(3); draw(); G.say(G.cap(it.v[0]) + "! Che bella!", stepWheels); });
+    G.$("ans").querySelectorAll(".a").forEach(function(b){ b.style.minWidth = "64px"; b.style.height = "64px"; b.style.borderRadius = "50%"; });
+  }
+  function stepWheels(){
+    G.$("ans").innerHTML = ""; var n = 0;
+    draw(slotHtml(G.CAR_WHEELS.map(function(p){ return [p[0], p[1], "🛞"]; })));
+    say("Adesso tocca dove vanno le ruote!");
+    G.$("vis").querySelectorAll(".slot").forEach(function(b){ b.onclick = function(){ b.remove(); n++; car.wheels = n; var left = G.$("vis").querySelectorAll(".slot").length; var keep = Array.prototype.map.call(G.$("vis").querySelectorAll(".slot"), function(x){ return x.outerHTML; }).join(""); draw(keep); rebindWheels(); G.tone(300 + n * 120, 0.15, "square", 0, 0.15);
+      if (n === 2) G.say("Due ruote! Le altre due sono dall'altra parte. Quante sono in tutto? Due più due fa quattro!", stepLights); else G.say(G.NUM[n] + "!"); }; });
+    function rebindWheels(){ G.$("vis").querySelectorAll(".slot").forEach(function(b){ b.onclick = function(){ b.remove(); n++; car.wheels = 2; draw(); G.tone(300 + n * 120, 0.15, "square", 0, 0.15); G.say("Due ruote! Le altre due sono dall'altra parte. Quante sono in tutto? Due più due fa quattro!", stepLights); }; }); }
+  }
+  function stepLights(){
+    draw(slotHtml([[272, 84, "💡"], [24, 86, "🔴"]])); var n = 0; say("Accendi i fari! Tocca davanti e dietro.");
+    G.$("vis").querySelectorAll(".slot").forEach(function(b){ b.onclick = function(){ b.style.visibility = "hidden"; n++; G.blip(n * 4); if (n === 2) { car.lights = true; draw(); G.say("Fari accesi! Davanti la luce bianca per vedere la strada, dietro la luce rossa per farsi vedere.", stepSpoiler); } }; });
+  }
+  function stepSpoiler(){
+    draw(); say("Vuoi l'alettone da corsa?");
+    opts([{ label: "🏁 Sì!", v: true }, { label: "🙅 No", v: false }], function(it){ car.spoiler = it.v; draw(); G.blip(5); G.say(it.v ? "Alettone montato! Adesso sembra una macchina da corsa!" : "Va benissimo così!", stepEngine); });
+  }
+  function stepEngine(){
+    say("Che motore mettiamo?");
+    opts(ENG.map(function(e){ return { label: e[1] + " " + e[0], v: e }; }), function(it){ car.eng = it.v; G.say("Motore " + it.v[0] + "! Adesso proviamolo!", stepStart); });
+  }
+  function load(name, cb){ if (!name) return cb(null); if (buf[name]) return cb(buf[name]); fetch("/suoni/motore_" + name + ".wav").then(function(r){ return r.arrayBuffer(); }).then(function(a){ G.audio().decodeAudioData(a, function(b){ buf[name] = b; cb(b); }, function(){ cb(null); }); }).catch(function(){ cb(null); }); }
+  function startEngine(){
+    var ac = G.audio(), e = car.eng; stopEngine(); gain = ac.createGain(); gain.gain.value = 0.0001; gain.connect(ac.destination); gain.gain.exponentialRampToValueAtTime(0.7, ac.currentTime + 0.4);
+    load(e[2], function(b){
+      if (b) { src = ac.createBufferSource(); src.buffer = b; src.loop = true; src.playbackRate.value = 0.7 * e[3]; src.connect(gain); src.start(); }
+      else { osc = ac.createOscillator(); osc.type = "sawtooth"; osc.frequency.value = 180; var f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 900; osc.connect(f); f.connect(gain); osc.start(); }
+    });
+  }
+  function rev(on){ var ac = G.audio(), e = car.eng, t = ac.currentTime; if (src) { src.playbackRate.cancelScheduledValues(t); src.playbackRate.setTargetAtTime((on ? 2.1 : 0.7) * e[3], t, on ? 0.5 : 0.35); } if (osc) { osc.frequency.cancelScheduledValues(t); osc.frequency.setTargetAtTime(on ? 900 : 180, t, on ? 0.5 : 0.35); } }
+  function stopEngine(){ try { if (src) src.stop(); } catch (e) {} try { if (osc) osc.stop(); } catch (e) {} src = osc = null; }
+  function stepStart(){
+    draw(); say("Tieni premuto il pedale per dare gas!"); startEngine();
+    var a = G.$("ans"); a.innerHTML = '<button class="a" id="gas" style="background:#43a047;min-width:200px">🦶 GAS</button><button class="a word" id="save" style="background:#ff8f00">💾 Nel garage</button>';
+    var g = G.$("gas"), box = function(){ return G.$("carBox"); };
+    function down(e){ e.preventDefault(); rev(true); var b = box(); if (b) b.style.animation = "wob .15s infinite"; }
+    function up(){ rev(false); var b = box(); if (b) b.style.animation = ""; }
+    g.addEventListener("pointerdown", down); g.addEventListener("pointerup", up); g.addEventListener("pointerleave", up); g.addEventListener("pointercancel", up);
+    G.$("save").onclick = function(){
+      stopEngine(); var gar = G.load("garage", []); gar.unshift({ color: car.color, spoiler: car.spoiler, eng: car.eng[0] }); G.save("garage", gar.slice(0, 12));
+      game.win(G.bravo() + "Hai costruito una macchina fantastica! L'ho messa nel garage.", car.eng[0], 1500);
+    };
+  }
+  G.$("garBtn").onclick = function(){
+    var gar = G.load("garage", []), o = G.$("garage"); o.style.display = "flex";
+    o.querySelector(".list").innerHTML = gar.length ? gar.map(function(c){ return '<div class="gcar">' + G.car({ color: c.color, wheels: 2, lights: true, spoiler: c.spoiler, w: 150 }) + "<small>" + c.eng + "</small></div>"; }).join("") : "<p>Il garage è vuoto: costruisci la tua prima macchina!</p>";
+  };
+  G.$("garClose").onclick = function(){ G.$("garage").style.display = "none"; };
+  G.$("rep").onclick = function(){ G.say(game.qText); };
+  G.start({ emoji: "🔧", title: "Officina", text: "Costruisci la tua macchina pezzo per pezzo e accendi il motore!", bg: "rgba(69,90,100,.97)", go: function(){ G.audio(); game.next(); } });
+
+})();
+</script>
+</body></html>

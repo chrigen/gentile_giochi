@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#4527a0">
+<title>Inventa la storia</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#7e57c2,#f06292)}
+  .picked{font-size:min(14vw,64px);background:rgba(255,255,255,.25);border-radius:20px;padding:6px 16px}
+  .pk{border:0;border-radius:20px;background:#fff;color:#4527a0;font:800 .95rem system-ui;width:min(28vw,124px);padding:8px 4px;box-shadow:0 5px 0 rgba(0,0,0,.15)}
+  .pk span{display:block;font-size:2.6rem;line-height:1.2}
+  .ans{gap:10px}
+  .story{background:rgba(255,255,255,.92);border-radius:20px;padding:10px 16px;margin-top:10px;max-width:560px;font-size:1.1rem;line-height:1.45;color:#311b92;max-height:52vh;overflow:auto}
+  .story p{margin:0 0 6px;opacity:.5}.story p.now{opacity:1;font-weight:700}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var HERO = [["un piccolo drago", 0x1F409, "m"], ["una principessa", 0x1F478, "f"], ["un astronauta", 0x1F9D1, "m"], ["una fatina", 0x1F9DA, "f"], ["un pirata", 0x1F3F4, "m"], ["un robot", 0x1F916, "m"], ["una sirena", 0x1F9DC, "f"], ["un dinosauro", 0x1F995, "m"], ["un gattino", 0x1F431, "m"]];
+  var PLACE = [["in un castello", 0x1F3F0], ["sulla Luna", 0x1F315], ["in fondo al mare", 0x1F30A], ["in un bosco incantato", 0x1F332], ["su un'isola deserta", 0x1F3DD], ["in una città di caramelle", 0x1F36D], ["in cima a una montagna", 0x1F3D4], ["in una giungla", 0x1F334]];
+  var OBJ = [["una bacchetta magica", 0x1FA84, "che faceva apparire tutto quello che desiderava"], ["un ombrello volante", 0x2602, "che lo faceva volare sopra le nuvole"], ["una chiave d'oro", 0x1F511, "che apriva tutte le porte"], ["una mappa del tesoro", 0x1F5FA, "con una grande X rossa"], ["un cappello parlante", 0x1F3A9, "che dava sempre ottimi consigli"], ["una lampada magica", 0x1FA94, "con dentro un genio simpatico"], ["delle scarpe saltellanti", 0x1F45F, "che facevano saltare altissimo"], ["un uovo misterioso", 0x1F95A, "che si muoveva da solo"]];
+  var PROB = ["un gigante brontolone bloccava la strada", "un temporale aveva spento tutti i colori", "un amico si era perso e piangeva", "qualcuno aveva rubato tutti i sorrisi", "il ponte per tornare a casa era crollato"];
+  var step = 0, ch = [null, null, null];
+  var STEPS = [["Chi è il protagonista?", HERO], ["Dove vive?", PLACE], ["Che oggetto magico ha?", OBJ]];
+  function show(){
+    if (step >= 3) return tell();
+    var s = STEPS[step]; G.$("q").textContent = s[0]; G.say(s[0]);
+    G.$("vis").innerHTML = '<div class="picked">' + ch.map(function(c){ return c ? G.E(c[1]) : "❔"; }).join(" + ") + "</div>";
+    var a = G.$("ans"); a.innerHTML = ""; a.className = "ans";
+    G.shuffle(s[1].slice()).slice(0, 6).forEach(function(x){ var b = document.createElement("button"); b.className = "pk"; b.innerHTML = "<span>" + G.E(x[1]) + "</span>" + x[0].replace(/^(un |una |in |sulla |su |delle |in cima a )/, ""); b.onclick = function(){ ch[step] = x; G.blip(step * 3); G.say(G.cap(x[0]) + "!", function(){ step++; show(); }); }; a.appendChild(b); });
+  }
+  function tell(){
+    var h = ch[0], p = ch[1], o = ch[2], f = h[2] === "f", nm = G.name(), he = h[0].replace(/^un |^una /, ""), The = (f ? "La " : "Il ") + he;
+    var lines = [
+      "C'era una volta " + h[0] + " che viveva " + p[0] + ".",
+      "Un giorno " + (f ? "la " : "il ") + he + " trovò " + o[0] + ", " + o[2].replace("lo faceva", f ? "la faceva" : "lo faceva").replace("che faceva apparire tutto quello che desiderava", "che faceva apparire tutto quello che si desiderava") + ".",
+      "Ma proprio quel giorno " + G.pick(PROB) + ".",
+      (nm ? "Per fortuna arrivò " + nm + ", che disse: «Ti aiuto io!». " : "") + The + " prese " + o[0].replace(/^un (?=[aeiou])/, "l'").replace(/^(una |un |delle )/, function(m){ return { "una ": "la ", "un ": "il ", "delle ": "le " }[m]; }) + " e, con un po' di coraggio e tanta fantasia, sistemò tutto.",
+      "Alla fine fecero una grande festa " + p[0] + ", con musica, torte e palloncini.",
+      "E vissero tutti felici e contenti. Fine!"
+    ];
+    G.$("q").textContent = "La tua storia";
+    G.$("vis").innerHTML = '<div class="picked">' + ch.map(function(c){ return G.E(c[1]); }).join(" ") + '</div><div class="story">' + lines.map(function(l, i){ return '<p id="l' + i + '">' + l + "</p>"; }).join("") + "</div>";
+    G.$("ans").innerHTML = '<button class="play" id="again">✨ Un\'altra storia</button>';
+    G.$("again").onclick = function(){ G.hush(); step = 0; ch = [null, null, null]; show(); };
+    var i = 0; (function rd(){ if (i >= lines.length) { G.yay(); G.log("inventa", true, h[0]); return; } document.querySelectorAll(".story p").forEach(function(x){ x.classList.remove("now"); }); var el = G.$("l" + i); if (!el) return; el.classList.add("now"); G.say(lines[i++], function(){ setTimeout(rd, 400); }, 0.88); })();
+  }
+  G.$("rep").onclick = function(){ if (step < 3) G.say(STEPS[step][0]); };
+  G.start({ emoji: "🪄", title: "Inventa la storia", text: "Scegli il protagonista, il posto e l'oggetto magico: la storia la inventiamo insieme!", bg: "rgba(69,39,160,.97)", go: show });
+
+})();
+</script>
+</body></html>

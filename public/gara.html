@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#2e7d32">
+<title>Gara di macchinine</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(180deg,#7cb342,#558b2f)}
+  #track{width:100%;max-width:640px;display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+  .lane .nm{color:#fff;font-weight:900;font-size:.95rem;margin-left:6px}
+  .track{position:relative;height:52px;background:#546e7a;border-radius:12px;border-top:3px dashed #fff;border-bottom:3px dashed #fff;overflow:hidden}
+  .fin{position:absolute;right:4px;top:6px;font-size:1.9rem}
+  .car{position:absolute;left:0;top:4px;transition:left .6s cubic-bezier(.3,1.6,.5,1)}
+  #setup{position:fixed;inset:0;z-index:40;background:rgba(27,94,32,.98);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;font:800 1.1rem system-ui;text-align:center}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+  .chips button{border:0;border-radius:16px;padding:10px 14px;font:900 1.1rem system-ui;background:rgba(255,255,255,.18);color:#fff}
+  .chips button.on{background:#ffd54f;color:#1b5e20}
+  #end{display:none;background:rgba(27,94,32,.97)}
+  #end .t{color:#fff;font-size:1.5rem;font-weight:900;max-width:340px}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="track"></div><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div><div id="setup"></div><div class="overlay" id="end"><div class="big"></div><div class="t"></div><button class="play" id="again">▶ RIVINCITA</button><button class="btn" id="change" style="font-size:1rem">👥 Cambia</button></div>
+<script>
+(function(){
+
+  var players = []; try { players = JSON.parse(localStorage.getItem("giocatori") || "[]"); } catch (e) {}
+  var GOAL = 8, racers = [], turn = 0, busy = true, cpuT = null, over = false, qText = "";
+  function lane(r, i){ return '<div class="lane"><div class="nm">' + r.name + '</div><div class="track"><div class="fin">🏁</div><div class="car" id="car' + i + '">' + G.car({ color: r.col, wheels: 2, lights: true, spoiler: true, w: 84 }) + "</div></div></div>"; }
+  function drawTrack(){ G.$("track").innerHTML = racers.map(lane).join(""); move(); }
+  function move(){ racers.forEach(function(r, i){ var c = G.$("car" + i); if (c) c.style.left = "calc(" + (r.pos / GOAL * 100) + "% - " + (r.pos / GOAL * 84) + "px)"; }); }
+  function vroom(){ var ac = G.audio(); if (!ac) return; var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = "sawtooth"; o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(480, t + 0.5); g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.6); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.6); }
+  function step(i){ var r = racers[i]; r.pos = Math.min(GOAL, r.pos + 1); move(); vroom(); if (r.pos >= GOAL && !over) finish(r); }
+  // ---- schermata di scelta ----
+  var mode = "solo";
+  function setup(){
+    var o = G.$("setup"); o.style.display = "flex"; var me = G.name();
+    var h = '<div style="font-size:3rem">🏎️</div><div style="font-size:1.5rem">Gara di macchinine</div><div>Ogni risposta giusta fa correre la tua macchina!</div>';
+    h += '<button class="play" id="solo">' + (me ? me : "Io") + ' contro Turbo 🤖</button>';
+    if (players.length >= 2) h += '<div>oppure scegli due giocatori:</div><div class="chips" id="chips"></div><button class="play alt" id="duo" style="opacity:.4" disabled>⚔️ Gara in due</button>';
+    o.innerHTML = '<a class="btn" href="/" style="position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:12px">🏠</a>' + h;
+    var sel = [];
+    G.$("solo").onclick = function(){ var p = players.filter(function(x){ return x.name === me; })[0] || { name: me || "Tu", age: G.age(), g: G.sex() }; start([{ name: p.name, age: p.age, g: p.g, col: "#e53935", pos: 0 }, { name: "Turbo 🤖", cpu: true, col: "#546e7a", pos: 0 }]); };
+    if (G.$("chips")) players.forEach(function(p){ var b = document.createElement("button"); b.textContent = (p.g === "f" ? "👧 " : "👦 ") + p.name; b.onclick = function(){ var i = sel.indexOf(p); if (i >= 0) sel.splice(i, 1); else { if (sel.length >= 2) sel.shift(); sel.push(p); } G.$("chips").querySelectorAll("button").forEach(function(x, j){ x.classList.toggle("on", sel.indexOf(players[j]) >= 0); }); var d = G.$("duo"); d.disabled = sel.length < 2; d.style.opacity = sel.length < 2 ? 0.4 : 1; }; G.$("chips").appendChild(b); });
+    if (G.$("duo")) G.$("duo").onclick = function(){ if (sel.length < 2) return; start(sel.map(function(p, i){ return { name: p.name, age: p.age, g: p.g, col: ["#e53935", "#1e88e5"][i], pos: 0 }; })); };
+    G.say("Pronti per la gara? Scegli chi corre!");
+  }
+  function start(rs){
+    racers = rs; over = false; G.$("setup").style.display = "none"; drawTrack(); turn = 0;
+    G.$("q").textContent = "3... 2... 1...";
+    G.say("Tre, due, uno, via!", function(){ G.tone(990, 0.4, "square", 0, 0.2); nextQ();
+      clearInterval(cpuT); var cpu = racers.filter(function(r){ return r.cpu; })[0];
+      if (cpu) { var me = racers[0], sec = { 3: 11, 4: 10, 5: 9, 6: 8 }[Math.min(6, Math.max(3, Number(me.age) || 5))] || 7; cpuT = setInterval(function(){ if (!over && !busy) step(racers.indexOf(cpu)); }, sec * 1000); }
+    });
+  }
+  function humans(){ return racers.filter(function(r){ return !r.cpu; }); }
+  function nextQ(){
+    if (over) return; var hs = humans(), p = hs[turn % hs.length]; turn++;
+    var q = G.ageQ(p.age); G.$("vis").innerHTML = q.vis; G.$("q").textContent = (hs.length > 1 ? p.name + ": " : "") + q.text;
+    qText = (hs.length > 1 ? p.name + ", " : "") + q.text; var box = G.$("ans"); box.innerHTML = ""; box.className = "ans"; var wrong = 0;
+    q.items.forEach(function(it, i){ var b = document.createElement("button"); b.className = "a" + (it.emo ? " emo" : ""); b.style.background = G.COLS[i % 4]; if (it.col) { b.innerHTML = '<span style="display:inline-block;width:62%;height:62%;border-radius:50%;background:' + it.col + '"></span>'; b.style.background = "#fff"; } else b.textContent = it.label;
+      b.onclick = function(){ if (busy || over || b.classList.contains("no")) return;
+        if (it.value === q.ok) { busy = true; b.classList.add("ok"); G.log("gara", true, p.name); step(racers.indexOf(p)); if (over) return; G.say(G.pick(["Vai!", "Brum brum!", "Che sorpasso!", "Più veloce!", "Turbo!"]) + " " + q.okMsg, function(){ busy = false; nextQ(); }); }
+        else { b.classList.add("no"); G.boo(); G.log("gara", false, p.name); wrong++; if (wrong >= 2) { busy = true; G.say("Ops, sei slittat" + (p.g === "f" ? "a" : "o") + "! " + q.okMsg, function(){ busy = false; nextQ(); }); } else G.say("Riprova!"); }
+      }; box.appendChild(b); });
+    busy = true; G.say(qText, function(){ busy = false; });
+  }
+  function finish(w){
+    over = true; clearInterval(cpuT); var o = G.$("end"), msg;
+    if (w.cpu) msg = "Ha vinto Turbo il robot! Per un pelo! Facciamo la rivincita?";
+    else { msg = "Ha vinto " + w.name + "! " + (w.g === "f" ? "Campionessa" : "Campione") + " della gara!"; G.awardToast(); }
+    o.querySelector(".t").textContent = msg; o.querySelector(".big").textContent = w.cpu ? "🤖" : "🏆"; o.style.display = "flex"; G.yay(); G.confetti(); G.confetti(); G.say(msg);
+  }
+  G.$("again").onclick = function(){ G.$("end").style.display = "none"; racers.forEach(function(r){ r.pos = 0; }); start(racers); };
+  G.$("change").onclick = function(){ G.$("end").style.display = "none"; setup(); };
+  G.$("rep").onclick = function(){ G.say(qText); };
+  setup();
+
+})();
+</script>
+</body></html>

@@ -55,7 +55,8 @@
     { k: "scrivi", n: "Scrivi col dito", e: "✍️", tag: "scrivere " }, { k: "problemi", n: "Problemi a voce", e: "🧮", tag: "operazione " }, { k: "rime", n: "Rime e doppie", e: "🎵" },
     { k: "calendario", n: "Giorni, mesi e stagioni", e: "📅" }, { k: "inglese", n: "Primo inglese", e: "🇬🇧" },
     { k: "cacciacolori", n: "Caccia ai colori", e: "📷", tag: "il colore " }, { k: "simon", n: "Zio Christian dice", e: "🙋" }, { k: "contapassi", n: "Contapassi", e: "👟" },
-    { k: "storia", n: "Storie della buonanotte", e: "🌙" }, { k: "sfida", n: "Sfida tra fratelli", e: "⚔️" }
+    { k: "storia", n: "Storie della buonanotte", e: "🌙" }, { k: "sfida", n: "Sfida tra fratelli", e: "⚔️" },
+    { k: "officina", n: "Officina", e: "🔧" }, { k: "autolavaggio", n: "Autolavaggio", e: "🧽" }, { k: "gara", n: "Gara di macchinine", e: "🏎️" }, { k: "segnali", n: "Segnali stradali", e: "🚦" }, { k: "viaggio", n: "Giro in macchina", e: "🚗" }, { k: "differenze", n: "Trova le differenze", e: "🔍" }, { k: "casetta", n: "Chi c'è nella casetta?", e: "🏠" }, { k: "vesti", n: "Vesti la stagione", e: "🧥" }, { k: "manca", n: "Cosa manca?", e: "🙈" }, { k: "tangram", n: "Forme e figure", e: "🔺" }, { k: "labirinto", n: "Labirinti", e: "🌀" }, { k: "cruciverba", n: "Cruciverba", e: "🧩" }, { k: "tabelline", n: "Le tabelline", e: "✖️" }, { k: "negozio", n: "Il negozio", e: "🛍️" }, { k: "intruso", n: "Detective delle parole", e: "🕵️" }, { k: "robot", n: "Il robot", e: "🤖" }, { k: "corpo", n: "Il corpo umano", e: "🧍" }, { k: "dadove", n: "Da dove viene?", e: "🐄" }, { k: "mestieri", n: "I mestieri", e: "👷" }, { k: "mondo", n: "Il giro del mondo", e: "🌍" }, { k: "emozioni", n: "Lo specchio delle emozioni", e: "🪞" }, { k: "inventa", n: "Inventa la storia", e: "🪄" }, { k: "musica", n: "Fai la tua musica", e: "🎛️" }, { k: "mostro", n: "Il mio mostriciattolo", e: "👾" }, { k: "silenzio", n: "Il gioco del silenzio", e: "🤫" }, { k: "soffia", n: "Soffia!", e: "💨" }, { k: "denti", n: "Lavati i denti", e: "🪥" }, { k: "routine", n: "Le mie stelline", e: "⭐" }, { k: "diario", n: "Il diario della giornata", e: "📔" }, { k: "ninna", n: "Ninna nanna", e: "🌙" }
   ];
   var players = []; try { players = JSON.parse(localStorage.getItem("giocatori") || "[]"); } catch (e) {}
   function savePl(){ try { localStorage.setItem("giocatori", JSON.stringify(players)); } catch (e) {} }
@@ -113,13 +114,15 @@
       (weak.length ? '<div class="tip">💡 Consiglio: riprendete insieme questi punti, anche con un gioco a voce in macchina o a tavola.</div>' : "") + "</div>";
     h += '<div class="box"><h2>⭐ Va forte in</h2>' + (strong.length ? "<ul>" + strong.slice(0, 6).map(function(x){ return "<li>" + lbl(x) + "</li>"; }).join("") + "</ul>" : '<span class="muted">Servono ancora un po\' di partite.</span>') + "</div>";
     h += '<div class="box"><button class="danger" id="reset">Azzera i progressi di ' + esc(p || "Senza nome") + '</button></div>';
+    h += '<div class="box"><h2>⏱️ Tempo di gioco</h2><div>Limite al giorno: <select id="lim"><option value="0">Nessun limite</option><option value="15">15 minuti</option><option value="20">20 minuti</option><option value="30">30 minuti</option><option value="45">45 minuti</option><option value="60">1 ora</option><option value="90">1 ora e mezza</option><option value="120">2 ore</option></select></div><div class="muted" style="margin-top:6px">Oggi: ' + (players.length ? players.map(function(x){ return esc(x.name) + " " + Math.round(G.playTime(x.name).s / 60) + " min"; }).join(" · ") : Math.round(G.playTime("").s / 60) + " min") + '</div><div class="muted">Quando il tempo finisce compare &laquo;Basta giochi per oggi&raquo;; con il PIN potete dare 15 minuti in più. Storie, ninna nanna, denti, routine e diario non contano.</div></div>';
     h += '<div class="box"><h2>🔒 PIN area genitori</h2><button class="danger" style="background:#e3f2fd;color:#1565c0" id="chpin">Cambia PIN</button> <span class="muted" id="pinmsg"></span></div>';
-    h += '<div class="box links"><a href="/admin">🔔 Invia una notifica</a><a href="/tesoro">🗺️ Nascondi i tesori</a><a href="/suoni/CREDITI.txt">🎵 Crediti dei suoni</a></div>';
+    h += '<div class="box links"><a href="/admin">🔔 Invia una notifica</a><a href="/tesoro">🗺️ Nascondi i tesori</a><a href="/diario?tutti=1">🎙️ Ascolta il diario dei bambini</a><a href="/routine">⭐ Routine e premi</a><a href="/suoni/CREDITI.txt">🎵 Crediti dei suoni</a></div>';
     out.innerHTML = h;
     if (info) {
       Array.prototype.forEach.call(document.querySelectorAll(".prof [data-g]"), function(b){ b.onclick = function(){ info.g = b.getAttribute("data-g"); savePl(); render(); }; });
       document.getElementById("age").onchange = function(){ info.age = Number(this.value); savePl(); };
     }
+    var lim = document.getElementById("lim"); lim.value = String(G.limit()); lim.onchange = function(){ localStorage.setItem("limiteMin", this.value); };
     document.getElementById("chpin").onclick = function(){
       G.askPin({ title: "Scrivi il nuovo PIN (6 cifre)", check: function(){ return true; }, onOk: function(p1){
         G.askPin({ title: "Riscrivi il nuovo PIN per conferma", check: function(v){ return v === p1; }, wrong: "I due PIN non sono uguali, riprova", onOk: function(){
@@ -129,7 +132,7 @@
     document.getElementById("reset").onclick = function(){
       if (!confirm("Vuoi davvero azzerare stelle, livelli e statistiche di " + (p || "Senza nome") + "?")) return;
       var suf = sfx(p), del = [];
-      for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (p ? k.slice(-suf.length) === suf : k.indexOf("@") < 0 && /^(stats|conta|lettere|scuola|colori|versi|memory|concetti|ombre|dettato|leggi|spesa|orologio|tesoro|statue|puzzle|piano|sequenze|ordina|scrivi|problemi|rime|calendario|inglese|inglese-cat|cacciacolori|simon|contapassi|album|colora-.+)$/.test(k)) del.push(k); }
+      for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (p ? k.slice(-suf.length) === suf : k.indexOf("@") < 0 && /^(stats|conta|lettere|scuola|colori|versi|memory|concetti|ombre|dettato|leggi|spesa|orologio|tesoro|statue|puzzle|piano|sequenze|ordina|scrivi|problemi|rime|calendario|inglese|inglese-cat|cacciacolori|simon|contapassi|album|officina|autolavaggio|gara|segnali|viaggio|differenze|casetta|vesti|manca|tangram|labirinto|cruciverba|tabelline|negozio|intruso|robot|corpo|dadove|mestieri|mondo|emozioni|inventa|musica|mostro|silenzio|soffia|denti|routine|diario|ninna|garage|mostri|mostro-cur|viaggio-conta|silenzio-rec|tempo|colora-.+)$/.test(k)) del.push(k); }
       del.forEach(function(k){ localStorage.removeItem(k); }); render();
     };
   }

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#212121">
+<title>Fai la tua musica</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#311b92,#000)}
+  .seqr{display:flex;flex-direction:column;gap:6px;width:min(96vw,560px)}
+  .row{display:flex;gap:4px;align-items:center}
+  .ic{font-size:1.8rem;width:40px;text-align:center}
+  .row button{flex:1;aspect-ratio:1;border:0;border-radius:10px;background:rgba(255,255,255,.12)}
+  .row button.beat{background:rgba(255,255,255,.2)}
+  .row button.on{background:#00e5ff;box-shadow:0 0 12px #00e5ff}
+  .row:nth-child(2) button.on{background:#ffea00;box-shadow:0 0 12px #ffea00}.row:nth-child(3) button.on{background:#76ff03;box-shadow:0 0 12px #76ff03}.row:nth-child(4) button.on{background:#ff4081;box-shadow:0 0 12px #ff4081}.row:nth-child(n+5) button.on{background:#ff9100;box-shadow:0 0 12px #ff9100}
+  .row button.now{outline:3px solid #fff}
+  .ctl{display:flex;gap:10px;align-items:center;margin-top:12px;color:#fff;font-weight:800}
+  #spd{width:120px}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q">🎛️ DJ</div><div class="area"><div id="vis"></div><div class="ctl"><button class="btn" id="pp">▶️</button><button class="btn" id="rnd">🎲</button><button class="btn" id="clr">🧽</button>🐢<input type="range" id="spd" min="70" max="160" value="110">🐇</div></div></div>
+<script>
+(function(){
+
+  var ROWS = [["🥁", "cassa"], ["👏", "battito"], ["🔔", "campanello"], ["🎹", "nota"], ["🐶", "cane"], ["🐱", "gatto"], ["🐸", "rana"]];
+  var N = 8, grid = G.load("musica", null) || ROWS.map(function(){ return new Array(N).fill(0); }), pos = -1, timer = null, bpm = 110, buf = {};
+  if (grid.length !== ROWS.length) grid = ROWS.map(function(){ return new Array(N).fill(0); });
+  function load(n){ if (buf[n] !== undefined) return; buf[n] = null; fetch("/suoni/" + n + ".mp3").then(function(r){ return r.arrayBuffer(); }).then(function(a){ G.audio().decodeAudioData(a, function(b){ buf[n] = b; }); }).catch(function(){}); }
+  function play(r, step){
+    var ac = G.audio(), t = ac.currentTime, k = ROWS[r][1];
+    if (k === "cassa") { var o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.25); g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.3); }
+    else if (k === "battito") { var len = ac.sampleRate * 0.15, nb = ac.createBuffer(1, len, ac.sampleRate), d = nb.getChannelData(0); for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4); var s = ac.createBufferSource(); s.buffer = nb; var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1500; var g2 = ac.createGain(); g2.gain.value = 0.8; s.connect(f); f.connect(g2); g2.connect(ac.destination); s.start(t); }
+    else if (k === "campanello") { G.tone(1568, 0.5, "sine", 0, 0.25); G.tone(2350, 0.3, "sine", 0, 0.08); }
+    else if (k === "nota") { var sc = [262, 294, 330, 392, 440, 392, 330, 294]; G.tone(sc[step % 8], 0.3, "triangle", 0, 0.3); }
+    else if (buf[k]) { var sr = ac.createBufferSource(); sr.buffer = buf[k]; var g3 = ac.createGain(); g3.gain.value = 0.7; sr.connect(g3); g3.connect(ac.destination); sr.start(t, 0, 0.6); }
+  }
+  function draw(){
+    var h = ""; ROWS.forEach(function(r, i){ h += '<div class="row"><span class="ic">' + r[0] + "</span>"; for (var j = 0; j < N; j++) h += '<button data-r="' + i + '" data-c="' + j + '" class="' + (grid[i][j] ? "on" : "") + (j === pos ? " now" : "") + (j % 4 === 0 ? " beat" : "") + '"></button>'; h += "</div>"; });
+    G.$("vis").innerHTML = '<div class="seqr">' + h + "</div>";
+    G.$("vis").querySelectorAll("button").forEach(function(b){ b.onclick = function(){ var r = +b.dataset.r, c = +b.dataset.c; grid[r][c] = grid[r][c] ? 0 : 1; if (grid[r][c]) play(r, c); G.save("musica", grid); b.classList.toggle("on"); }; });
+  }
+  function tick(){ pos = (pos + 1) % N; grid.forEach(function(row, r){ if (row[pos]) play(r, pos); }); G.$("vis").querySelectorAll("button").forEach(function(b){ b.classList.toggle("now", +b.dataset.c === pos); }); }
+  function startStop(){ G.audio(); if (timer) { clearInterval(timer); timer = null; pos = -1; draw(); G.$("pp").textContent = "▶️"; return; } timer = setInterval(tick, 60000 / bpm / 2); G.$("pp").textContent = "⏹️"; }
+  G.$("pp").onclick = startStop;
+  G.$("rnd").onclick = function(){ grid = ROWS.map(function(_, r){ return new Array(N).fill(0).map(function(_, c){ return r === 0 ? (c % 4 === 0 ? 1 : 0) : r === 1 ? (c % 4 === 2 ? 1 : 0) : Math.random() < 0.18 ? 1 : 0; }); }); G.save("musica", grid); draw(); if (!timer) startStop(); };
+  G.$("clr").onclick = function(){ grid = ROWS.map(function(){ return new Array(N).fill(0); }); G.save("musica", grid); draw(); };
+  G.$("spd").oninput = function(){ bpm = +this.value; if (timer) { clearInterval(timer); timer = setInterval(tick, 60000 / bpm / 2); } };
+  G.$("rep").style.visibility = "hidden";
+  G.start({ emoji: "🎛️", title: "Fai la tua musica", text: "Accendi i quadratini e premi play: diventi un DJ!", bg: "rgba(49,27,146,.97)", go: function(){ ["cane", "gatto", "rana"].forEach(load); G.log("musica", true, "dj"); draw(); G.say("Tocca i quadratini per accendere i suoni, poi premi play!"); } });
+
+})();
+</script>
+</body></html>

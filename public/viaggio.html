@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#5d4037">
+<title>Giro in macchina</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#ffb74d,#4db6ac)}
+  #menu,#panel{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(env(safe-area-inset-top) + 70px) 16px 24px;color:#fff;font-weight:800;text-align:center}
+  #panel{display:none}
+  .mb{border:0;border-radius:24px;width:min(86vw,360px);padding:14px;font:900 1.3rem system-ui;color:#4e342e;background:#fff;box-shadow:0 6px 0 rgba(0,0,0,.15)}
+  .mb span{font-size:2.2rem;margin-right:8px;vertical-align:middle}
+  .ttl{font-size:1.6rem}.sub{font-size:1rem;opacity:.95}
+  .back{position:fixed;left:84px;top:calc(env(safe-area-inset-top) + 12px);font-size:1rem!important;z-index:32}
+  .bingo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(92vw,380px)}
+  .bingo button{border:0;border-radius:18px;background:#fff;color:#333;font:800 .9rem system-ui;padding:8px 2px;min-height:96px}
+  .bingo button span{display:block;font-size:2.4rem}
+  .bingo button.on{background:#ffd54f;transform:scale(.95);box-shadow:inset 0 0 0 4px #43a047}
+  .cnt{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(92vw,380px)}
+  .cnt button{border:3px solid rgba(0,0,0,.15);border-radius:22px;font:900 1.1rem system-ui;padding:10px;min-height:120px}
+  .cnt b{display:block;font-size:2.6rem}
+  .big2{font-size:7rem;line-height:1.1;font-weight:900;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.2)}
+  .card2{background:#fff;color:#4e342e;border-radius:22px;padding:16px;font-size:1.3rem;max-width:400px}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div id="menu"><div style="font-size:3rem">🚗</div><div class="ttl">Giochi per il viaggio</div><button class="mb" id="mBingo"><span>🎯</span>Bingo della strada</button><button class="mb" id="mConta"><span>🔢</span>Conta le macchine</button><button class="mb" id="mLettere"><span>🔤</span>Caccia alle lettere</button><button class="mb" id="mInd"><span>❓</span>Indovinelli</button></div><div id="panel"></div>
+<script>
+(function(){
+
+  var THINGS = [["camion",0x1F69A],["moto",0x1F3CD],["autobus",0x1F68C],["mucca",0x1F404],["cavallo",0x1F40E],["cane",0x1F415],["trattore",0x1F69C],["ponte",0x1F309],["semaforo",0x1F6A6],["bicicletta",0x1F6B2],["chiesa",0x26EA],["albero",0x1F333],["benzinaio",0x26FD],["ambulanza",0x1F691],["treno",0x1F686],["casa gialla",0x1F3E0],["aereo",0x2708],["galleria",0x1F687],["rotonda",0x1F504],["macchina rossa",0x1F697],["fiume",0x1F30A],["mulino a vento",0x1F32C],["pecora",0x1F411],["furgone",0x1F690]];
+  var RID = [["Ha quattro ruote e porta tanta gente, si ferma alle fermate.","l'autobus",0x1F68C],["Fa muuu e ci dà il latte.","la mucca",0x1F404],["Di notte brilla in cielo ed è tonda tonda.","la luna",0x1F315],["Ha tre occhi colorati e dice alle macchine quando fermarsi.","il semaforo",0x1F6A6],["Corre sui binari e fa ciuf ciuf.","il treno",0x1F682],["Ha le ali ma non è un uccello, vola altissimo.","l'aereo",0x2708],["È giallo, caldo e ci fa luce di giorno.","il sole",0x2600],["Ha la proboscide ed è grandissimo.","l'elefante",0x1F418],["Si mette sulla testa quando piove? No! Si apre sopra la testa.","l'ombrello",0x2602],["Ha due ruote e i pedali.","la bicicletta",0x1F6B2],["È arancione, ha le orecchie lunghe e mangia le carote? No, lui mangia le carote!","il coniglio",0x1F430],["Ha la sirena e porta le persone in ospedale.","l'ambulanza",0x1F691],["Ha le squame, nuota e non chiude mai gli occhi.","il pesce",0x1F41F],["Più è caldo e più si scioglie, è dolce e freddo.","il gelato",0x1F366],["Ha otto zampe e fa la ragnatela.","il ragno",0x1F577],["Porta il fieno e lavora nei campi, ha ruote enormi.","il trattore",0x1F69C]];
+  RID = RID.filter(function(r){ return r[1] !== "il coniglio" && r[1] !== "l'ombrello"; });
+  var M = G.$("menu"), P = G.$("panel"), cnt = G.load("viaggio-conta", { rosse: 0, blu: 0, bianche: 0, nere: 0 }), li = 0, ri = -1;
+  function show(h){ M.style.display = "none"; P.style.display = "flex"; P.innerHTML = '<button class="btn back" id="back">⬅️ Giochi</button>' + h; G.$("back").onclick = function(){ G.hush(); P.style.display = "none"; M.style.display = "flex"; }; }
+  // bingo
+  G.$("mBingo").onclick = function(){
+    var cells = G.shuffle(THINGS.slice()).slice(0, 9), on = [];
+    show('<div class="ttl">Bingo della strada</div><div class="sub">Quando vedi una cosa dal finestrino, toccala!</div><div class="bingo" id="bg"></div><button class="btn" id="newB">🔄 Nuova cartella</button>');
+    G.$("bg").innerHTML = cells.map(function(c, i){ return '<button data-i="' + i + '"><span>' + G.E(c[1]) + "</span>" + c[0] + "</button>"; }).join("");
+    G.$("newB").onclick = G.$("mBingo").onclick;
+    var L = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]], done = false;
+    G.$("bg").querySelectorAll("button").forEach(function(b){ b.onclick = function(){ var i = +b.dataset.i; if (on.indexOf(i) >= 0) return; on.push(i); b.classList.add("on"); G.blip(on.length); G.say(cells[i][0] + "!");
+      if (!done && L.some(function(l){ return l.every(function(x){ return on.indexOf(x) >= 0; }); })) { done = true; G.yay(); G.confetti(); G.log("viaggio", true, "bingo"); setTimeout(function(){ G.say("Bingo! " + G.bravo() + "Hai fatto tris!"); }, 600); }
+      if (on.length === 9) { G.awardToast(); setTimeout(function(){ G.say("Cartella piena! Hai visto proprio tutto!"); }, 2500); } }; });
+    G.say("Bingo della strada! Guarda fuori dal finestrino e tocca le cose che vedi!");
+  };
+  // conta i colori
+  G.$("mConta").onclick = function(){
+    var C = [["rosse","#e53935"],["blu","#1e88e5"],["bianche","#fafafa"],["nere","#263238"]];
+    show('<div class="ttl">Conta le macchine</div><div class="sub">Tocca il colore ogni volta che passa una macchina</div><div class="cnt" id="ct"></div><button class="btn" id="zero">🔄 Ricomincia</button>');
+    function d(){ G.$("ct").innerHTML = C.map(function(c){ return '<button data-k="' + c[0] + '" style="background:' + c[1] + ";color:" + (c[0] === "bianche" ? "#333" : "#fff") + '">🚗<b>' + cnt[c[0]] + "</b>" + c[0] + "</button>"; }).join("");
+      G.$("ct").querySelectorAll("button").forEach(function(b){ b.onclick = function(){ var k = b.dataset.k; cnt[k]++; G.save("viaggio-conta", cnt); d(); G.blip(cnt[k] % 8); G.say((cnt[k] === 1 ? "Una macchina " + { rosse: "rossa", blu: "blu", bianche: "bianca", nere: "nera" }[k] : cnt[k] + " macchine " + k) + "!"); }; }); }
+    d(); G.$("zero").onclick = function(){ var w = C.slice().sort(function(a, b){ return cnt[b[0]] - cnt[a[0]]; })[0]; if (cnt[w[0]]) G.say("Hanno vinto le macchine " + w[0] + "!"); cnt = { rosse: 0, blu: 0, bianche: 0, nere: 0 }; G.save("viaggio-conta", cnt); d(); };
+    G.say("Conta le macchine! Ogni volta che ne passa una, tocca il suo colore!");
+  };
+  // lettere sulle targhe
+  G.$("mLettere").onclick = function(){
+    var AB = "ABCDEFGHILMNOPRSTVZ".split("");
+    show('<div class="ttl">Caccia alle lettere</div><div class="sub">Cerca la lettera sulle targhe e sui cartelli!</div><div class="big2" id="lt"></div><button class="play" id="found">✔️ Trovata!</button><div class="sub" id="prog"></div>');
+    function d(){ var l = AB[li % AB.length]; G.$("lt").textContent = l; G.$("prog").textContent = "Lettere trovate: " + li; G.say("Cerca la lettera " + G.LETTER[l] + "!"); }
+    G.$("found").onclick = function(){ li++; G.yay(); G.log("viaggio", true, "lettere"); if (li % AB.length === 0) { G.awardToast(); G.say("Hai trovato tutto l'alfabeto!"); } setTimeout(d, 700); };
+    d();
+  };
+  // indovinelli
+  G.$("mInd").onclick = function(){
+    show('<div class="ttl">Indovinelli</div><div class="card2" id="rid"></div><div class="big2" id="sol" style="visibility:hidden"></div><div style="display:flex;gap:10px"><button class="play alt" id="showS">💡 Soluzione</button><button class="play" id="nextR">➡️</button></div>');
+    function d(){ ri = (ri + 1) % RID.length; if (ri === 0) G.shuffle(RID); var r = RID[ri]; G.$("rid").textContent = r[0]; G.$("sol").style.visibility = "hidden"; G.$("sol").innerHTML = G.E(r[2]) + '<div style="font-size:1.4rem">' + r[1] + "</div>"; G.say("Indovina indovinello: " + r[0] + " Chi è?"); }
+    G.$("showS").onclick = function(){ G.$("sol").style.visibility = "visible"; G.yay(); G.say("È " + RID[ri][1] + "!"); };
+    G.$("nextR").onclick = d; d();
+  };
+  G.$("rep").style.visibility = "hidden";
+
+})();
+</script>
+</body></html>

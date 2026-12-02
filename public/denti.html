@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0097a7">
+<title>Lavati i denti</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(180deg,#b2ebf2,#e0f7fa)}
+  .mouth{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(86vw,360px);background:#f48fb1;border-radius:60px 60px 80px 80px;padding:18px;box-shadow:inset 0 0 0 8px #ec407a}
+  .zone{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;background:#fff;border-radius:18px;padding:6px;opacity:.6;transition:all .3s}
+  .zone.on{opacity:1;box-shadow:0 0 0 5px #ffeb3b}
+  .g{border:0;background:transparent;font-size:2rem;padding:0;width:44%}
+  .tm{font:900 3rem system-ui;color:#006064;margin-top:8px}
+  .brush{font-size:3rem;transition:transform .1s}
+  #cal{display:flex;gap:6px;justify-content:center;margin-top:6px}
+  .day{background:#fff;border-radius:10px;padding:4px 8px;text-align:center;font-size:1.3rem}.day small{display:block;font:800 .7rem system-ui;color:#00838f}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q">Lavati i denti! 🦷</div><div class="area"><div id="vis"></div><button class="play" id="go">▶ VIA!</button><div id="cal"></div></div></div>
+<script>
+(function(){
+
+  var Z = [["sopra a destra", 0], ["sopra a sinistra", 1], ["sotto a sinistra", 2], ["sotto a destra", 3]], ZT = 30, run = false, t0 = 0, loop = null, mus = null, germs = [];
+  var log = G.load("denti", { days: {} }), today = new Date().toISOString().slice(0, 10);
+  function cal(){ var h = "", d = new Date(); for (var i = 6; i >= 0; i--) { var x = new Date(d - i * 864e5), k = x.toISOString().slice(0, 10), n = log.days[k] || 0; h += '<div class="day"><small>' + ["D","L","M","M","G","V","S"][x.getDay()] + "</small>" + (n >= 2 ? "⭐" : n === 1 ? "🦷" : "·") + "</div>"; } G.$("cal").innerHTML = h; }
+  function mouth(){ var h = '<div class="mouth">'; for (var z = 0; z < 4; z++) { h += '<div class="zone" id="z' + z + '">'; for (var g = 0; g < 4; g++) h += '<button class="g" data-z="' + z + '">🦠</button>'; h += "</div>"; } G.$("vis").innerHTML = h + '</div><div class="tm" id="tm">2:00</div><div class="brush" id="br">🪥</div>';
+    G.$("vis").querySelectorAll(".g").forEach(function(b){ b.onclick = function(){ if (run) kill(b); }; }); }
+  function kill(b){ if (b.classList.contains("dead")) return; b.classList.add("dead"); b.textContent = "✨"; G.tone(1500 + Math.random() * 500, 0.08, "triangle", 0, 0.15); }
+  function music(){ var n = [523, 659, 784, 659, 587, 698, 880, 698], i = 0; mus = setInterval(function(){ G.tone(n[i % 8], 0.18, "triangle", 0, 0.12); if (i % 2 === 0) G.tone(n[i % 8] / 2, 0.2, "sine", 0, 0.1); i++; }, 300); }
+  function start(){
+    if (run) return; run = true; mouth(); t0 = Date.now(); music(); var zi = -1; G.$("go").style.display = "none";
+    loop = setInterval(function(){
+      var el = (Date.now() - t0) / 1000, left = Math.max(0, 120 - el), z = Math.min(3, Math.floor(el / ZT));
+      G.$("tm").textContent = Math.floor(left / 60) + ":" + String(Math.floor(left % 60)).padStart(2, "0");
+      if (z !== zi) { zi = z; document.querySelectorAll(".zone").forEach(function(x, i){ x.classList.toggle("on", i === z); }); G.say("Spazzola " + Z[z][0] + "!"); }
+      var gs = G.$("z" + z).querySelectorAll(".g:not(.dead)"), frac = (el % ZT) / ZT; if (gs.length && Math.random() < 0.08 + frac * 0.1) kill(gs[0]);
+      G.$("br").style.transform = "translateX(" + (Math.sin(el * 8) * 30) + "px) rotate(" + (Math.sin(el * 8) * 15) + "deg)";
+      if (left <= 0) end();
+    }, 100);
+  }
+  function end(){
+    clearInterval(loop); clearInterval(mus); run = false; document.querySelectorAll(".g").forEach(kill);
+    log.days[today] = (log.days[today] || 0) + 1; var ks = Object.keys(log.days).sort(); while (ks.length > 30) delete log.days[ks.shift()]; G.save("denti", log); cal();
+    G.yay(); G.confetti(); G.log("denti", true, new Date().getHours() < 14 ? "mattina" : "sera");
+    G.say(G.bravo() + "Denti pulitissimi! I mostriciattoli sono scappati via!" + (log.days[today] >= 2 ? " Oggi li hai lavati due volte, ecco una stella!" : ""));
+    G.$("go").style.display = ""; G.$("go").textContent = "🔁 Ancora";
+  }
+  G.$("go").onclick = function(){ G.audio(); start(); };
+  G.$("rep").onclick = function(){ G.say("Lava i denti per due minuti: io ti dico dove spazzolare!"); };
+  G.$("stars").style.display = "none";
+  mouth(); cal();
+
+})();
+</script>
+</body></html>

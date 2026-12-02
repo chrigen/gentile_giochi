@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#558b2f">
+<title>Da dove viene?</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#c5e1a5,#fff59d)}
+
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var P = [["il latte","🥛","la mucca","🐄"],["le uova","🥚","la gallina","🐔"],["il miele","🍯","l'ape","🐝"],["il pane","🍞","il grano","🌾"],["la lana","🧶","la pecora","🐑"],["il formaggio","🧀","la mucca","🐄"],["il succo d'arancia","🧃","l'arancia","🍊"],["le patatine fritte","🍟","la patata","🥔"],["il sugo","🥫","il pomodoro","🍅"],["i popcorn","🍿","il mais","🌽"],["la carta","📄","l'albero","🌳"],["la pasta","🍝","il grano","🌾"],["il burro","🧈","la mucca","🐄"],["la marmellata di fragole","🫙","la fragola","🍓"],["il cioccolato","🍫","il cacao","🌰"],["l'olio","🫗","l'oliva","🫒"],["il legno","🪵","l'albero","🌳"]];
+  var SRC = []; P.forEach(function(p){ if (!SRC.some(function(s){ return s[0] === p[2]; })) SRC.push([p[2], p[3]]); });
+  var last = "";
+  function cosa(p){ return /^(le|i|gli) /.test(p[0]) ? "vengono" : "viene"; }
+  G.quiz({ key: "dadove", emoji: "🐄", title: "Da dove viene?", text: "Il latte dalla mucca, il pane dal grano... indovina da dove vengono le cose!", bg: "rgba(85,139,47,.97)", make: function(L){
+    var pool = L === 0 ? P.slice(0, 8) : P, p; do { p = G.pick(pool); } while (p[0] === last); last = p[0];
+    var src = SRC.filter(function(s){ return s[0] === p[2]; })[0], o = G.opts(SRC, src, L === 0 ? 3 : 4);
+    function da(x){ return x.replace(/^il /, "dal ").replace(/^la /, "dalla ").replace(/^l'/, "dall'"); }
+    return { vis: p[1], q: "Da dove " + cosa(p) + " " + p[0] + "?", say: "Da dove " + cosa(p) + " " + p[0] + "?", tag: p[0],
+      items: o.map(function(x){ return L === 2 ? { label: x[1] + " " + x[0].replace(/^(il |la |l')/, ""), value: x[0], word: true } : { label: x[1], value: x[0], emo: true }; }), word: L === 2,
+      ok: src[0], okMsg: G.bravo() + G.cap(p[0]) + " " + cosa(p) + " " + da(p[2]) + "!", wrongMsg: function(it){ return "No, non " + cosa(p) + " " + da(it.value) + ". Riprova!"; } };
+  } });
+
+})();
+</script>
+</body></html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#c62828">
+<title>Segnali stradali</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#90a4ae,#a5d6a7)}
+  .a.word{font-size:1.05rem!important;min-width:min(80vw,320px)!important;height:auto!important;min-height:56px;padding:8px 14px}
+  .ans{flex-direction:column;align-items:center;gap:10px}
+  .ans .a:not(.word){min-width:90px;height:100px;background:#fff!important}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  function tri(inner, down){ return '<svg viewBox="0 0 100 92" width="150"><polygon points="' + (down ? "4,6 96,6 50,88" : "50,4 96,86 4,86") + '" fill="#fff" stroke="#d32f2f" stroke-width="9" stroke-linejoin="round"/>' + (inner || "") + "</svg>"; }
+  function circ(fill, inner){ return '<svg viewBox="0 0 100 100" width="150"><circle cx="50" cy="50" r="44" fill="' + fill + '" stroke="#d32f2f" stroke-width="9"/>' + (inner || "") + "</svg>"; }
+  function sq(inner){ return '<svg viewBox="0 0 100 100" width="150"><rect x="5" y="5" width="90" height="90" rx="10" fill="#1565c0" stroke="#fff" stroke-width="4"/>' + inner + "</svg>"; }
+  function light(on){ var c = { rosso: "#e53935", giallo: "#fdd835", verde: "#43a047" }; return '<svg viewBox="0 0 60 150" width="70"><rect x="5" y="5" width="50" height="140" rx="14" fill="#263238"/>' + ["rosso","giallo","verde"].map(function(k, i){ return '<circle cx="30" cy="' + (30 + i * 45) + '" r="17" fill="' + (k === on ? c[k] : "#455a64") + '"/>'; }).join("") + "</svg>"; }
+  var S = [
+    { k: "stop", lv: 0, svg: '<svg viewBox="0 0 100 100" width="150"><polygon points="30,4 70,4 96,30 96,70 70,96 30,96 4,70 4,30" fill="#d32f2f" stroke="#fff" stroke-width="4"/><text x="50" y="62" font-size="30" font-weight="900" fill="#fff" text-anchor="middle" font-family="system-ui">STOP</text></svg>', m: "🛑 Fermati sempre", say: "fermati sempre" },
+    { k: "strisce", lv: 0, svg: sq('<polygon points="50,14 88,84 12,84" fill="#fff"/><text x="50" y="76" font-size="38" text-anchor="middle">🚶</text>'), m: "🚶 Qui si attraversa a piedi", say: "qui si attraversa la strada a piedi" },
+    { k: "bambini", lv: 0, svg: tri('<text x="50" y="74" font-size="40" text-anchor="middle">🚸</text>'), m: "🚸 Attenzione ai bambini", say: "attenzione ai bambini" },
+    { k: "parcheggio", lv: 1, svg: sq('<text x="50" y="76" font-size="66" font-weight="900" fill="#fff" text-anchor="middle" font-family="system-ui">P</text>'), m: "🅿️ Qui si può parcheggiare", say: "qui si può parcheggiare" },
+    { k: "precedenza", lv: 1, svg: tri("", true), m: "🤚 Lascia passare gli altri", say: "dai la precedenza, lascia passare gli altri" },
+    { k: "pericolo", lv: 1, svg: tri('<text x="50" y="78" font-size="50" font-weight="900" text-anchor="middle" font-family="system-ui">!</text>'), m: "⚠️ Attenzione, pericolo", say: "attenzione, c'è un pericolo" },
+    { k: "accesso", lv: 2, svg: '<svg viewBox="0 0 100 100" width="150"><circle cx="50" cy="50" r="46" fill="#d32f2f"/><rect x="18" y="41" width="64" height="18" fill="#fff"/></svg>', m: "⛔ Non si può entrare", say: "non si può entrare" },
+    { k: "limite", lv: 2, svg: circ("#fff", '<text x="50" y="64" font-size="38" font-weight="900" text-anchor="middle" font-family="system-ui">50</text>'), m: "🐢 Non andare più veloce di 50", say: "non andare più veloce di cinquanta" },
+    { k: "sosta", lv: 2, svg: circ("#1565c0", '<line x1="20" y1="20" x2="80" y2="80" stroke="#d32f2f" stroke-width="10"/>'), m: "🚫 Non si può parcheggiare", say: "non si può parcheggiare" },
+    { k: "rotatoria", lv: 2, svg: '<svg viewBox="0 0 100 100" width="150"><circle cx="50" cy="50" r="46" fill="#1565c0"/><text x="50" y="68" font-size="52" fill="#fff" text-anchor="middle">🔄</text></svg>', m: "🔄 Gira intorno alla rotonda", say: "rotonda, si gira intorno" }
+  ];
+  var TL = [["rosso", "🛑 Si ferma", "si ferma"], ["giallo", "🐌 Rallenta e si prepara a fermarsi", "rallenta"], ["verde", "🚗 Può partire", "può partire"]];
+  var last = "";
+  G.quiz({ key: "segnali", emoji: "🚦", title: "Segnali stradali", text: "Il semaforo e i cartelli della strada: cosa vogliono dire?", bg: "rgba(198,40,40,.97)", make: function(L){
+    if (Math.random() < [0.45, 0.25, 0.15][L]) { // semaforo
+      var t; do { t = G.pick(TL); } while (t[0] === last); last = t[0];
+      return { vis: light(t[0]), q: "Il semaforo è " + t[0] + "!", say: "Il semaforo è " + t[0] + ". Cosa fa la macchina?", word: true, tag: "semaforo",
+        items: G.shuffle(TL.map(function(x){ return { label: x[1], value: x[0] }; })), ok: t[0], okMsg: G.bravo() + "Col " + t[0] + " la macchina " + t[2] + "!", wrongMsg: function(){ return "No! Pensa bene: rosso, giallo, verde."; } };
+    }
+    var pool = S.filter(function(s){ return s.lv <= L; }), s; do { s = G.pick(pool); } while (s.k === last); last = s.k;
+    var others = G.opts(pool, s, 3);
+    if (L === 2 && Math.random() < 0.4) // al contrario: quale cartello?
+      return { vis: "", q: s.m.replace(/^\S+ /, ""), say: "Quale cartello vuol dire: " + s.say + "?", tag: s.k, items: others.map(function(x){ return { label: "", value: x.k, html: x.svg.replace('width="150"', 'width="80"') }; }), ok: s.k, okMsg: G.bravo() + "Proprio quello!", wrongMsg: function(){ return "No, guarda bene la forma e il colore!"; } };
+    return { vis: s.svg, q: "Cosa vuol dire?", say: "Cosa vuol dire questo cartello? " + others.map(function(x){ return x.say; }).join(", oppure, ") + "?", word: true, tag: s.k,
+      items: others.map(function(x){ return { label: x.m, value: x.k }; }), ok: s.k, okMsg: G.bravo() + "Questo cartello vuol dire: " + s.say + "!", wrongMsg: function(){ return "No! Guarda il disegno sul cartello."; } };
+  } });
+
+})();
+</script>
+</body></html>

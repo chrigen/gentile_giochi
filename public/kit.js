@@ -248,7 +248,7 @@
     g.choice = function(box, items, correct, okMsg, wrongMsg, tag, after){
       box.innerHTML = ""; box.className = "ans" + (items.length === 4 ? " four" : "");
       items.forEach(function(it, i){
-        var b = document.createElement("button"); b.className = "a" + (it.emo ? " emo" : ""); b.style.background = G.COLS[i % 4]; b.textContent = it.label;
+        var b = document.createElement("button"); b.className = "a" + (it.emo ? " emo" : ""); b.style.background = G.COLS[i % 4]; b.textContent = it.label; if (it.col) { b.innerHTML = '<span style="display:inline-block;width:62%;height:62%;border-radius:50%;border:3px solid rgba(0,0,0,.15);background:' + it.col + '"></span>'; b.style.background = "#fff"; } if (it.html) b.innerHTML = it.html; if (it.word) b.classList.add("word");
         b.onclick = function(){
           if (g.busy || b.classList.contains("no")) return;
           if (it.value === correct) { b.classList.add("ok"); if (after) after(); g.win(typeof okMsg === "function" ? okMsg() : okMsg, tag); }
@@ -260,4 +260,95 @@
     var rep = G.$("rep"); if (rep) rep.onclick = function(){ G.say(g.qText); };
     g.drawStars();
   };
+
+  // ================= helper aggiunti =================
+  // n opzioni mescolate che contengono sempre quella giusta
+  G.opts = function(list, right, n){ var o = [right]; G.shuffle(list.slice()).forEach(function(x){ if (o.length < n && o.indexOf(x) < 0) o.push(x); }); return G.shuffle(o); };
+  // quiz standard: make(level, game) -> { vis, q, say, items, ok, okMsg, wrongMsg, tag }
+  G.quiz = function(o){
+    var game = new G.Game({ key: o.key, levels: o.levels || 3, round: function(L){
+      var r = o.make(L, game); if (!r) return; var v = G.$("vis"); if (v) { v.innerHTML = r.vis || ""; G.again(v); }
+      game.choice(G.$("ans"), r.items, r.ok, r.okMsg, r.wrongMsg, r.tag);
+      if (r.word) G.$("ans").querySelectorAll(".a").forEach(function(b){ b.classList.add("word"); });
+      game.ask(r.q, r.say);
+    } });
+    G.start({ emoji: o.emoji, title: o.title, text: o.text, bg: o.bg, go: function(){ game.next(); } });
+    return game;
+  };
+  // domande adatte all'età (usate da Sfida e Gara)
+  (function(){
+    var COL = [["rosso","#e53935"],["blu","#1e88e5"],["giallo","#fdd835"],["verde","#43a047"],["arancione","#fb8c00"],["viola","#8e24aa"],["rosa","#f48fb1"]];
+    var ANI = [["il cane",0x1F436],["il gatto",0x1F431],["la mucca",0x1F42E],["il maiale",0x1F437],["la rana",0x1F438],["il leone",0x1F981],["l'elefante",0x1F418],["la papera",0x1F986],["il cavallo",0x1F434],["il pesce",0x1F41F],["la giraffa",0x1F992],["il coniglio",0x1F430]];
+    var CNT = [0x1F34E,0x2B50,0x1F697,0x1F388,0x1F41F,0x1F33C,0x1F36A];
+    function il(w){ return (/^[aeiou]/.test(w) ? "l'" : "il ") + w; }
+    function num(list){ return list.map(function(v){ return { label: String(v), value: v }; }); }
+    var Q = {
+      conta: function(max){ var n = 1 + G.rnd(max), e = G.E(G.pick(CNT)), s = ""; for (var i = 0; i < n; i++) s += e; return { vis: s, text: "Quanti sono?", items: num(G.opts([n - 2, n - 1, n + 1, n + 2].filter(function(v){ return v > 0; }), n, 3)), ok: n, okMsg: "Sono " + n + "!" }; },
+      colore: function(){ var c = G.pick(COL); return { vis: G.E(0x1F3A8), text: "Tocca " + il(c[0]) + "!", items: G.opts(COL, c, 3).map(function(x){ return { label: "", value: x[0], col: x[1] }; }), ok: c[0], okMsg: "È " + il(c[0]) + "!" }; },
+      animale: function(){ var a = G.pick(ANI); return { vis: G.E(0x1F50D), text: "Dov'è " + a[0] + "?", items: G.opts(ANI, a, 3).map(function(x){ return { label: G.E(x[1]), value: x[0], emo: true }; }), ok: a[0], okMsg: "Ecco " + a[0] + "!" }; },
+      lettera: function(){ var w = G.pick(G.WORDS), l = w[0][0]; return { vis: G.wemo(w), text: "Con che lettera inizia " + w[0].toLowerCase() + "?", items: G.opts("AEIOUBCDFLMNPRST".split(""), l, 3).map(function(x){ return { label: x, value: x }; }), ok: l, okMsg: G.cap(w[0].toLowerCase()) + " inizia con la " + G.LETTER[l] + "!" }; },
+      somma: function(max){ var a = 1 + G.rnd(max - 1), b = 1 + G.rnd(Math.max(1, max - a)), r = a + b; return { vis: '<span class="w">' + a + " + " + b + "</span>", text: "Quanto fa " + a + " più " + b + "?", items: num(G.opts([r - 2, r - 1, r + 1, r + 2].filter(function(v){ return v >= 0; }), r, 3)), ok: r, okMsg: a + " più " + b + " fa " + r + "!" }; },
+      meno: function(max){ var a = 2 + G.rnd(max - 1), b = 1 + G.rnd(a - 1), r = a - b; return { vis: '<span class="w">' + a + " − " + b + "</span>", text: "Quanto fa " + a + " meno " + b + "?", items: num(G.opts([r - 1, r + 1, r + 2].filter(function(v){ return v >= 0; }), r, 3)), ok: r, okMsg: a + " meno " + b + " fa " + r + "!" }; },
+      leggi: function(){ var w = G.pick(G.WORDS); return { vis: '<span class="w">' + w[0] + "</span>", text: "Leggi la parola e trova la figura!", items: G.opts(G.WORDS, w, 3).map(function(x){ return { label: G.wemo(x), value: x[0], emo: true }; }), ok: w[0], okMsg: "C'è scritto " + w[0].toLowerCase() + "!" }; }
+    };
+    var last = "";
+    G.ageQ = function(age){
+      age = Number(age) || 5;
+      var pool = age <= 4 ? [["conta", 5], ["colore"], ["animale"]] : age === 5 ? [["conta", 10], ["lettera"], ["animale"], ["somma", 5]] : age === 6 ? [["somma", 10], ["meno", 10], ["lettera"], ["leggi"]] : [["somma", 20], ["meno", 20], ["leggi"]];
+      var k; do { k = G.pick(pool); } while (k[0] === last && pool.length > 1); last = k[0]; return Q[k[0]](k[1]);
+    };
+    G.age = function(){ var n = G.name(); try { var ps = JSON.parse(localStorage.getItem("giocatori") || "[]"); for (var i = 0; i < ps.length; i++) if (ps[i].name === n) return Number(ps[i].age) || 5; } catch (e) {} return 5; };
+  })();
+  // microfono: level() = volume 0..1, low() = energia dei bassi (soffio)
+  G.mic = function(ok, fail){
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { fail && fail(); return; }
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function(st){
+      var ctx = G.audio(), src = ctx.createMediaStreamSource(st), an = ctx.createAnalyser(); an.fftSize = 1024; src.connect(an);
+      var t = new Float32Array(an.fftSize), f = new Uint8Array(an.frequencyBinCount);
+      ok({ level: function(){ an.getFloatTimeDomainData(t); var s = 0; for (var i = 0; i < t.length; i++) s += t[i] * t[i]; return Math.min(1, Math.sqrt(s / t.length) * 4); },
+        low: function(){ an.getByteFrequencyData(f); var s = 0, n = Math.max(4, Math.round(500 / (ctx.sampleRate / an.fftSize))); for (var i = 1; i < n; i++) s += f[i]; return s / (n - 1) / 255; },
+        stop: function(){ st.getTracks().forEach(function(x){ x.stop(); }); } });
+    }).catch(function(){ fail && fail(); });
+  };
+  // macchina disegnata (vista di lato) — opt: { color, wheels(0-2), lights, spoiler, w, clean }
+  G.CAR_WHEELS = [[78, 116], [222, 116]];
+  G.car = function(o){
+    o = o || {}; var c = o.color || "#e53935", w = o.wheels === undefined ? 2 : o.wheels, s = "";
+    s += '<svg viewBox="0 0 300 150" width="' + (o.w || 300) + '" xmlns="http://www.w3.org/2000/svg">';
+    if (o.spoiler) s += '<rect x="14" y="44" width="46" height="9" rx="4" fill="#263238"/><rect x="30" y="52" width="7" height="20" fill="#263238"/>';
+    s += '<path d="M20 112 L20 84 Q22 70 40 68 L84 64 L108 32 Q114 26 124 26 L192 26 Q204 26 212 34 L238 64 L270 70 Q284 74 284 90 L284 112 Z" fill="' + c + '" stroke="rgba(0,0,0,.25)" stroke-width="3"/>';
+    s += '<path d="M116 36 L102 62 L154 62 L154 36 Z" fill="#b3e5fc" stroke="rgba(0,0,0,.2)" stroke-width="2"/><path d="M162 36 L162 62 L226 62 L204 38 Q200 36 196 36 Z" fill="#b3e5fc" stroke="rgba(0,0,0,.2)" stroke-width="2"/>';
+    s += '<rect x="150" y="76" width="16" height="5" rx="2" fill="rgba(0,0,0,.3)"/><rect x="216" y="76" width="16" height="5" rx="2" fill="rgba(0,0,0,.3)"/>';
+    if (o.lights) s += '<ellipse cx="276" cy="84" rx="8" ry="7" fill="#fff59d" stroke="#f9a825" stroke-width="2"/><rect x="18" y="80" width="8" height="12" rx="3" fill="#ef5350"/>';
+    for (var i = 0; i < w; i++) { var p = G.CAR_WHEELS[i]; s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="24" fill="#263238"/><circle cx="' + p[0] + '" cy="' + p[1] + '" r="11" fill="#cfd8dc"/><circle cx="' + p[0] + '" cy="' + p[1] + '" r="3" fill="#546e7a"/>'; }
+    if (o.dirt) s += o.dirt;
+    return s + "</svg>";
+  };
+  // ---- tempo di gioco: limite al giorno deciso dai genitori ----
+  (function(){
+    var path = location.pathname.replace(/\/$/, "") || "/";
+    var FREE = /^\/(genitori|admin|storia|ninna|routine|denti|diario)$/; // non contano come gioco
+    function today(){ return new Date().toISOString().slice(0, 10); }
+    G.playTime = function(name){ var k = "tempo" + (name !== undefined ? (name ? "@" + name.toLowerCase() : "") : (window.PK ? PK("") : "")); try { var t = JSON.parse(localStorage.getItem(k) || "null"); if (t && t.d === today()) return t; } catch (e) {} return { d: today(), s: 0, extra: 0 }; };
+    function save(t){ try { localStorage.setItem("tempo" + (window.PK ? PK("") : ""), JSON.stringify(t)); } catch (e) {} }
+    G.limit = function(){ return Number(localStorage.getItem("limiteMin") || 0); };
+    var warned = false, shown = false;
+    function block(){
+      if (shown || document.getElementById("gLimit")) return; shown = true;
+      var o = document.createElement("div"); o.id = "gLimit"; o.className = "overlay"; o.style.background = "rgba(26,35,126,.98)"; o.style.zIndex = 98;
+      o.innerHTML = '<div class="big">🌙</div><h2 style="color:#fff">Basta giochi per oggi!</h2><p>Hai giocato tanto e sei stat' + (G.sex() === "f" ? "a bravissima" : "o bravissimo") + '. Ci vediamo domani!</p><a class="play" href="/" style="text-decoration:none">🏠 Casa</a><button class="btn" id="gMore" style="font-size:1rem;margin-top:10px">🔒 Genitori: altri 15 minuti</button>';
+      document.body.appendChild(o); G.hush(); G.say("Basta giochi per oggi! Ci vediamo domani!");
+      if (path === "/") o.querySelector("a").style.display = "none";
+      o.querySelector("#gMore").onclick = function(){ G.askPin({ onOk: function(){ var t = G.playTime(); t.extra += 900; save(t); o.remove(); shown = false; warned = false; } }); };
+    }
+    function check(count){
+      var L = G.limit(); var t = G.playTime(); if (count) { t.s += 10; save(t); }
+      if (!L) return; var left = L * 60 + t.extra - t.s;
+      if (left <= 0) { if (!FREE.test(path)) block(); }
+      else if (left <= 300 && !warned && count) { warned = true; G.toast("⏰ Ancora 5 minuti di gioco!", 4000); G.say("Ancora cinque minuti di gioco!"); }
+    }
+    if (path === "/admin") return;
+    window.addEventListener("load", function(){ check(false); });
+    if (!FREE.test(path) && path !== "/") setInterval(function(){ if (document.visibilityState === "visible") check(true); }, 10000);
+  })();
 })();

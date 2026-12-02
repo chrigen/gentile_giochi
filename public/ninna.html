@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0d1033">
+<title>Ninna nanna</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:radial-gradient(ellipse at 50% 0%,#283593,#0d1033 70%)}
+  .st{position:fixed;width:3px;height:3px;border-radius:50%;background:#fff;animation:tw 3s infinite alternate;pointer-events:none}
+  @keyframes tw{from{opacity:.15}to{opacity:.9}}
+  .wrap{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(env(safe-area-inset-top) + 70px) 16px 30px;color:#e8eaf6;font:800 1rem system-ui;text-align:center}
+  .moon{font-size:5rem;animation:bounce 3s infinite alternate}
+  #snd{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(92vw,400px)}
+  #snd button,.tmr button{border:0;border-radius:20px;background:rgba(255,255,255,.1);color:#fff;font:800 .95rem system-ui;padding:10px 4px}
+  #snd button span{display:block;font-size:2.2rem}
+  #snd button.on,.tmr button.on{background:rgba(255,213,79,.9);color:#1a237e}
+  .tmr{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.tmr button{padding:8px 12px}
+  #vol{width:200px}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="wrap"><div class="moon">🌙</div><div style="font-size:1.4rem">Suoni per dormire</div><div id="snd"></div><div>🔉 <input type="range" id="vol" min="0.1" max="1" step="0.05" value="0.8"> 🔊</div><div>Spegni dopo:</div><div class="tmr"><button data-min="0" class="on">∞</button><button data-min="10">10 min</button><button data-min="20">20 min</button><button data-min="30">30 min</button><button data-min="60">1 ora</button></div><div id="left"></div></div>
+<script>
+(function(){
+
+  var ac = null, master = null, on = {}, nodes = {}, endT = null, tick = null, mel = null;
+  var S = [["pioggia","🌧️","Pioggia"],["mare","🌊","Mare"],["vento","🍃","Vento"],["cuore","💗","Battito"],["carillon","🎶","Carillon"],["grilli","🦗","Grilli"]];
+  function noise(color){ var n = ac.sampleRate * 4, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0), last = 0; for (var i = 0; i < n; i++) { var w = Math.random() * 2 - 1; if (color === "brown") { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w; } var s = ac.createBufferSource(); s.buffer = b; s.loop = true; return s; }
+  function make(k){
+    var g = ac.createGain(); g.gain.value = 0; g.connect(master); var stop = [];
+    if (k === "pioggia") { var s = noise("white"), f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 1400; var f2 = ac.createBiquadFilter(); f2.type = "highpass"; f2.frequency.value = 300; s.connect(f); f.connect(f2); f2.connect(g); s.start(); stop.push(s); g.gain.setTargetAtTime(0.35, ac.currentTime, 1); }
+    if (k === "mare") { var s2 = noise("brown"), lfo = ac.createOscillator(), lg = ac.createGain(), mg = ac.createGain(); lfo.frequency.value = 0.09; lg.gain.value = 0.45; mg.gain.value = 0.5; lfo.connect(lg); lg.connect(mg.gain); s2.connect(mg); mg.connect(g); s2.start(); lfo.start(); stop.push(s2, lfo); g.gain.setTargetAtTime(0.8, ac.currentTime, 1); }
+    if (k === "vento") { var s3 = noise("white"), bp = ac.createBiquadFilter(), l2 = ac.createOscillator(), l2g = ac.createGain(); bp.type = "bandpass"; bp.Q.value = 3; bp.frequency.value = 500; l2.frequency.value = 0.07; l2g.gain.value = 300; l2.connect(l2g); l2g.connect(bp.frequency); s3.connect(bp); bp.connect(g); s3.start(); l2.start(); stop.push(s3, l2); g.gain.setTargetAtTime(0.4, ac.currentTime, 1); }
+    if (k === "cuore") { g.gain.setTargetAtTime(0.9, ac.currentTime, 0.5); var iv = setInterval(function(){ [0, 0.28].forEach(function(dt, i){ var o = ac.createOscillator(), e = ac.createGain(), t = ac.currentTime + dt; o.frequency.setValueAtTime(70 - i * 10, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.15); e.gain.setValueAtTime(i ? 0.5 : 0.8, t); e.gain.exponentialRampToValueAtTime(0.001, t + 0.2); o.connect(e); e.connect(g); o.start(t); o.stop(t + 0.22); }); }, 1000); stop.push({ stop: function(){ clearInterval(iv); } }); }
+    if (k === "grilli") { g.gain.setTargetAtTime(0.25, ac.currentTime, 1); var iv2 = setInterval(function(){ if (Math.random() < 0.6) for (var j = 0; j < 3; j++) { var o = ac.createOscillator(), e = ac.createGain(), t = ac.currentTime + j * 0.07 + Math.random() * 0.3; o.frequency.value = 4200 + Math.random() * 300; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(0.15, t + 0.01); e.gain.linearRampToValueAtTime(0, t + 0.05); o.connect(e); e.connect(g); o.start(t); o.stop(t + 0.06); } }, 700); stop.push({ stop: function(){ clearInterval(iv2); } }); }
+    if (k === "carillon") { g.gain.setTargetAtTime(0.5, ac.currentTime, 0.5);
+      // Ninna nanna di Brahms (1868, pubblico dominio)
+      var N = { C4: 262, D4: 294, E4: 330, F4: 349, G4: 392, A4: 440, B4: 494, C5: 523 }, M = "E4 E4 G4- E4 E4 G4- E4 G4 C5 B4 A4- A4 G4- D4 E4 F4 D4- D4 E4 F4- D4 F4 B4 A4 G4 B4 C5-- C4 C4 C5- A4 F4 G4- E4 C4 F4 G4 A4 G4- C4 C4 C5- A4 F4 G4- E4 C4 F4 E4 D4 C4--".split(" "), i = 0, nextT = ac.currentTime + 0.2;
+      var iv3 = setInterval(function(){ while (nextT < ac.currentTime + 0.5) { var n = M[i % M.length], len = 0.42 * (1 + (n.match(/-/g) || []).length), f = N[n.replace(/-/g, "")]; [1, 2, 3].forEach(function(h, hi){ var o = ac.createOscillator(), e = ac.createGain(); o.frequency.value = f * 2 * h; e.gain.setValueAtTime(0.18 / (h * h), nextT); e.gain.exponentialRampToValueAtTime(0.0005, nextT + 1.4); o.connect(e); e.connect(g); o.start(nextT); o.stop(nextT + 1.5); }); nextT += len; i++; if (i % M.length === 0) nextT += 1.2; } }, 150); stop.push({ stop: function(){ clearInterval(iv3); } }); }
+    nodes[k] = { g: g, stop: stop };
+  }
+  function kill(k){ var n = nodes[k]; if (!n) return; n.g.gain.setTargetAtTime(0, ac.currentTime, 0.4); setTimeout(function(){ n.stop.forEach(function(s){ try { s.stop(); } catch (e) {} }); n.g.disconnect(); }, 1500); delete nodes[k]; }
+  function ensure(){ if (!ac) { ac = G.audio(); master = ac.createGain(); master.gain.value = 0.8; master.connect(ac.destination); } }
+  G.$("snd").innerHTML = S.map(function(s){ return '<button data-k="' + s[0] + '"><span>' + s[1] + "</span>" + s[2] + "</button>"; }).join("");
+  G.$("snd").querySelectorAll("button").forEach(function(b){ b.onclick = function(){ ensure(); var k = b.dataset.k; if (on[k]) { on[k] = 0; kill(k); } else { on[k] = 1; make(k); master.gain.cancelScheduledValues(ac.currentTime); master.gain.setTargetAtTime(+G.$("vol").value, ac.currentTime, 0.3); } b.classList.toggle("on", !!on[k]); }; });
+  G.$("vol").oninput = function(){ if (master) master.gain.setTargetAtTime(+this.value, ac.currentTime, 0.2); };
+  document.querySelectorAll("[data-min]").forEach(function(b){ b.onclick = function(){ document.querySelectorAll("[data-min]").forEach(function(x){ x.classList.toggle("on", x === b); }); var m = +b.dataset.min; clearInterval(tick); if (!m) { endT = null; G.$("left").textContent = ""; return; } endT = Date.now() + m * 60000;
+    tick = setInterval(function(){ var l = endT - Date.now(); G.$("left").textContent = "Si spegne tra " + Math.ceil(l / 60000) + " min"; if (l < 30000 && master) master.gain.setTargetAtTime(0, ac.currentTime, 8); if (l <= 0) { clearInterval(tick); Object.keys(on).forEach(function(k){ if (on[k]) { on[k] = 0; kill(k); } }); G.$("snd").querySelectorAll("button").forEach(function(x){ x.classList.remove("on"); }); G.$("left").textContent = "Buonanotte 🌙"; } }, 1000); }; });
+  G.$("stars").style.display = "none"; G.$("rep").style.visibility = "hidden";
+  for (var i = 0; i < 50; i++) { var s = document.createElement("i"); s.className = "st"; s.style.left = Math.random() * 100 + "%"; s.style.top = Math.random() * 100 + "%"; s.style.animationDelay = Math.random() * 3 + "s"; document.body.appendChild(s); }
+
+})();
+</script>
+</body></html>

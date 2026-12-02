@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#f9a825">
+<title>Cosa manca?</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#fff176,#ffab91)}
+  .tbl{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;background:#fff;border-radius:24px;padding:14px;max-width:92vw;box-shadow:0 6px 0 rgba(0,0,0,.12)}
+  .tbl span{font-size:min(15vw,70px);width:min(19vw,90px);height:min(19vw,90px);display:flex;align-items:center;justify-content:center;background:#fff8e1;border-radius:16px}
+  .tbl b{font:900 min(12vw,56px) system-ui;color:#f57f17}
+  #cnt{font:900 2.6rem system-ui;color:#fff;min-height:1.2em;text-shadow:0 3px 0 rgba(0,0,0,.2)}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var POOL = [0x1F34E,0x1F34C,0x1F347,0x1F697,0x1F6B2,0x2708,0x1F436,0x1F431,0x1F430,0x26BD,0x1F388,0x1F381,0x2B50,0x1F319,0x2600,0x1F33C,0x1F984,0x1F996,0x1F9F8,0x1F366,0x1F355,0x1F680,0x1F41F,0x1F422];
+  var game = new G.Game({ key: "manca", levels: 3, round: round }), items = [], miss = -1;
+  function round(L){
+    var n = [3, 4, 6][L], t = [4000, 4000, 5000][L]; items = G.shuffle(POOL.slice()).slice(0, n); miss = G.rnd(n);
+    G.$("ans").innerHTML = ""; show(-2); game.busy = true;
+    G.$("q").textContent = "Guarda bene!"; game.qText = "Guarda bene e ricorda tutto!";
+    G.say("Guarda bene e ricorda tutto!", function(){
+      var left = Math.round(t / 1000); (function cd(){ G.$("cnt").textContent = left > 0 ? left : ""; if (left-- > 0) setTimeout(cd, 1000); else hide(); })();
+    });
+    function hide(){ show(-1); G.$("q").textContent = "🙈"; G.say("Chiudi gli occhi!", function(){ setTimeout(function(){
+      show(miss); game.busy = false; var opts = G.opts(POOL.filter(function(p){ return items.indexOf(p) < 0 || p === items[miss]; }), items[miss], L === 0 ? 3 : 4);
+      game.choice(G.$("ans"), opts.map(function(c){ return { label: G.E(c), value: c, emo: true }; }), items[miss], function(){ show(-2); return G.bravo() + "Mancava proprio quello!"; }, function(){ return "No, quello non c'era. Pensa bene!"; }, "n" + n);
+      game.ask("Cosa manca?", "Apri gli occhi! Cosa è sparito?"); }, 700); }); }
+  }
+  function show(m){ G.$("vis").innerHTML = '<div id="cnt"></div><div class="tbl">' + items.map(function(c, i){ return "<span>" + (m === -1 ? "🟫" : i === m ? '<b>?</b>' : G.E(c)) + "</span>"; }).join("") + "</div>"; }
+  G.start({ emoji: "🙈", title: "Cosa manca?", text: "Guarda le cose, ricordale... poi una sparisce: quale?", bg: "rgba(249,168,37,.97)", go: function(){ game.next(); } });
+
+})();
+</script>
+</body></html>
