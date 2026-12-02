@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#29b6f6">
+<title>Puzzle</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#4fc3f7,#9575cd)}
+  #board{position:relative;background:rgba(255,255,255,.35);border-radius:12px;box-shadow:0 6px 0 rgba(0,0,0,.15);overflow:hidden}
+  #ghost{position:absolute;inset:0;background-size:100% 100%;opacity:.22}
+  .cell{position:absolute;border:1px dashed rgba(255,255,255,.7);box-sizing:border-box}
+  #tray{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px;min-height:60px;max-width:94vw}
+  .pc{border-radius:6px;box-shadow:0 4px 10px rgba(0,0,0,.3);background-repeat:no-repeat;touch-action:none;cursor:grab}
+  .pc.placed{position:absolute;box-shadow:none;border-radius:0;cursor:default}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q">Fai il puzzle!</div><div class="area" style="justify-content:flex-start"><div id="board"><div id="ghost"></div></div><div id="tray"></div></div></div>
+<script>
+(function(){
+  var PICS = [["il leone",0x1F981],["l'unicorno",0x1F984],["il camion dei pompieri",0x1F692],["il dinosauro",0x1F996],["il razzo",0x1F680],["il gatto",0x1F431],
+    ["il castello",0x1F3F0],["il polpo",0x1F419],["la farfalla",0x1F98B],["il treno",0x1F682],["la tartaruga",0x1F422],["il panda",0x1F43C],["la balena",0x1F433],["l'elicottero",0x1F681]];
+  var BGS = [["#81d4fa","#e1f5fe"],["#ffe082","#fff8e1"],["#a5d6a7","#e8f5e9"],["#f48fb1","#fce4ec"],["#b39ddb","#ede7f6"],["#ffab91","#fbe9e7"]];
+  var SIZES = [[2, 2], [3, 2], [3, 3]], last = "", pic = null, url = "", cols = 2, rows = 2, W = 0, H = 0, left = 0;
+  var game = new G.Game({ key: "puzzle", levels: 3, round: round });
+  function paint(p){
+    var c = document.createElement("canvas"); c.width = c.height = 600; var x = c.getContext("2d"), bg = G.pick(BGS);
+    var g = x.createLinearGradient(0, 0, 0, 600); g.addColorStop(0, bg[0]); g.addColorStop(1, bg[1]); x.fillStyle = g; x.fillRect(0, 0, 600, 600);
+    x.fillStyle = "rgba(255,255,255,.5)"; for (var i = 0; i < 7; i++) { x.beginPath(); x.arc(G.rnd(600), G.rnd(600), 20 + G.rnd(50), 0, 7); x.fill(); }
+    x.fillStyle = "rgba(76,175,80,.55)"; x.fillRect(0, 470, 600, 130);
+    x.textAlign = "center"; x.textBaseline = "middle"; x.font = "360px 'Apple Color Emoji','Noto Color Emoji','Segoe UI Emoji',sans-serif"; x.fillText(G.E(p[1]), 300, 300);
+    x.font = "70px 'Apple Color Emoji','Noto Color Emoji','Segoe UI Emoji',sans-serif"; [[70, 70, 0x2B50], [530, 80, 0x2601], [80, 540, 0x1F33C], [520, 530, 0x1F33C]].forEach(function(d){ x.fillText(G.E(d[2]), d[0], d[1]); });
+    return c.toDataURL("image/png");
+  }
+  function round(L){
+    var sz = SIZES[L]; cols = sz[0]; rows = sz[1];
+    do { pic = G.pick(PICS); } while (pic[0] === last); last = pic[0]; url = paint(pic);
+    var side = Math.min(window.innerWidth * 0.9, window.innerHeight * 0.48); W = side / cols; H = side / rows;
+    var b = G.$("board"); b.style.width = b.style.height = side + "px"; b.innerHTML = '<div id="ghost"></div>'; G.$("ghost").style.backgroundImage = "url(" + url + ")";
+    G.$("ghost").style.opacity = L === 2 ? ".1" : ".25";
+    for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) { var d = document.createElement("div"); d.className = "cell"; d.style.cssText += ";left:" + c * W + "px;top:" + r * H + "px;width:" + W + "px;height:" + H + "px"; b.appendChild(d); }
+    var tray = G.$("tray"); tray.innerHTML = ""; left = cols * rows;
+    var pcs = []; for (var i = 0; i < cols * rows; i++) pcs.push(i);
+    var k = 0.8; // nel vassoio i pezzi sono un po' piu piccoli
+    G.shuffle(pcs).forEach(function(i){
+      var pc = document.createElement("div"), pr = Math.floor(i / cols), pcl = i % cols; pc.className = "pc pop";
+      pc.style.width = W * k + "px"; pc.style.height = H * k + "px";
+      pc.style.backgroundImage = "url(" + url + ")"; pc.style.backgroundSize = side * k + "px " + side * k + "px"; pc.style.backgroundPosition = (-pcl * W * k) + "px " + (-pr * H * k) + "px";
+      G.drag(pc, function(x, y){ return drop(pc, i, x, y, side); });
+      tray.appendChild(pc);
+    });
+    game.ask("Fai il puzzle!", "Fai il puzzle: metti ogni pezzo al suo posto!");
+  }
+  function drop(pc, i, x, y, side){
+    if (game.busy) return false;
+    var r = G.$("board").getBoundingClientRect(), c = Math.floor((x - r.left) / W), ro = Math.floor((y - r.top) / H);
+    if (c < 0 || ro < 0 || c >= cols || ro >= rows) return false;
+    if (ro * cols + c !== i) { G.boo(); G.log("puzzle", false, "pezzo"); return false; }
+    pc.className = "pc placed"; pc.style.transform = ""; pc.style.width = W + "px"; pc.style.height = H + "px";
+    pc.style.backgroundSize = side + "px " + side + "px"; pc.style.backgroundPosition = (-c * W) + "px " + (-ro * H) + "px";
+    pc.style.left = c * W + "px"; pc.style.top = ro * H + "px"; G.$("board").appendChild(pc);
+    pc.replaceWith(pc.cloneNode(true)); // non si trascina piu
+    left--; G.blip(cols * rows - left);
+    if (left === 0) { G.$("ghost").style.opacity = "0"; game.win(G.bravo() + "Hai fatto il puzzle: " + G.cap(pic[0]) + "!", "puzzle"); }
+    return true;
+  }
+  G.start({ emoji: "🧩", title: "Puzzle", text: "Trascina i pezzi al posto giusto!", bg: "rgba(41,182,246,.97)", go: function(){ game.next(); } });
+})();
+</script>
+</body></html>

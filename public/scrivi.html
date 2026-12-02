@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#3949ab">
+<title>Scrivi col dito</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#7986cb,#80cbc4)}
+  #cv{background:#fff;border-radius:22px;box-shadow:0 6px 0 rgba(0,0,0,.15);touch-action:none}
+  .row{display:flex;gap:12px;margin-top:12px}
+  .row .btn{font-size:1.15rem}
+  #hint{color:#fff;font-size:1rem;min-height:1.3em;text-align:center}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q">Scrivi col dito!</div><div class="area"><canvas id="cv"></canvas><div id="hint"></div>
+  <div class="row"><button class="btn" id="clear">🧽 Cancella</button><button class="btn" id="done">✔️ Fatto</button></div></div></div>
+<script>
+(function(){
+  function arc(cx, cy, rx, ry, a0, a1){ var p = [], n = Math.max(8, Math.round(Math.abs(a1 - a0) / 8)); for (var i = 0; i <= n; i++) { var a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; p.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); } return p; }
+  function cat(){ var o = []; for (var i = 0; i < arguments.length; i++) o = o.concat(arguments[i]); return o; }
+  // tratti di ogni lettera/numero in una griglia 100 x 140
+  var F = {
+    I: [[[50,10],[50,130]]], L: [[[30,10],[30,130],[80,130]]], T: [[[15,10],[85,10]], [[50,10],[50,130]]],
+    E: [[[75,10],[25,10],[25,130],[75,130]], [[25,70],[65,70]]], F: [[[75,10],[25,10],[25,130]], [[25,70],[65,70]]],
+    H: [[[25,10],[25,130]], [[75,10],[75,130]], [[25,70],[75,70]]], A: [[[50,10],[15,130]], [[50,10],[85,130]], [[29,90],[71,90]]],
+    M: [[[18,130],[18,10],[50,80],[82,10],[82,130]]], N: [[[22,130],[22,10],[78,130],[78,10]]], V: [[[15,10],[50,130],[85,10]]],
+    Z: [[[18,10],[82,10],[18,130],[82,130]]], O: [arc(50,70,35,60,-90,270)], C: [arc(55,70,38,60,-40,-320)],
+    U: [cat([[22,10],[22,90]], arc(50,90,28,40,180,0), [[78,90],[78,10]])],
+    P: [[[25,130],[25,10]], cat([[25,10],[52,10]], arc(52,38,25,28,-90,90), [[52,66],[25,66]])],
+    D: [[[25,10],[25,130]], cat([[25,10],[45,10]], arc(45,70,35,60,-90,90), [[45,130],[25,130]])],
+    R: [[[25,130],[25,10]], cat([[25,10],[52,10]], arc(52,38,25,28,-90,90), [[52,66],[25,66]]), [[48,66],[80,130]]],
+    B: [[[25,10],[25,130]], cat([[25,10],[52,10]], arc(52,38,22,28,-90,90), [[52,66],[25,66]]), cat([[25,66],[55,66]], arc(55,98,27,32,-90,90), [[55,130],[25,130]])],
+    S: [cat(arc(50,40,28,30,-30,-270), arc(50,100,30,30,-90,160))], G: [cat(arc(55,70,38,60,-40,-330), [[62,80]])], Q: [arc(50,70,35,60,-90,270), [[58,100],[88,135]]],
+    "0": [arc(50,70,32,60,-90,270)], "1": [[[30,35],[55,10],[55,130]]], "2": [cat(arc(50,42,30,32,-170,30), [[18,130],[82,130]])],
+    "3": [cat(arc(48,40,28,30,-160,90), arc(48,100,30,30,-90,160))], "4": [[[62,10],[15,95],[85,95]], [[62,60],[62,130]]],
+    "5": [cat([[78,10],[28,10],[25,62]], arc(50,94,30,36,-125,150))], "6": [cat(arc(58,70,34,60,-60,-180), arc(52,100,28,30,180,540))],
+    "7": [[[18,10],[82,10],[40,130]]], "8": [cat(arc(50,40,24,30,90,450), arc(50,100,30,30,-90,270))], "9": [cat(arc(50,42,28,32,0,360), [[78,42],[70,130]])]
+  };
+  var LV = [["I","L","T","E","F","H","O","1","7","0","4"], ["A","M","N","V","Z","C","U","P","D","2","3","5"], ["B","R","S","G","Q","6","8","9"]];
+  var NUMS = { "0": "zero", "1": "uno", "2": "due", "3": "tre", "4": "quattro", "5": "cinque", "6": "sei", "7": "sette", "8": "otto", "9": "nove" };
+  var cv = G.$("cv"), x = cv.getContext("2d"), sc = 1, ox = 0, oy = 0, cur = "", guide = [], ink = [], strokes = [], drawing = false, last = "", lvl = 0;
+  var game = new G.Game({ key: "scrivi", levels: 3, round: round });
+  function name(ch){ return NUMS[ch] ? "il numero " + NUMS[ch] : "la lettera " + (G.LETTER[ch] || ch); }
+  function size(){ var w = Math.min(window.innerWidth * 0.86, window.innerHeight * 0.5 * 100 / 140), dpr = window.devicePixelRatio || 1; cv.style.width = w + "px"; cv.style.height = w * 1.4 + "px"; cv.width = w * dpr; cv.height = w * 1.4 * dpr; sc = w * dpr / 100; }
+  function resample(pts){ var out = [pts[0]]; for (var i = 1; i < pts.length; i++) { var a = pts[i - 1], b = pts[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(d / 4); for (var k = 1; k <= n; k++) out.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } return out; }
+  function draw(){
+    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); x.setTransform(sc, 0, 0, sc, 0, 0);
+    x.lineCap = x.lineJoin = "round";
+    F[cur].forEach(function(s){ x.strokeStyle = "#e8eaf6"; x.lineWidth = 16; x.beginPath(); s.forEach(function(p, i){ i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); }); x.stroke();
+      x.strokeStyle = "#9fa8da"; x.lineWidth = 2; x.setLineDash([4, 4]); x.stroke(); x.setLineDash([]); });
+    F[cur].forEach(function(s, i){ x.fillStyle = "#43a047"; x.beginPath(); x.arc(s[0][0], s[0][1], 6, 0, 7); x.fill(); x.fillStyle = "#fff"; x.font = "bold 8px system-ui"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(i + 1, s[0][0], s[0][1] + 0.5); });
+    x.strokeStyle = "#e53935"; x.lineWidth = 7; strokes.forEach(function(s){ x.beginPath(); s.forEach(function(p, i){ i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); }); x.stroke(); });
+  }
+  function pt(e){ var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 140]; }
+  cv.addEventListener("pointerdown", function(e){ if (game.busy) return; drawing = true; cv.setPointerCapture(e.pointerId); strokes.push([pt(e)]); draw(); });
+  cv.addEventListener("pointermove", function(e){ if (!drawing) return; strokes[strokes.length - 1].push(pt(e)); draw(); });
+  function up(){ if (!drawing) return; drawing = false; if (score().ok) finish(); }
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  function score(){
+    var inkPts = []; strokes.forEach(function(s){ inkPts = inkPts.concat(s.length > 1 ? resample(s) : s); });
+    if (inkPts.length < 5) return { ok: false, cov: 0 };
+    var hit = 0; guide.forEach(function(g){ for (var i = 0; i < inkPts.length; i++) if (Math.hypot(g[0] - inkPts[i][0], g[1] - inkPts[i][1]) < 14) { hit++; return; } });
+    var stray = 0; inkPts.forEach(function(p){ var m = 1e9; for (var i = 0; i < guide.length; i++) { var d = Math.hypot(p[0] - guide[i][0], p[1] - guide[i][1]); if (d < m) m = d; if (m < 22) break; } if (m >= 22) stray++; });
+    var cov = hit / guide.length, need = [0.75, 0.8, 0.85][lvl];
+    return { ok: cov >= need && stray / inkPts.length < 0.25, cov: cov, stray: stray / inkPts.length };
+  }
+  function finish(){ game.win(G.bravo() + "Hai scritto " + name(cur) + "!", cur); }
+  G.$("clear").onclick = function(){ strokes = []; draw(); };
+  G.$("done").onclick = function(){
+    if (game.busy) return; var s = score();
+    if (s.ok) finish();
+    else if (s.stray > 0.25) game.wrong("Sei uscito un po' dal tratteggio. Cancella e riprova, piano piano!", cur);
+    else game.wrong("Manca ancora un pezzo! Ripassa tutto il tratteggio, partendo dal pallino verde.", cur);
+  };
+  function round(L){
+    lvl = L; do { cur = G.pick(LV[L]); } while (cur === last); last = cur;
+    guide = []; F[cur].forEach(function(s){ guide = guide.concat(resample(s)); });
+    strokes = []; size(); draw();
+    G.$("hint").textContent = F[cur].length > 1 ? "Parti dal pallino 1, poi fai il 2" + (F[cur].length > 2 ? " e il 3" : "") : "Parti dal pallino verde";
+    game.ask("Scrivi " + (NUMS[cur] ? "il " + cur : cur) + "!", "Scrivi " + name(cur) + ". Parti dal pallino verde!");
+  }
+  window.addEventListener("resize", function(){ if (cur) { size(); draw(); } });
+  window.__score = function(){ return score(); }; window.__guide = function(){ return F[cur]; };
+  G.start({ emoji: "✍️", title: "Scrivi col dito", text: "Ripassa le lettere e i numeri con il dito!", bg: "rgba(57,73,171,.97)", go: function(){ game.next(); } });
+})();
+</script>
+</body></html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#6a1b9a">
+<title>Sfida tra fratelli</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#7b1fa2,#f57c00)}
+  #score{display:flex;gap:10px;justify-content:center;width:100%;max-width:520px}
+  .pl{flex:1;border-radius:20px;padding:8px 10px;text-align:center;color:#fff;font:900 1.05rem system-ui;background:rgba(255,255,255,.18);transition:transform .2s,box-shadow .2s}
+  .pl b{display:block;font-size:2rem}
+  .pl.on{background:#fff;color:#6a1b9a;transform:scale(1.06);box-shadow:0 6px 0 rgba(0,0,0,.15)}
+  #vis{font-size:min(10vw,48px);line-height:1.2;text-align:center;background:rgba(255,255,255,.85);border-radius:22px;padding:10px 14px;max-width:92vw;min-height:1.2em}
+  #vis .w{font:900 2.2rem system-ui;color:#4a148c;letter-spacing:2px}
+  .sw{display:inline-block;width:70%;height:70%;border-radius:50%;border:3px solid rgba(0,0,0,.15)}
+  .a.word{font-size:1.6rem!important}
+  #setup{position:fixed;inset:0;z-index:40;background:rgba(74,20,140,.98);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;font:800 1.1rem system-ui;text-align:center}
+  #setup .chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:420px}
+  #setup .chips button{border:0;border-radius:16px;padding:12px 16px;font:900 1.15rem system-ui;background:rgba(255,255,255,.18);color:#fff}
+  #setup .chips button.on{background:#ffd54f;color:#4a148c}
+  #setup input{border:0;border-radius:14px;padding:10px 12px;font:800 1.1rem system-ui;width:150px;text-align:center}
+  #rounds button{border:0;border-radius:14px;padding:8px 14px;font:900 1.1rem system-ui;background:rgba(255,255,255,.18);color:#fff;margin:0 4px}
+  #rounds button.on{background:#ffd54f;color:#4a148c}
+  #turn{position:fixed;inset:0;z-index:35;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(0,0,0,.55);color:#fff;font:900 2rem system-ui;text-align:center}
+  #turn .big{font-size:5rem}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="round" style="font:900 1.1rem system-ui;color:#fff"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="score"></div><div id="q" style="margin-top:10px">Sfida!</div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<div id="turn"><div class="big">👉</div><div class="t"></div></div>
+<div id="setup">
+  <div style="font-size:3rem">⚔️</div><div style="font-size:1.5rem">Chi gioca la sfida?</div>
+  <div>Scegli due giocatori</div><div class="chips" id="chips"></div>
+  <div id="manual" style="display:none">Scrivi i nomi:<br><input id="n1" placeholder="Giocatore 1"> <input id="n2" placeholder="Giocatore 2"></div>
+  <div id="rounds">Domande a testa: <button data-n="3">3</button><button data-n="5" class="on">5</button><button data-n="8">8</button></div>
+  <button class="play" id="go">▶ VIA!</button>
+</div>
+<script>
+(function(){
+  var players = []; try { players = JSON.parse(localStorage.getItem("giocatori") || "[]"); } catch (e) {}
+  var sel = [], perHead = 5, P = [], turn = 0, asked = 0, busy = false, qText = "", lastQ = "";
+  var COL = [["rosso","#e53935"],["blu","#1e88e5"],["giallo","#fdd835"],["verde","#43a047"],["arancione","#fb8c00"],["viola","#8e24aa"],["rosa","#f48fb1"]];
+  var ANI = [["il cane",0x1F436],["il gatto",0x1F431],["la mucca",0x1F42E],["il maiale",0x1F437],["la rana",0x1F438],["il leone",0x1F981],["l'elefante",0x1F418],["la papera",0x1F986],["il cavallo",0x1F434],["il pesce",0x1F41F],["la giraffa",0x1F992],["il coniglio",0x1F430]];
+  var CNT = [0x1F34E,0x2B50,0x1F697,0x1F388,0x1F41F,0x1F33C,0x1F36A];
+  // ---- scelta giocatori ----
+  var ch = G.$("chips");
+  if (players.length >= 2) players.forEach(function(p){ var b = document.createElement("button"); b.textContent = p.name; b.onclick = function(){ var i = sel.indexOf(p); if (i >= 0) sel.splice(i, 1); else { if (sel.length >= 2) sel.shift(); sel.push(p); } ch.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", sel.some(function(s){ return s.name === x.textContent; })); }); }; ch.appendChild(b); });
+  else G.$("manual").style.display = "block";
+  if (players.length >= 2) { sel = players.slice(0, 2); ch.querySelectorAll("button").forEach(function(x, i){ x.classList.toggle("on", i < 2); }); }
+  document.querySelectorAll("#rounds button").forEach(function(b){ b.onclick = function(){ perHead = Number(b.dataset.n); document.querySelectorAll("#rounds button").forEach(function(x){ x.classList.toggle("on", x === b); }); }; });
+  G.$("go").onclick = function(){
+    G.audio();
+    if (players.length >= 2) { if (sel.length < 2) { G.say("Scegli due giocatori!"); return; } P = sel.map(function(p){ return { name: p.name, age: Number(p.age) || 5, g: p.g || "m", pt: 0 }; }); }
+    else { var a = G.$("n1").value.trim() || "Giocatore uno", b = G.$("n2").value.trim() || "Giocatore due"; P = [{ name: a, age: 5, g: "m", pt: 0 }, { name: b, age: 5, g: "m", pt: 0 }]; }
+    G.$("setup").style.display = "none"; turn = G.rnd(2); asked = 0; drawScore(); nextTurn();
+  };
+  function drawScore(){ var s = G.$("score"); s.innerHTML = ""; P.forEach(function(p, i){ var d = document.createElement("div"); d.className = "pl" + (i === turn ? " on" : ""); d.innerHTML = p.name + "<b>" + p.pt + "</b>"; s.appendChild(d); }); G.$("round").textContent = "Domanda " + Math.min(perHead, Math.floor(asked / 2) + 1) + " di " + perHead; }
+  function bravo(p){ var f = p.g === "f"; return G.pick([f ? "Bravissima " : "Bravissimo ", "Super ", "Grande ", f ? "Fantastica " : "Fantastico "]) + p.name + "! "; }
+  function nextTurn(){
+    if (asked >= perHead * 2) return finish();
+    busy = true; drawScore(); var p = P[turn], t = G.$("turn"); t.querySelector(".t").textContent = "Tocca a " + p.name + "!"; t.style.display = "flex";
+    G.say("Tocca a " + p.name + "!", function(){ t.style.display = "none"; busy = false; ask(p); });
+  }
+  function opts(list, right, n){ var o = [right]; G.shuffle(list.slice()).forEach(function(x){ if (o.length < n && o.indexOf(x) < 0) o.push(x); }); return G.shuffle(o); }
+  function il(w){ return (/^[aeiou]/.test(w) ? "l'" : "il ") + w; }
+  // domande diverse in base all'età
+  var Q = {
+    conta: function(max){ var n = 1 + G.rnd(max), e = G.E(G.pick(CNT)), s = ""; for (var i = 0; i < n; i++) s += e; var o = opts([n - 2, n - 1, n + 1, n + 2].filter(function(v){ return v > 0; }), n, 3);
+      return { vis: s, text: "Quanti sono?", items: o.map(function(v){ return { label: String(v), value: v }; }), ok: n, okMsg: "Sono " + n + "!" }; },
+    colore: function(){ var c = G.pick(COL), o = opts(COL, c, 3); return { vis: G.E(0x1F3A8), text: "Tocca " + il(c[0]) + "!", items: o.map(function(x){ return { label: "", value: x[0], col: x[1] }; }), ok: c[0], okMsg: "È " + il(c[0]) + "!" }; },
+    animale: function(){ var a = G.pick(ANI), o = opts(ANI, a, 3); return { vis: G.E(0x1F50D), text: "Dov'è " + a[0] + "?", items: o.map(function(x){ return { label: G.E(x[1]), value: x[0], emo: true }; }), ok: a[0], okMsg: "Ecco " + a[0] + "!" }; },
+    lettera: function(){ var w = G.pick(G.WORDS), l = w[0][0], o = opts("AEIOUBCDFLMNPRST".split(""), l, 3); return { vis: G.wemo(w), text: "Con che lettera inizia " + w[0].toLowerCase() + "?", items: o.map(function(x){ return { label: x, value: x }; }), ok: l, okMsg: G.cap(w[0].toLowerCase()) + " inizia con la " + G.LETTER[l] + "!" }; },
+    somma: function(max){ var a = 1 + G.rnd(max - 1), b = 1 + G.rnd(Math.max(1, max - a)), r = a + b, o = opts([r - 2, r - 1, r + 1, r + 2].filter(function(v){ return v >= 0; }), r, 3);
+      return { vis: '<span class="w">' + a + " + " + b + "</span>", text: "Quanto fa " + a + " più " + b + "?", items: o.map(function(v){ return { label: String(v), value: v }; }), ok: r, okMsg: a + " più " + b + " fa " + r + "!" }; },
+    meno: function(max){ var a = 2 + G.rnd(max - 1), b = 1 + G.rnd(a - 1), r = a - b, o = opts([r - 1, r + 1, r + 2].filter(function(v){ return v >= 0; }), r, 3);
+      return { vis: '<span class="w">' + a + " − " + b + "</span>", text: "Quanto fa " + a + " meno " + b + "?", items: o.map(function(v){ return { label: String(v), value: v }; }), ok: r, okMsg: a + " meno " + b + " fa " + r + "!" }; },
+    leggi: function(){ var w = G.pick(G.WORDS), o = opts(G.WORDS, w, 3); return { vis: '<span class="w">' + w[0] + "</span>", text: "Leggi la parola e trova la figura!", items: o.map(function(x){ return { label: G.wemo(x), value: x[0], emo: true }; }), ok: w[0], okMsg: "C'è scritto " + w[0].toLowerCase() + "!" }; }
+  };
+  function pickQ(age){
+    var pool = age <= 4 ? [["conta", 5], ["colore"], ["animale"]] : age === 5 ? [["conta", 10], ["lettera"], ["animale"], ["somma", 5]] : age === 6 ? [["somma", 10], ["meno", 10], ["lettera"], ["leggi"]] : [["somma", 20], ["meno", 20], ["leggi"]];
+    var k; do { k = G.pick(pool); } while (k[0] === lastQ && pool.length > 1); lastQ = k[0]; return Q[k[0]](k[1]);
+  }
+  function ask(p){
+    var q = pickQ(p.age); G.$("vis").innerHTML = q.vis; G.$("q").textContent = q.text; qText = p.name + ", " + q.text.charAt(0).toLowerCase() + q.text.slice(1);
+    var box = G.$("ans"); box.innerHTML = ""; box.className = "ans";
+    q.items.forEach(function(it, i){
+      var b = document.createElement("button"); b.className = "a" + (it.emo ? " emo" : "") + (/^[A-Z]$|^\d+$/.test(it.label) ? "" : ""); b.style.background = G.COLS[i % 4];
+      if (it.col) { b.innerHTML = '<span class="sw" style="background:' + it.col + '"></span>'; b.style.background = "#fff"; } else b.textContent = it.label;
+      b.onclick = function(){
+        if (busy || b.classList.contains("no")) return;
+        if (it.value === q.ok) { busy = true; b.classList.add("ok"); var pts = Number(box.dataset.t || 0) ? 1 : 2; p.pt += pts; G.yay(); G.confetti(); G.log("sfida", true, p.name);
+          drawScore(); G.say(bravo(p) + q.okMsg + (pts === 2 ? " Due punti!" : " Un punto!"), function(){ asked++; turn = 1 - turn; setTimeout(nextTurn, 400); }); }
+        else { b.classList.add("no"); G.boo(); G.log("sfida", false, p.name); box.dataset.t = (Number(box.dataset.t || 0) + 1);
+          if (Number(box.dataset.t) >= 2) { busy = true; G.say("Peccato! " + q.okMsg + " Nessun punto questa volta.", function(){ asked++; turn = 1 - turn; setTimeout(nextTurn, 400); }); }
+          else G.say("Riprova " + p.name + "! Vale un punto."); }
+      };
+      box.appendChild(b);
+    });
+    box.dataset.t = 0;
+    G.say(qText);
+  }
+  function finish(){
+    busy = true; G.$("round").textContent = "Fine!"; var a = P[0], b = P[1], o = G.$("turn"); o.style.display = "flex";
+    var msg, big;
+    if (a.pt === b.pt) { big = "🤝"; msg = "Pareggio! Siete bravissimi tutti e due!"; }
+    else { var w = a.pt > b.pt ? a : b, l = w === a ? b : a; big = "🏆"; msg = "Ha vinto " + w.name + " con " + w.pt + " punti! Ma anche " + l.name + " è stat" + (l.g === "f" ? "a" : "o") + " bravissim" + (l.g === "f" ? "a" : "o") + "!"; }
+    o.querySelector(".big").textContent = big; o.querySelector(".t").innerHTML = msg + '<br><br><button class="play" id="again">▶ RIVINCITA</button>';
+    G.yay(); G.confetti(); G.confetti(); G.say(msg + " Volete fare la rivincita?");
+    G.$("again").onclick = function(){ o.style.display = "none"; P.forEach(function(p){ p.pt = 0; }); asked = 0; turn = G.rnd(2); busy = false; drawScore(); nextTurn(); };
+  }
+  G.$("rep").onclick = function(){ if (qText) G.say(qText); };
+})();
+</script>
+</body></html>

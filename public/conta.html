@@ -138,7 +138,7 @@
       st.stars++;
       if (st.stars >= G.STARS) {
         st.stars = 0; st.level = Math.min(st.level + 1, LEVELS.length - 1); save(); drawStars();
-        G.say(t + " Hai vinto una coppa!", function(){ document.getElementById("wint").textContent = "Hai vinto una coppa!"; document.getElementById("win").style.display = "flex"; confetti(); confetti(); });
+        G.say(t + " Hai vinto una coppa!", function(){ document.getElementById("wint").textContent = "Hai vinto una coppa!"; document.getElementById("win").style.display = "flex"; confetti(); confetti(); G.awardToast(); });
       } else {
         save(); drawStars(); G.say(t + " " + BR(), function(){ setTimeout(round, 600); });
       }

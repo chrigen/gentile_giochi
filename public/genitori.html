@@ -50,7 +50,12 @@
     { k: "lettere", n: "Le lettere", e: "🔤", tag: "la lettera " }, { k: "conta", n: "Conta con me", e: "🧮", tag: "contare fino a " },
     { k: "colori", n: "Colori e forme", e: "🎨" }, { k: "versi", n: "Chi fa questo verso?", e: "🐮", tag: "il verso di: " },
     { k: "memory", n: "Memory", e: "🃏" }, { k: "ombre", n: "Indovina l'ombra", e: "🕵️" }, { k: "concetti", n: "Grande e piccolo", e: "🐘" },
-    { k: "tesoro", n: "Caccia al tesoro", e: "🗺️" }, { k: "statue", n: "Statue musicali", e: "🗿" }
+    { k: "tesoro", n: "Caccia al tesoro", e: "🗺️" }, { k: "statue", n: "Statue musicali", e: "🗿" },
+    { k: "puzzle", n: "Puzzle", e: "🧩" }, { k: "piano", n: "Piano degli animali", e: "🎹" }, { k: "sequenze", n: "Cosa viene dopo?", e: "🔁" }, { k: "ordina", n: "Mettili in fila", e: "📏" },
+    { k: "scrivi", n: "Scrivi col dito", e: "✍️", tag: "scrivere " }, { k: "problemi", n: "Problemi a voce", e: "🧮", tag: "operazione " }, { k: "rime", n: "Rime e doppie", e: "🎵" },
+    { k: "calendario", n: "Giorni, mesi e stagioni", e: "📅" }, { k: "inglese", n: "Primo inglese", e: "🇬🇧" },
+    { k: "cacciacolori", n: "Caccia ai colori", e: "📷", tag: "il colore " }, { k: "simon", n: "Simon dice", e: "🙋" }, { k: "contapassi", n: "Contapassi", e: "👟" },
+    { k: "storia", n: "Storie della buonanotte", e: "🌙" }, { k: "sfida", n: "Sfida tra fratelli", e: "⚔️" }
   ];
   var players = []; try { players = JSON.parse(localStorage.getItem("giocatori") || "[]"); } catch (e) {}
   function savePl(){ try { localStorage.setItem("giocatori", JSON.stringify(players)); } catch (e) {} }
@@ -124,7 +129,7 @@
     document.getElementById("reset").onclick = function(){
       if (!confirm("Vuoi davvero azzerare stelle, livelli e statistiche di " + (p || "Senza nome") + "?")) return;
       var suf = sfx(p), del = [];
-      for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (p ? k.slice(-suf.length) === suf : k.indexOf("@") < 0 && /^(stats|conta|lettere|scuola|colori|versi|memory|concetti|ombre|dettato|leggi|spesa|orologio|tesoro|statue)$/.test(k)) del.push(k); }
+      for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (p ? k.slice(-suf.length) === suf : k.indexOf("@") < 0 && /^(stats|conta|lettere|scuola|colori|versi|memory|concetti|ombre|dettato|leggi|spesa|orologio|tesoro|statue|puzzle|piano|sequenze|ordina|scrivi|problemi|rime|calendario|inglese|inglese-cat|cacciacolori|simon|contapassi|album|colora-.+)$/.test(k)) del.push(k); }
       del.forEach(function(k){ localStorage.removeItem(k); }); render();
     };
   }

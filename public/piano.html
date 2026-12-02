@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#7e57c2">
+<title>Il piano degli animali</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#9575cd,#4fc3f7)}
+  #keys{display:flex;gap:6px;width:100%;max-width:720px;height:min(52vh,330px)}
+  .k{flex:1;border:0;border-radius:0 0 18px 18px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:12px;gap:6px;color:#fff;font-weight:900;font-size:min(4vw,1.1rem);font-family:inherit;box-shadow:0 8px 0 rgba(0,0,0,.25);transition:transform .08s}
+  .k .e{font-size:min(8vw,44px)}
+  .k.on{transform:translateY(6px) scale(.97);filter:brightness(1.3);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+  #modes{display:flex;gap:12px;margin-bottom:12px}
+  #modes .btn{font-size:1.05rem}
+  #modes .btn.sel{background:#ffd600}
+  #msg{color:#fff;font-weight:900;font-size:1.3rem;min-height:1.5em;text-align:center}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage">
+  <div id="modes"><button class="btn sel" id="mFree">🎹 Suona</button><button class="btn" id="mGame">🔁 Ripeti la melodia</button></div>
+  <div id="q">Suona il piano!</div>
+  <div class="area"><div id="msg"></div><div id="keys"></div></div>
+</div>
+<script>
+(function(){
+  var NOTES = [["do",261.6,"#e53935",0x1F42D],["re",293.7,"#fb8c00",0x1F431],["mi",329.6,"#fdd835",0x1F436],["fa",349.2,"#43a047",0x1F438],
+    ["sol",392,"#00acc1",0x1F437],["la",440,"#1e88e5",0x1F42E],["si",493.9,"#8e24aa",0x1F981],["do",523.3,"#ec407a",0x1F418]];
+  var keys = [], mode = "free", seq = [], pos = 0, listening = false;
+  var game = new G.Game({ key: "piano", levels: 3, round: round });
+  function note(i, dur){
+    var ac = G.audio(); if (!ac) return; var t = ac.currentTime, f = NOTES[i][1], d = dur || 0.9;
+    [[1, 0.35, "triangle"], [2, 0.12, "sine"], [3, 0.05, "sine"]].forEach(function(h){
+      var o = ac.createOscillator(), g = ac.createGain(); o.type = h[2]; o.frequency.value = f * h[0];
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(h[1], t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d);
+    });
+    var k = keys[i]; k.classList.add("on"); setTimeout(function(){ k.classList.remove("on"); }, 220);
+  }
+  NOTES.forEach(function(n, i){
+    var b = document.createElement("button"); b.className = "k"; b.style.background = n[2];
+    b.innerHTML = '<span class="e"></span><span></span>'; b.children[0].textContent = G.E(n[3]); b.children[1].textContent = n[0].toUpperCase();
+    b.addEventListener("pointerdown", function(e){ e.preventDefault(); press(i); });
+    G.$("keys").appendChild(b); keys.push(b);
+  });
+  function press(i){
+    note(i);
+    if (mode !== "game" || !listening || game.busy) return;
+    if (i === seq[pos]) { pos++; if (pos === seq.length) { listening = false; G.$("msg").textContent = "🎉"; setTimeout(function(){ game.win(G.bravo() + "Hai suonato la melodia giusta!", "note " + seq.length); }, 500); } }
+    else { listening = false; G.$("msg").textContent = "Ops!"; game.wrong("Ops, nota sbagliata! Riascolta e riprova.", "note " + seq.length); setTimeout(play, 2600); }
+  }
+  function play(){
+    listening = false; pos = 0; G.$("msg").textContent = "👂 Ascolta…";
+    seq.forEach(function(n, k){ setTimeout(function(){ note(n, 0.6); }, 600 + k * 650); });
+    setTimeout(function(){ listening = true; G.$("msg").textContent = "👉 Tocca tu!"; }, 700 + seq.length * 650);
+  }
+  function round(L){
+    var len = [2, 3, 4][L] + (game.st.stars >= 6 ? 1 : 0), range = L === 0 ? 4 : 8; seq = [];
+    for (var i = 0; i < len; i++) { var n; do { n = G.rnd(range); } while (seq.length && n === seq[seq.length - 1] && L === 0); seq.push(n); }
+    game.ask("Ripeti la melodia!"); G.say("Ascolta la melodia, poi suonala tu!", play);
+  }
+  G.$("rep").onclick = function(){ if (mode === "game" && seq.length) play(); };
+  G.$("mFree").onclick = function(){ mode = "free"; listening = false; G.$("mFree").className = "btn sel"; G.$("mGame").className = "btn"; G.$("q").textContent = "Suona il piano!"; G.$("msg").textContent = ""; G.drawStars(0); G.$("stars").textContent = ""; };
+  G.$("mGame").onclick = function(){ G.audio(); mode = "game"; G.$("mGame").className = "btn sel"; G.$("mFree").className = "btn"; game.drawStars(); game.next(); };
+  G.$("stars").textContent = "";
+  document.addEventListener("pointerdown", function(){ G.audio(); }, { once: true });
+})();
+</script>
+</body></html>

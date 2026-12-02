@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>Caccia ai colori</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:#000}
+  #cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+  #aim{position:fixed;left:50%;top:50%;width:110px;height:110px;margin:-55px 0 0 -55px;border:6px solid #fff;border-radius:50%;box-shadow:0 0 0 4px rgba(0,0,0,.35),inset 0 0 0 4px rgba(0,0,0,.35);pointer-events:none}
+  #aim::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:#fff}
+  .top{position:relative;z-index:3}
+  #goal{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 78px);z-index:3;background:#fff;border-radius:24px;padding:10px 20px;display:flex;align-items:center;gap:12px;font:900 1.5rem system-ui;color:#333;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  #goal .sw{width:44px;height:44px;border-radius:50%;border:3px solid rgba(0,0,0,.2)}
+  #now{position:fixed;left:50%;top:calc(50% + 74px);transform:translateX(-50%);z-index:3;background:rgba(0,0,0,.55);color:#fff;border-radius:16px;padding:6px 14px;font:800 1.1rem system-ui;display:flex;gap:8px;align-items:center}
+  #now .sw{width:22px;height:22px;border-radius:50%;border:2px solid #fff}
+  #bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 24px);z-index:3;display:flex;gap:12px}
+  #shot{width:92px;height:92px;border-radius:50%;border:6px solid #fff;background:rgba(255,255,255,.3);font-size:2.4rem}
+  #err{position:fixed;inset:0;z-index:4;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#263238;color:#fff;text-align:center;padding:24px;font:700 1.2rem system-ui}
+</style></head><body>
+<video id="cam" playsinline muted autoplay></video><div id="aim"></div>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div id="q" style="display:none"></div>
+<div id="goal"><span class="sw"></span><span class="t"></span></div>
+<div id="now"><span class="sw"></span><span class="t">...</span></div>
+<div id="bar"><button id="skip" class="btn">⏭️</button><button id="shot">📸</button></div>
+<div id="err"><div style="font-size:3rem">📷</div><div class="t">Serve la fotocamera per giocare.</div><a class="btn" href="/">🏠 Torna a casa</a></div>
+<canvas id="cv" width="40" height="40" style="display:none"></canvas>
+<script>
+(function(){
+  // colori da cercare: nome, colore mostrato, controllo su tinta/saturazione/luminosità
+  var C = [
+    { n: "rosso", c: "#e53935", f: function(h, s, v){ return s > 0.45 && v > 0.3 && (h < 15 || h > 340); } },
+    { n: "arancione", c: "#fb8c00", f: function(h, s, v){ return s > 0.5 && v > 0.45 && h >= 15 && h < 40; } },
+    { n: "giallo", c: "#fdd835", f: function(h, s, v){ return s > 0.4 && v > 0.5 && h >= 40 && h < 70; } },
+    { n: "verde", c: "#43a047", f: function(h, s, v){ return s > 0.3 && v > 0.2 && h >= 70 && h < 170; } },
+    { n: "blu", c: "#1e88e5", f: function(h, s, v){ return s > 0.35 && v > 0.2 && h >= 190 && h < 255; } },
+    { n: "azzurro", c: "#4fc3f7", f: function(h, s, v){ return s > 0.25 && v > 0.45 && h >= 170 && h < 210; } },
+    { n: "viola", c: "#8e24aa", f: function(h, s, v){ return s > 0.3 && v > 0.2 && h >= 255 && h < 300; } },
+    { n: "rosa", c: "#f06292", f: function(h, s, v){ return s > 0.2 && v > 0.55 && h >= 300 && h <= 345; } },
+    { n: "bianco", c: "#ffffff", f: function(h, s, v){ return s < 0.15 && v > 0.8; } },
+    { n: "nero", c: "#212121", f: function(h, s, v){ return v < 0.18; } }
+  ];
+  function FEM(n){ return { rosso: "rossa", giallo: "gialla", bianco: "bianca", nero: "nera", azzurro: "azzurra" }[n] || n; }
+  var LV = [["rosso","giallo","verde","blu"], ["rosso","giallo","verde","blu","arancione","bianco","nero"], C.map(function(x){ return x.n; })];
+  var video = G.$("cam"), cv = G.$("cv"), cx = cv.getContext("2d", { willReadFrequently: true }), goal = null, last = "", hold = 0, timer = null;
+  var game = new G.Game({ key: "cacciacolori", levels: 3, round: round });
+  function hsv(r, g, b){ r /= 255; g /= 255; b /= 255; var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, h = 0;
+    if (d) { if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
+    return [h, mx ? d / mx : 0, mx]; }
+  function sample(){
+    if (!video.videoWidth) return null;
+    var w = video.videoWidth, h = video.videoHeight, s = Math.min(w, h) * 0.12;
+    cx.drawImage(video, (w - s) / 2, (h - s) / 2, s, s, 0, 0, 40, 40);
+    var d = cx.getImageData(0, 0, 40, 40).data, r = 0, g = 0, b = 0, n = d.length / 4;
+    for (var i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+    return [r / n, g / n, b / n];
+  }
+  function which(rgb){ var x = hsv(rgb[0], rgb[1], rgb[2]); for (var i = 0; i < C.length; i++) { var c = C[i]; if (["bianco","nero"].indexOf(c.n) >= 0 && c.f(x[0], x[1], x[2])) return c; } for (i = 0; i < C.length; i++) if (C[i].f(x[0], x[1], x[2])) return C[i]; return null; }
+  function tick(){
+    var rgb = sample(); if (!rgb) return;
+    var col = "rgb(" + rgb.map(Math.round).join(",") + ")", w = which(rgb), now = G.$("now");
+    now.querySelector(".sw").style.background = col; now.querySelector(".t").textContent = w ? w.n : "...";
+    if (!goal || game.busy) return;
+    if (w && w.n === goal.n) { hold++; G.$("aim").style.borderColor = goal.c === "#ffffff" ? "#4caf50" : goal.c; if (hold >= 4) found(); } // tenuto fermo ~1 secondo
+    else { hold = 0; G.$("aim").style.borderColor = "#fff"; }
+  }
+  function found(){ hold = 0; if (navigator.vibrate) navigator.vibrate([80, 60, 80]); game.win(G.bravo() + "Hai trovato una cosa " + FEM(goal.n) + "!", goal.n, 900); }
+  G.$("shot").onclick = function(){ G.audio(); var rgb = sample(); if (!rgb || !goal || game.busy) return; var w = which(rgb);
+    if (w && w.n === goal.n) found(); else game.wrong(w ? "Questo è " + w.n + ". Cerca qualcosa di " + goal.n + "!" : "Non vedo bene il colore. Avvicinati un po'!", goal.n); };
+  G.$("skip").onclick = function(){ if (!game.busy) game.next(); };
+  function round(L){
+    var n; do { n = G.pick(LV[L]); } while (n === last); last = n; goal = C.filter(function(x){ return x.n === n; })[0]; hold = 0;
+    var g = G.$("goal"); g.querySelector(".sw").style.background = goal.c; g.querySelector(".t").textContent = goal.n.toUpperCase(); G.again(g);
+    game.ask("Trova " + goal.n, "Cerca in casa qualcosa di colore " + goal.n + " e mettilo nel cerchio!");
+  }
+  function startCam(){
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return fail();
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false }).then(function(s){
+      video.srcObject = s; video.play().catch(function(){}); if (!timer) timer = setInterval(tick, 250); game.next();
+    }).catch(fail);
+  }
+  function fail(){ var e = G.$("err"); e.style.display = "flex"; e.querySelector(".t").textContent = "Non riesco ad accendere la fotocamera. Chiedi a mamma o papà di darmi il permesso nelle impostazioni del telefono."; }
+  window.__which = function(r, g, b){ var w = which([r, g, b]); return w ? w.n : null; };
+  G.start({ emoji: "📷", title: "Caccia ai colori", text: "Cerca in casa le cose del colore giusto e inquadrale nel cerchio!", bg: "rgba(38,50,56,.97)", go: startCam });
+})();
+</script>
+</body></html>

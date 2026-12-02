@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#00838f">
+<title>Giorni, mesi e stagioni</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#4dd0e1,#ffd54f)}
+  #today{background:#fff;border-radius:22px;padding:10px 16px;text-align:center;font-weight:800;color:#006064;font-size:1.05rem;box-shadow:0 5px 0 rgba(0,0,0,.12)}
+  #today b{font-size:1.4rem}
+  #vis{font-size:min(20vw,96px);line-height:1.1;text-align:center}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:94vw}
+  .chip{background:rgba(255,255,255,.85);border-radius:14px;padding:6px 10px;font-weight:800;color:#37474f;font-size:1rem}
+  .chip.q{background:#fff;border:3px dashed #00838f;color:#00838f}
+  .a.word{font-size:1.3rem!important}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q">Il calendario</div><div class="area"><div id="today"></div><div id="vis"></div><div class="chips" id="chips"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+  var GG = ["lunedì","martedì","mercoledì","giovedì","venerdì","sabato","domenica"];
+  var MM = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
+  var ST = [["inverno",0x26C4,"fa freddo e a volte nevica"],["primavera",0x1F337,"sbocciano i fiori"],["estate",0x2600,"fa caldo e si va al mare"],["autunno",0x1F342,"cadono le foglie"]];
+  var SEASON_OF = [0,0,1,1,1,2,2,2,3,3,3,0]; // mese -> stagione (semplificato per bambini)
+  var MONTH_EMO = [0x26C4,0x1F3AD,0x1F331,0x1F337,0x1F33C,0x1F353,0x1F3D6,0x1F349,0x1F392,0x1F383,0x1F342,0x1F384];
+  var now = new Date(), dow = (now.getDay() + 6) % 7, mon = now.getMonth();
+  G.$("today").innerHTML = "Oggi è <b>" + GG[dow] + " " + now.getDate() + " " + MM[mon] + "</b><br>" + G.E(ST[SEASON_OF[mon]][1]) + " Siamo in " + ST[SEASON_OF[mon]][0];
+  var game = new G.Game({ key: "calendario", levels: 3, round: round }), last = "";
+  function chips(list, hole){ var c = G.$("chips"); c.innerHTML = ""; list.forEach(function(w, i){ var d = document.createElement("span"); d.className = "chip" + (i === hole ? " q" : ""); d.textContent = i === hole ? "?" : w; c.appendChild(d); }); }
+  function opts(list, right, n){ var o = [right]; G.shuffle(list.slice()).forEach(function(w){ if (o.length < n && o.indexOf(w) < 0) o.push(w); }); return G.shuffle(o).map(function(w){ return { label: w, value: w }; }); }
+  function words(){ G.$("ans").querySelectorAll(".a").forEach(function(b){ b.classList.add("word"); }); }
+  var Q = {
+    oggi: function(){ G.$("vis").textContent = G.E(0x1F4C5); chips([], -1);
+      game.choice(G.$("ans"), opts(GG, GG[dow], 3), GG[dow], function(){ return G.bravo() + "Oggi è " + GG[dow] + "!"; }, function(){ return "No, guarda in alto: oggi è " + GG[dow] + "."; }, "oggi");
+      words(); game.ask("Che giorno è oggi?"); },
+    domani: function(){ var r = GG[(dow + 1) % 7]; G.$("vis").textContent = G.E(0x1F31B); chips([], -1);
+      game.choice(G.$("ans"), opts(GG, r, 3), r, function(){ return G.bravo() + "Oggi è " + GG[dow] + ", domani sarà " + r + "!"; }, function(){ return "Oggi è " + GG[dow] + ". Il giorno dopo qual è?"; }, "domani");
+      words(); game.ask("Che giorno sarà domani?"); },
+    ieri: function(){ var r = GG[(dow + 6) % 7]; G.$("vis").textContent = G.E(0x1F319); chips([], -1);
+      game.choice(G.$("ans"), opts(GG, r, 3), r, function(){ return G.bravo() + "Ieri era " + r + "!"; }, function(){ return "Oggi è " + GG[dow] + ". Il giorno prima qual era?"; }, "ieri");
+      words(); game.ask("Che giorno era ieri?"); },
+    dopoG: function(){ var i = G.rnd(7), r = GG[(i + 1) % 7]; G.$("vis").textContent = ""; var show = [], hole = 0; for (var k = -2; k <= 1; k++) show.push(GG[(i + k + 7) % 7]); hole = 3; chips(show, hole);
+      game.choice(G.$("ans"), opts(GG, r, 3), r, function(){ return G.bravo() + "Dopo " + GG[i] + " viene " + r + "!"; }, function(){ return "Ripeti i giorni in ordine: " + show.slice(0, 3).join(", ") + "..."; }, "giorni");
+      words(); game.ask("Che giorno viene dopo " + GG[i] + "?"); },
+    dopoM: function(){ var i = G.rnd(12), r = MM[(i + 1) % 12]; G.$("vis").textContent = G.E(MONTH_EMO[i]); var show = [MM[(i + 10) % 12], MM[(i + 11) % 12], MM[i], "?"]; chips(show, 3);
+      game.choice(G.$("ans"), opts(MM, r, 3), r, function(){ return G.bravo() + "Dopo " + MM[i] + " viene " + r + "!"; }, function(){ return "Ripeti i mesi: " + show.slice(0, 3).join(", ") + "..."; }, "mesi");
+      words(); game.ask("Che mese viene dopo " + MM[i] + "?"); },
+    stagione: function(){ var s = G.pick(ST); G.$("vis").textContent = G.E(s[1]); chips([], -1);
+      game.choice(G.$("ans"), ST.map(function(x){ return { label: G.E(x[1]) + " " + x[0], value: x[0] }; }), s[0], function(){ return G.bravo() + "In " + s[0] + " " + s[2] + "!"; }, function(it){ return "No, non è " + it.value + ". Pensa a quando " + s[2] + "."; }, "stagioni");
+      words(); game.ask("Quando " + s[2] + "?", "In quale stagione " + s[2] + "?"); },
+    meseStag: function(){ var i = G.rnd(12), s = ST[SEASON_OF[i]]; G.$("vis").textContent = G.E(MONTH_EMO[i]); chips([MM[i]], -1);
+      game.choice(G.$("ans"), ST.map(function(x){ return { label: G.E(x[1]) + " " + x[0], value: x[0] }; }), s[0], function(){ return G.bravo() + G.cap(MM[i]) + " è in " + s[0] + "!"; }, function(){ return "Pensa: a " + MM[i] + " fa caldo o freddo?"; }, "stagioni");
+      words(); game.ask("In che stagione è " + MM[i] + "?"); },
+    quanti: function(){ var w = G.pick([["giorni ha una settimana", 7], ["mesi ha un anno", 12], ["stagioni ci sono", 4]]); G.$("vis").textContent = G.E(0x1F914); chips([], -1);
+      var o = [w[1]]; while (o.length < 3) { var v = w[1] + G.pick([-3, -2, -1, 1, 2, 3]); if (v > 0 && o.indexOf(v) < 0) o.push(v); }
+      game.choice(G.$("ans"), G.shuffle(o).map(function(v){ return { label: String(v), value: v }; }), w[1], function(){ return G.bravo() + "Ci sono " + w[1] + " " + w[0].split(" ")[0] + "!"; }, function(){ return "Prova a contarli insieme!"; }, "quanti");
+      game.ask("Quanti " + w[0] + "?"); }
+  };
+  var LV = [["oggi","domani","stagione","quanti","dopoG"], ["domani","ieri","dopoG","stagione","meseStag","quanti"], ["ieri","dopoG","dopoM","meseStag","dopoM","domani"]];
+  function round(L){ var k; do { k = G.pick(LV[L]); } while (k === last && !/dopo/.test(k)); last = k; Q[k](); }
+  G.start({ emoji: "📅", title: "Giorni, mesi e stagioni", text: "Impara che giorno è, i mesi e le stagioni!", bg: "rgba(0,131,143,.97)", go: function(){ game.next(); } });
+})();
+</script>
+</body></html>

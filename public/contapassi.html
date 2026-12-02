@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#2e7d32">
+<title>Contapassi</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#66bb6a,#29b6f6);color:#fff}
+  .wrap{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(env(safe-area-inset-top) + 70px) 16px calc(env(safe-area-inset-bottom) + 16px)}
+  #ring{width:min(72vw,300px);height:min(72vw,300px);border-radius:50%;background:conic-gradient(#fff var(--p,0%),rgba(255,255,255,.25) 0);display:flex;align-items:center;justify-content:center}
+  #in{width:84%;height:84%;border-radius:50%;background:#2e7d32;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 6px 16px rgba(0,0,0,.25)}
+  #steps{font:900 min(20vw,86px) system-ui;line-height:1}
+  #lbl{font:800 1.1rem system-ui;opacity:.9}
+  #feet{font-size:2.4rem;line-height:1;height:2.4rem}
+  .kpi{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .kpi div{background:rgba(255,255,255,.22);border-radius:16px;padding:8px 14px;text-align:center;font:800 .95rem system-ui;min-width:86px}
+  .kpi b{display:block;font-size:1.5rem}
+  .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .row .btn{font-size:1.1rem}
+  #chal{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(27,94,32,.97);font:900 1.4rem system-ui;text-align:center;padding:20px}
+  #cd{font-size:7rem;line-height:1}
+  #cs{font-size:3rem}
+  #nosens{display:none;background:rgba(0,0,0,.3);border-radius:16px;padding:10px 14px;font:700 1rem system-ui;text-align:center;max-width:90vw}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div style="font:900 1.3rem system-ui">👟 Contapassi</div><button class="btn" id="rep">🔊</button></div>
+<div class="wrap">
+  <div id="ring"><div id="in"><div id="feet">👣</div><div id="steps">0</div><div id="lbl">passi oggi</div></div></div>
+  <div class="kpi"><div>🦘 Salti<b id="jumps">0</b></div><div>📏 Metri<b id="meters">0</b></div><div>🎯 Obiettivo<b id="goal">1000</b></div></div>
+  <div class="kpi"><div>🏆 Record 30 s<b id="best">0</b></div><div>📅 In tutto<b id="tot">0</b></div></div>
+  <div id="nosens">Su questo dispositivo non sento i passi. Prova sul telefono, tenendolo in tasca o in mano!</div>
+  <div class="row"><button class="btn" id="start">▶ Inizia</button><button class="btn" id="sfida">⚡ Sfida 30 secondi</button></div>
+</div>
+<div id="chal"><div id="ct">Corri sul posto più veloce che puoi!</div><div id="cd">3</div><div id="cs"></div><button class="btn" id="cclose" style="display:none">OK</button></div>
+<script>
+(function(){
+  var today = new Date().toISOString().slice(0, 10);
+  var D = G.load("contapassi", { day: today, steps: 0, jumps: 0, total: 0, best30: 0, goalDay: "" });
+  if (D.day !== today) { D.day = today; D.steps = 0; D.jumps = 0; }
+  var GOAL = 1000, run = false, lastPeak = 0, lastJump = 0, avg = 0, prevAbove = false, chal = null, wl = null, sawEvent = false;
+  function fem(){ return G.sex() === "f"; }
+  function draw(){
+    G.$("steps").textContent = D.steps; G.$("jumps").textContent = D.jumps; G.$("meters").textContent = Math.round(D.steps * 0.45);
+    G.$("goal").textContent = GOAL; G.$("best").textContent = D.best30; G.$("tot").textContent = D.total;
+    G.$("ring").style.setProperty("--p", Math.min(100, D.steps / GOAL * 100) + "%");
+  }
+  var saveT = null; function save(){ clearTimeout(saveT); saveT = setTimeout(function(){ G.save("contapassi", D); }, 800); }
+  function step(){
+    D.steps++; D.total++; if (chal) chal.n++; G.again(G.$("feet")); G.blip(D.steps % 8);
+    if (D.steps === GOAL && D.goalDay !== today) { D.goalDay = today; G.yay(); G.confetti(); G.say(G.bravo() + "Hai fatto mille passi oggi! Ecco un adesivo nuovo!"); G.awardToast(); G.log("contapassi", true, "obiettivo"); }
+    else if (D.steps % 100 === 0) G.say(D.steps + " passi! " + G.pick(["Continua così!", "Che gambe!", "Vai forte!"]));
+    draw(); save(); if (chal) G.$("cs").textContent = "👟 " + chal.n;
+  }
+  function jump(){ D.jumps++; G.tone(900, 0.15, "square", 0, 0.12); draw(); save(); }
+  // dyn = accelerazione senza gravità (m/s²)
+  function onMotion(dyn){
+    sawEvent = true; if (!run) return; var now = Date.now();
+    avg = avg * 0.8 + dyn * 0.2; // filtro per togliere il tremolio
+    if (dyn > 14 && now - lastJump > 600) { lastJump = now; jump(); }
+    var above = avg > 1.3;
+    if (above && !prevAbove && now - lastPeak > 280) { lastPeak = now; step(); }
+    prevAbove = above;
+  }
+  window.addEventListener("devicemotion", function(e){
+    var b = e.acceleration, a = e.accelerationIncludingGravity, dyn;
+    if (b && b.x !== null && b.x !== undefined) dyn = Math.hypot(b.x || 0, b.y || 0, b.z || 0);
+    else if (a && a.x !== null) dyn = Math.abs(Math.hypot(a.x || 0, a.y || 0, a.z || 0) - 9.81); else return;
+    onMotion(dyn);
+  });
+  window.__motion = onMotion;
+  function keepAwake(){ try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(function(l){ wl = l; }).catch(function(){}); } catch (e) {} }
+  document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "visible" && run) keepAwake(); });
+  function perm(then){ G.audio(); if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") DeviceMotionEvent.requestPermission().then(then).catch(then); else then();
+    setTimeout(function(){ if (!sawEvent) G.$("nosens").style.display = "block"; }, 2000); }
+  G.$("start").onclick = function(){
+    if (run) { run = false; this.textContent = "▶ Inizia"; G.say("Pausa! Hai fatto " + D.steps + " passi."); if (wl) { try { wl.release(); } catch (e) {} wl = null; } return; }
+    var b = this; perm(function(){ run = true; b.textContent = "⏸ Pausa"; keepAwake(); G.say("Via! Metti il telefono in tasca e cammina. Io conto i passi!"); });
+  };
+  G.$("sfida").onclick = function(){
+    perm(function(){
+      var o = G.$("chal"), n = 3; o.style.display = "flex"; G.$("cs").textContent = ""; G.$("cclose").style.display = "none"; G.$("ct").textContent = "Tieni il telefono in mano e corri sul posto più veloce che puoi!";
+      G.say("Pronti? Corri sul posto per trenta secondi!", function(){
+        (function c(){ G.$("cd").textContent = n; G.tone(660, 0.15, "square", 0, 0.2); if (n-- > 1) setTimeout(c, 1000); else setTimeout(go, 1000); })();
+      });
+      function go(){
+        run = true; chal = { n: 0 }; var t = 30; G.$("cd").textContent = t; G.tone(990, 0.4, "square", 0, 0.25);
+        var iv = setInterval(function(){ t--; G.$("cd").textContent = t; if (t <= 5 && t > 0) G.tone(700, 0.1, "square", 0, 0.15);
+          if (t <= 0) { clearInterval(iv); end(); } }, 1000);
+      }
+      function end(){
+        var n = chal.n; chal = null; run = G.$("start").textContent.indexOf("Pausa") >= 0; G.$("cd").textContent = "🏁"; G.$("cclose").style.display = "inline-block";
+        var rec = n > D.best30; G.$("ct").textContent = rec ? "NUOVO RECORD!" : "Tempo scaduto!";
+        if (rec) { D.best30 = n; G.yay(); G.confetti(); } G.log("contapassi", true, "sfida"); draw(); save();
+        G.say((rec ? "Nuovo record! " : "") + "Hai fatto " + n + " passi in trenta secondi! " + G.bravo());
+      }
+    });
+  };
+  G.$("cclose").onclick = function(){ G.$("chal").style.display = "none"; };
+  G.$("rep").onclick = function(){ G.say("Oggi hai fatto " + D.steps + " passi e " + D.jumps + " salti. Il tuo record in trenta secondi è " + D.best30 + " passi."); };
+  window.addEventListener("pagehide", function(){ G.save("contapassi", D); });
+  draw();
+})();
+</script>
+</body></html>

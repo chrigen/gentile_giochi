@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1a237e">
+<title>Storia della buonanotte</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:radial-gradient(ellipse at 50% 0%,#3949ab,#0d1033 70%);color:#e8eaf6}
+  .sky{position:fixed;inset:0;pointer-events:none}
+  .sky i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;animation:tw 3s infinite alternate}
+  @keyframes tw{from{opacity:.2}to{opacity:1}}
+  .wrap{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding:calc(env(safe-area-inset-top) + 70px) 16px calc(env(safe-area-inset-bottom) + 20px)}
+  h1{margin:0;font-size:1.5rem;text-align:center}
+  .themes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:440px;width:100%}
+  .themes button{border:0;border-radius:20px;padding:12px 4px;background:rgba(255,255,255,.12);color:#fff;font:800 1rem system-ui}
+  .themes button span{display:block;font-size:2.6rem;line-height:1.2}
+  .themes button.on{background:#ffd54f;color:#1a237e}
+  .opt{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font:700 1rem system-ui;align-items:center}
+  .opt button{border:0;border-radius:14px;padding:8px 12px;background:rgba(255,255,255,.14);color:#fff;font:800 .95rem system-ui}
+  .opt button.on{background:#ffd54f;color:#1a237e}
+  #book{display:none;max-width:560px;width:100%;background:rgba(255,255,255,.08);border-radius:24px;padding:16px 18px;font-size:1.25rem;line-height:1.6}
+  #book p{margin:0 0 .7em;opacity:.45;transition:opacity .4s}
+  #book p.now{opacity:1;color:#fff8e1}
+  #book .pic{font-size:3.4rem;text-align:center;line-height:1.2}
+  .ctl{display:flex;gap:12px}
+  .ctl .btn{font-size:1.15rem}
+</style></head><body>
+<div class="sky" id="sky"></div>
+<div class="top"><a class="btn" href="/">🏠</a><div></div><button class="btn" id="rep" style="visibility:hidden">🔊</button></div>
+<div class="wrap">
+  <h1>🌙 Storia della buonanotte</h1>
+  <div id="pick">
+    <div class="themes" id="themes"></div>
+    <div class="opt" style="margin-top:12px">Con chi?<span id="comp"></span></div>
+    <div class="opt" style="margin-top:10px">Voce:<button data-r="0.8" class="on">🐢 Lenta</button><button data-r="0.9">🙂 Normale</button></div>
+    <div style="text-align:center;margin-top:16px"><button class="btn" id="go" style="font-size:1.4rem">📖 Raccontami la storia</button></div>
+  </div>
+  <div id="book"></div>
+  <div class="ctl" id="ctl" style="display:none"><button class="btn" id="pause">⏸ Pausa</button><button class="btn" id="again">🔄 Un'altra</button></div>
+</div>
+<script>
+(function(){
+  for (var i = 0; i < 60; i++) { var s = document.createElement("i"); s.style.left = Math.random() * 100 + "%"; s.style.top = Math.random() * 100 + "%"; s.style.animationDelay = Math.random() * 3 + "s"; G.$("sky").appendChild(s); }
+  var nm = G.name() || "", f = G.sex() === "f";
+  function o(m, w){ return f ? w : m; } // maschile / femminile del protagonista
+  var others = []; try { JSON.parse(localStorage.getItem("giocatori") || "[]").forEach(function(p){ if (p.name && p.name !== nm) others.push(p); }); } catch (e) {}
+  // ogni tema: emoji, nome, luogo, come si arriva, l'amico, il problema, come si risolve, il regalo
+  var T = {
+    spazio: { so: "le stelle", da: "dal cielo stellato", e: 0x1F680, n: "Spazio", luogo: "tra le stelle", via: ["salì su un razzo argentato che stava nel giardino", "trovò sotto il letto un'astronave piccola piccola, che diventò grande appena la toccò"],
+      amico: [["un piccolo alieno verde di nome Blip", 0x1F47D, "m"], ["una stellina cadente di nome Lucina", 0x1F320, "f"], ["un robot gentile di nome Bullone", 0x1F916, "m"]],
+      prob: ["la Luna aveva perso la sua luce e il cielo era tutto buio", "un pianeta piccolino si sentiva solo, perché nessuno andava mai a trovarlo", "le stelle si erano addormentate e nessuno riusciva a svegliarle"],
+      sol: ["cantarono insieme una canzone dolcissima, e piano piano tutto tornò a brillare", "raccolsero polvere di stelle e la soffiarono in alto, come quando si spengono le candeline", "si presero per mano e contarono fino a dieci, e il cielo si riempì di luci"],
+      reg: "una stellina da tenere sul comodino" },
+    mare: { so: "il mare", da: "dal mare", e: 0x1F433, n: "Mare", luogo: "in fondo al mare", via: ["si tuffò con una bolla magica che permetteva di respirare sott'acqua", "salì sulla schiena di una balena enorme e gentile"],
+      amico: [["un pesciolino arancione di nome Bollicina", 0x1F420, "m"], ["una tartaruga saggia di nome Nonna Perla", 0x1F422, "f"], ["un polpo simpatico di nome Ottavio", 0x1F419, "m"]],
+      prob: ["la conchiglia della musica si era rotta e il mare era diventato silenzioso", "un piccolo cavalluccio marino si era perso e non trovava la sua mamma", "le alghe avevano fatto un nodo e i pesci non potevano più passare"],
+      sol: ["cercarono insieme tra i coralli, sasso dopo sasso, finché tutto andò a posto", "chiesero aiuto a tutti i pesci del mare, e insieme ce la fecero", "con tanta pazienza e un po' di coraggio risolsero tutto"],
+      reg: "una conchiglia che, se la metti vicino all'orecchio, fa sentire il mare" },
+    bosco: { so: "il bosco incantato", da: "dal bosco incantato", e: 0x1F332, n: "Bosco", luogo: "nel bosco incantato", via: ["seguì una lucciola che entrava dalla finestra", "aprì un piccolo cancello nascosto dietro l'albero del giardino"],
+      amico: [["uno scoiattolo velocissimo di nome Nocciolo", 0x1F43F, "m"], ["una civetta saggia di nome Luna", 0x1F989, "f"], ["un orsetto goloso di nome Miele", 0x1F43B, "m"]],
+      prob: ["il ruscello si era fermato e gli animali avevano sete", "il vento si era portato via tutte le foglie colorate", "un piccolo riccio aveva paura del buio e non riusciva a dormire"],
+      sol: ["accesero insieme tante lucciole, e il bosco diventò dolce e luminoso", "lavorarono insieme, un pezzetto alla volta, e alla fine tutto tornò come prima", "raccontarono una storia così bella che tutti si sentirono al sicuro"],
+      reg: "una ghianda magica che porta bei sogni" },
+    draghi: { so: "i draghi", da: "dal regno dei draghi", e: 0x1F409, n: "Draghi", luogo: "nel regno dei draghi", via: ["salì su un drago morbido come un cuscino", "trovò un uovo colorato che si aprì facendo una nuvola di brillantini"],
+      amico: [["un draghetto viola di nome Fumetto", 0x1F432, "m"], ["una principessa coraggiosa di nome Stella", 0x1F478, "f"], ["un cavaliere un po' pasticcione di nome Ser Biscotto", 0x1F6E1, "m"]],
+      prob: ["il draghetto aveva il raffreddore e invece del fuoco faceva solo starnuti", "la torre del castello era piena di nuvole e nessuno ci vedeva più", "il tesoro del regno era sparito, ma in realtà era solo nascosto"],
+      sol: ["prepararono una tisana calda col miele e tutto si sistemò", "usarono la gentilezza invece della spada, e funzionò benissimo", "seguirono una mappa disegnata con i pastelli e trovarono la soluzione"],
+      reg: "una scaglia di drago che brilla al buio" },
+    dinosauri: { so: "i dinosauri", da: "dalla valle dei dinosauri", e: 0x1F996, n: "Dinosauri", luogo: "nella valle dei dinosauri", via: ["entrò in una macchina del tempo a forma di uovo", "seguì delle impronte enormi lasciate sul tappeto della cameretta"],
+      amico: [["un piccolo T-rex con le braccine corte di nome Rexy", 0x1F996, "m"], ["una mamma brontosauro altissima di nome Collolungo", 0x1F995, "f"], ["un triceratopo dispettoso di nome Tric", 0x1F98F, "m"]],
+      prob: ["un vulcano faceva le bolle e tutti erano preoccupati", "un uovo di dinosauro era rotolato lontano dal nido", "il piccolo T-rex non riusciva ad abbracciare nessuno con le sue braccine corte"],
+      sol: ["trovarono un modo nuovo e speciale, e tutti si misero a ridere contenti", "lavorarono in squadra, i grandi e i piccoli insieme, e ce la fecero", "con calma e coraggio sistemarono tutto prima del tramonto"],
+      reg: "un dentino di dinosauro portafortuna" },
+    animali: { so: "la savana", da: "dalla grande savana", e: 0x1F981, n: "Savana", luogo: "nella grande savana", via: ["salì su una mongolfiera a righe colorate", "si fece portare da una giraffa che passava proprio sotto la finestra"],
+      amico: [["un leoncino coccolone di nome Ruggito", 0x1F981, "m"], ["una zebra chiacchierona di nome Righina", 0x1F993, "f"], ["un elefantino di nome Proboscide", 0x1F418, "m"]],
+      prob: ["non pioveva da tanto e la pozza dell'acqua era quasi vuota", "il leoncino aveva perso il suo ruggito e faceva solo miao", "tutti gli animali avevano litigato e nessuno giocava più insieme"],
+      sol: ["fecero una grande festa e tutti tornarono amici", "l'elefantino spruzzò acqua per tutti con la proboscide", "si aiutarono l'uno con l'altro, e il sorriso tornò su tutti i musi"],
+      reg: "una piuma di uccello del paradiso" }
+  };
+  var theme = "spazio", comp = null, rate = 0.8, paused = false, idx = 0, paras = [], running = false;
+  var tb = G.$("themes");
+  Object.keys(T).forEach(function(k){ var b = document.createElement("button"); b.innerHTML = "<span>" + G.E(T[k].e) + "</span>" + T[k].n; b.dataset.k = k; b.onclick = function(){ theme = k; mark(); }; tb.appendChild(b); });
+  function mark(){ tb.querySelectorAll("button").forEach(function(b){ b.classList.toggle("on", b.dataset.k === theme); }); }
+  mark();
+  var cs = G.$("comp");
+  [null].concat(others).forEach(function(p){ var b = document.createElement("button"); b.textContent = p ? p.name : (nm ? "Solo " + nm : "Da solo"); b.onclick = function(){ comp = p; cs.querySelectorAll("button").forEach(function(x){ x.classList.remove("on"); }); b.classList.add("on"); }; cs.appendChild(b); if (!p) b.classList.add("on"); });
+  document.querySelectorAll("[data-r]").forEach(function(b){ b.onclick = function(){ rate = Number(b.dataset.r); document.querySelectorAll("[data-r]").forEach(function(x){ x.classList.remove("on"); }); b.classList.add("on"); }; });
+  function conj(v){ // verbo al plurale quando sono in due
+    [["salì","salirono"],["trovò","trovarono"],["si tuffò","si tuffarono"],["seguì","seguirono"],["aprì un","aprirono un"],["entrò","entrarono"],["si fece","si fecero"],["la toccò","la toccarono"]].forEach(function(r){ v = v.split(r[0]).join(r[1]); });
+    return v;
+  }
+  function make(){
+    var t = T[theme], hero = nm || o("un bambino", "una bambina"), Hero = G.cap(hero), am = G.pick(t.amico), amF = am[2] === "f";
+    var duo = !!comp, cn = comp ? comp.name : "", cf = comp && comp.g === "f";
+    // accordi al plurale: maschile se c'è almeno un maschio
+    var allF = f && (!duo || cf), plur = function(m, w){ return allF ? w : m; };
+    var they = duo ? Hero + " e " + cn : Hero;
+    var p = [];
+    p.push([0x1F319, "C'era una volta " + (nm ? o("un bambino", "una bambina") + " di nome " + nm : hero) + (duo ? ", che aveva " + (cf ? "una compagna di avventure speciale: " : "un compagno di avventure speciale: ") + cn : "") + ". Una sera, quando la luna era già alta nel cielo, " + they + " " + (duo ? "sentirono" : "sentì") + " una musica leggera che veniva " + t.da + "."]);
+    p.push([t.e, "Senza fare rumore, " + they + " " + (duo ? conj(G.pick(t.via)) : G.pick(t.via)) + ". E in un attimo " + (duo ? plur("arrivarono", "arrivarono") : "arrivò") + " " + t.luogo + "!"]);
+    p.push([am[1], "Lì " + (duo ? "incontrarono " : "incontrò ") + am[0] + ", che " + (duo ? "li" : o("lo", "la")).replace("li", allF ? "le" : "li") + " salutò con un grande sorriso. «Che bello che " + (duo ? "siete venut" + plur("i", "e") : "sei venut" + o("o", "a")) + "!» disse. «Ho proprio bisogno di qualcun" + (duo ? "o" : o("o", "a")) + " coraggios" + (duo ? "o" : o("o", "a")) + " come " + (duo ? "voi" : "te") + ".»"]);
+    p.push([0x1F914, "C'era un problema: " + G.pick(t.prob) + ". " + G.cap(am[0].split(" di nome ")[1] || "l'amico") + " era un po' preoccupat" + (amF ? "a" : "o") + "."]);
+    p.push([0x1F4AA, they + " " + (duo ? "pensarono" : "pensò") + " un pochino, poi " + (duo ? "dissero" : "disse") + ": «Non ti preoccupare, ci " + (duo ? "pensiamo noi" : "penso io") + "!». Così " + G.pick(t.sol) + "."]);
+    p.push([0x1F381, "Per ringraziare, " + am[0].split(" di nome ")[1] + " " + (duo ? "regalò loro " : "le regalò ".replace("le", o("gli", "le"))) + t.reg + ". «Sei stat" + (duo ? plur("i", "e") : o("o", "a")) + " bravissim" + (duo ? plur("i", "e") : o("o", "a")) + "» disse. «Ora però è tardi, è ora di tornare a casa a fare la nanna.»"].map(function(x){ return typeof x === "string" ? x.replace("«Sei stati", "«Siete stati").replace("«Sei state", "«Siete state") : x; }));
+    p.push([0x1F6CF, "Così " + they + " " + (duo ? "tornarono" : "tornò") + " " + (duo ? "nei loro lettini" : "nel suo lettino") + ", " + (duo ? plur("stanchi", "stanche") + " e " + plur("felici", "felici") : o("stanco", "stanca") + " e " + "felice") + ". Fuori, la luna sorrideva. Gli occhi si fecero pesanti, pesanti... e " + they + " " + (duo ? "si addormentarono" : "si addormentò") + ", sognando " + t.so + "."]);
+    p.push([0x1F634, "Buonanotte, " + (nm ? nm : o("piccolo", "piccola")) + (duo ? " e buonanotte " + cn : "") + ". Sogni d'oro."]);
+    return p;
+  }
+  function show(){
+    var b = G.$("book"); b.innerHTML = "";
+    paras.forEach(function(x, i){ var d = document.createElement("p"); d.innerHTML = '<div class="pic">' + G.E(x[0]) + "</div>"; d.appendChild(document.createTextNode(x[1])); d.id = "p" + i; b.appendChild(d); });
+  }
+  function read(){
+    if (paused || !running) return;
+    if (idx >= paras.length) { running = false; G.$("pause").style.display = "none"; G.log("storia", true, theme); return; }
+    document.querySelectorAll("#book p").forEach(function(p){ p.classList.remove("now"); });
+    var el = G.$("p" + idx); el.classList.add("now"); el.scrollIntoView({ behavior: "smooth", block: "center" });
+    var i = idx; G.say(paras[i][1], function(){ if (idx === i && !paused) { idx++; setTimeout(read, 900); } }, rate);
+  }
+  G.$("go").onclick = function(){ G.audio(); paras = make(); idx = 0; paused = false; running = true; G.$("pick").style.display = "none"; G.$("book").style.display = "block"; G.$("ctl").style.display = "flex"; G.$("pause").style.display = ""; G.$("pause").textContent = "⏸ Pausa"; show(); read(); };
+  G.$("pause").onclick = function(){ paused = !paused; this.textContent = paused ? "▶ Continua" : "⏸ Pausa"; if (paused) G.hush(); else read(); };
+  G.$("again").onclick = function(){ G.hush(); running = false; paused = false; G.$("pick").style.display = "block"; G.$("book").style.display = "none"; G.$("ctl").style.display = "none"; window.scrollTo(0, 0); };
+  window.__story = function(th, c){ theme = th || theme; comp = c || null; return make().map(function(x){ return x[1]; }); };
+})();
+</script>
+</body></html>

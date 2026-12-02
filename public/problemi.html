@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#f57c00">
+<title>Problemi a voce</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#ffb74d,#aed581)}
+  #story{background:rgba(255,255,255,.85);border-radius:22px;padding:14px 16px;font-size:1.25rem;font-weight:700;color:#4e342e;text-align:center;max-width:92vw;line-height:1.35}
+  #pics{font-size:min(9vw,44px);line-height:1.15;text-align:center;max-width:92vw;letter-spacing:2px}
+  #pics .x{opacity:.25;text-decoration:line-through}
+  #pics .sep{display:inline-block;margin:0 6px;font-weight:900;color:#4e342e}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q">Ascolta la storia</div><div class="area"><div id="story"></div><div id="pics"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+  // oggetti: [singolare, plurale, emoji, femminile?]
+  var THINGS = [["mela","mele",0x1F34E,1],["caramella","caramelle",0x1F36C,1],["palloncino","palloncini",0x1F388,0],["biscotto","biscotti",0x1F36A,0],
+    ["macchinina","macchinine",0x1F697,1],["fiore","fiori",0x1F33C,0],["stella","stelle",0x2B50,1],["pesce","pesci",0x1F41F,0],["banana","banane",0x1F34C,1],
+    ["pallone","palloni",0x26BD,0],["conchiglia","conchiglie",0x1F41A,1],["fragola","fragole",0x1F353,1],["gelato","gelati",0x1F366,0],["libro","libri",0x1F4D5,0]];
+  var FRIENDS = ["la nonna","il nonno","la mamma","il papà","la maestra","un amico","un'amica"];
+  var game = new G.Game({ key: "problemi", levels: 3, round: round }), last = -1;
+  function others(){ var me = G.name(), a = []; try { JSON.parse(localStorage.getItem("giocatori") || "[]").forEach(function(p){ if (p.name && p.name !== me) a.push(p.name); }); } catch (e) {} return a; }
+  function hero(){ return G.name() || "Tu"; }
+  function friend(){ var o = others(); return o.length && Math.random() < 0.6 ? G.pick(o) : G.pick(FRIENDS); }
+  function n(k, t){ return (k === 1 ? (t[3] ? "una " : "un ") + t[0] : k + " " + t[1]); }
+  function pics(a, b, op, t){
+    var e = G.E(t[2]), h = "";
+    if (op === "+") { for (var i = 0; i < a; i++) h += e; h += '<span class="sep">+</span>'; for (i = 0; i < b; i++) h += e; }
+    else { for (var j = 0; j < a; j++) h += j >= a - b ? '<span class="x">' + e + "</span>" : e; }
+    G.$("pics").innerHTML = h;
+  }
+  function round(L){
+    var max = [5, 10, 20][L], op = L === 0 ? (Math.random() < 0.7 ? "+" : "-") : G.pick(["+", "-"]), t, a, b, ans, k;
+    do { k = G.rnd(THINGS.length); } while (k === last); last = k; t = THINGS[k];
+    if (op === "+") { a = 1 + G.rnd(max - 1); b = 1 + G.rnd(Math.max(1, max - a)); if (a + b > max) b = max - a; if (b < 1) { a = max - 1; b = 1; } ans = a + b; }
+    else { a = 2 + G.rnd(max - 1); b = 1 + G.rnd(a - 1); ans = a - b; }
+    var h = hero(), f = friend(), you = h === "Tu", txt, ask;
+    var fem = t[3];
+    if (op === "+") {
+      txt = G.pick([
+        (you ? "Hai " : h + " ha ") + n(a, t) + ". " + G.cap(f) + " " + (you ? "te ne regala " : "gliene regala ") + b + ".",
+        (you ? "Nel cestino hai " : "Nel cestino di " + h + (a === 1 ? " c'è " : " ci sono ")) + n(a, t) + ". Poi " + (you ? "ne trovi " : "ne trova ") + "altr" + (fem ? (b === 1 ? "a " : "e ") : (b === 1 ? "o " : "i ")) + b + "."
+      ]);
+      ask = "Quant" + (fem ? "e " : "i ") + t[1] + " " + (you ? "hai" : "ha " + h) + " adesso?";
+    } else {
+      txt = G.pick([
+        (you ? "Hai " : h + " ha ") + n(a, t) + ". Ne " + (you ? "regali " : "regala ") + b + " a " + f.replace(/^il /, "al ").replace(/^la /, "alla ").replace(/^un'/, "un'").replace(/^un /, "un ") + ".",
+        (you ? "Hai " : h + " ha ") + n(a, t) + ". " + G.cap(f) + " ne prende " + b + "."
+      ]);
+      ask = "Quant" + (fem ? "e " : "i ") + t[1] + " " + (you ? "ti restano" : "restano a " + h) + "?";
+    }
+    G.$("story").textContent = txt + " " + ask; G.$("pics").innerHTML = "";
+    if (L < 2) pics(a, b, op, t); // al livello 3 niente disegni: si fa a mente
+    var opts = [ans]; while (opts.length < 3) { var v = ans + G.pick([-2, -1, 1, 2, 3]); if (v >= 0 && opts.indexOf(v) < 0) opts.push(v); }
+    G.shuffle(opts);
+    game.choice(G.$("ans"), opts.map(function(v){ return { label: String(v), value: v }; }), ans,
+      function(){ return G.bravo() + (op === "+" ? a + " più " + b : a + " meno " + b) + " fa " + ans + "!"; },
+      function(it){ return it.value > ans ? "Sono di meno! Riprova." : "Sono di più! Riprova."; }, op);
+    game.ask("Ascolta la storia", txt + " " + ask);
+  }
+  G.start({ emoji: "🧮", title: "Problemi a voce", text: "Ascolta la storia e trova il numero giusto!", bg: "rgba(245,124,0,.97)", go: function(){ game.next(); } });
+})();
+</script>
+</body></html>

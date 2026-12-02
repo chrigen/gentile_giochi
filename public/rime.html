@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#8e24aa">
+<title>Rime e doppie</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#ba68c8,#4fc3f7)}
+  #card{background:#fff;border-radius:26px;padding:14px 26px;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.15)}
+  #card .e{font-size:min(26vw,120px);line-height:1.1}
+  #card .w{font-size:1.8rem;font-weight:900;color:#6a1b9a;letter-spacing:2px}
+  .a.word{font-size:1.5rem!important;letter-spacing:1px}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q">Rime e doppie</div><div class="area"><div id="card"><div class="e"></div><div class="w"></div></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+  // gruppi di parole che fanno rima: [parola, emoji]
+  var RIME = [
+    [["gatto",0x1F431],["piatto",0x1F37D],["matto",0x1F92A]],
+    [["cane",0x1F436],["pane",0x1F35E],["rane",0x1F438]],
+    [["mela",0x1F34E],["vela",0x26F5],["candela",0x1F56F]],
+    [["topo",0x1F42D],["dopo",0x23ED]],
+    [["luna",0x1F319],["culla",0x1F476],["duna",0x1F3DC]],
+    [["fiore",0x1F33C],["cuore",0x2764],["motore",0x1F697]],
+    [["pesce",0x1F41F],["cresce",0x1F331]],
+    [["sole",0x2600],["aiuole",0x1F337],["parole",0x1F4AC]],
+    [["stella",0x2B50],["padella",0x1F373],["sella",0x1F40E]],
+    [["mare",0x1F30A],["sciare",0x26F7],["nuotare",0x1F3CA]],
+    [["torta",0x1F382],["porta",0x1F6AA]],
+    [["nave",0x1F6A2],["chiave",0x1F511]],
+    [["casa",0x1F3E0],["vaso",0x1F3FA]],
+    [["lupo",0x1F43A],["cupo",0x1F327]],
+    [["rana",0x1F438],["banana",0x1F34C],["campana",0x1F514]],
+    [["orso",0x1F43B],["morso",0x1F9B7]],
+    [["treno",0x1F682],["fieno",0x1F33E]],
+    [["palla",0x26BD],["farfalla",0x1F98B],["gialla",0x1F49B]],
+    [["gelato",0x1F366],["prato",0x1F33F]],
+    [["topolino",0x1F42D],["bambino",0x1F466],["panino",0x1F96A]]
+  ];
+  // controllo che i gruppi facciano davvero rima (ultime 3 lettere uguali), tolgo gli intrusi
+  RIME = RIME.map(function(g){ var end = g[0][0].slice(-3); return g.filter(function(w){ return w[0].slice(-3) === end; }); }).filter(function(g){ return g.length >= 2; });
+  // doppie: [giusta, sbagliata, emoji]
+  var DOP = [["gatto","gato",0x1F431],["palla","pala",0x26BD],["mamma","mama",0x1F469],["pappà","papà",0x1F468],["nonno","nono",0x1F474],["tetto","teto",0x1F3E0],
+    ["pizza","piza",0x1F355],["mucca","muca",0x1F404],["sacco","saco",0x1F45C],["gallo","galo",0x1F413],["latte","late",0x1F95B],["letto","leto",0x1F6CF],
+    ["cappello","capello",0x1F3A9],["farfalla","farfala",0x1F98B],["stella","stela",0x2B50],["occhio","ochio",0x1F441],["pollo","polo",0x1F357],["tazza","taza",0x2615],
+    ["torre","tore",0x1F3F0],["carro","caro",0x1F6D2],["bottone","botone",0x1F518],["cavallo","cavalo",0x1F40E],["coniglio","conniglio",0x1F430],["sole","solle",0x2600],
+    ["pane","panne",0x1F35E],["mela","mella",0x1F34E],["naso","nasso",0x1F443],["luna","lunna",0x1F319],["topo","toppo",0x1F42D],["rana","ranna",0x1F438]];
+  DOP = DOP.filter(function(d){ return d[0] !== "pappà"; });
+  var ALL = []; RIME.forEach(function(g){ g.forEach(function(w){ ALL.push(w); }); });
+  var game = new G.Game({ key: "rime", levels: 3, round: round }), lastW = "";
+  function card(e, w){ var c = G.$("card"); c.querySelector(".e").textContent = G.E(e); c.querySelector(".w").textContent = w; G.again(c); }
+  function rima(){
+    var g; do { g = G.pick(RIME); } while (g[0][0] === lastW); lastW = g[0][0];
+    var pair = G.shuffle(g.slice()), base = pair[0], ok = pair[1], end = base[0].slice(-3);
+    var wrong = G.shuffle(ALL.filter(function(w){ return w[0].slice(-3) !== end && w[0].slice(-2) !== end.slice(-2); })).slice(0, 2);
+    card(base[1], base[0].toUpperCase());
+    var items = G.shuffle([ok].concat(wrong)).map(function(w){ return { label: G.E(w[1]) + " " + w[0], value: w[0] }; });
+    game.choice(G.$("ans"), items, ok[0], function(){ return G.bravo() + base[0] + " e " + ok[0] + " fanno rima!"; },
+      function(it){ return it.value + " non fa rima con " + base[0] + ". Ascolta la fine: " + base[0] + "!"; }, "rima");
+    game.ask("Cosa fa rima con " + base[0].toUpperCase() + "?", "Quale parola fa rima con " + base[0] + "?");
+  }
+  function doppia(){
+    var d; do { d = G.pick(DOP); } while (d[0] === lastW); lastW = d[0];
+    card(d[2], "?");
+    var items = G.shuffle([{ label: d[0].toUpperCase(), value: d[0] }, { label: d[1].toUpperCase(), value: d[1] }]);
+    game.choice(G.$("ans"), items, d[0], function(){ return G.bravo() + d[0] + " si scrive così!"; },
+      function(){ var dbl = /(.)\1/.test(d[0]); return dbl ? "Ascolta bene: " + d[0] + ". Si sente la lettera più forte, ci vuole la doppia!" : "Ascolta bene: " + d[0] + ". Qui non c'è la doppia!"; }, "doppie");
+    G.$("ans").querySelectorAll(".a").forEach(function(b){ b.classList.add("word"); });
+    game.ask("Come si scrive?", "Come si scrive " + d[0] + "? Ascolta bene: " + d[0] + "!");
+  }
+  function round(L){ var r = [0.85, 0.5, 0.35][L]; (Math.random() < r ? rima : doppia)(); }
+  G.start({ emoji: "🎵", title: "Rime e doppie", text: "Trova le parole che fanno rima e scegli come si scrive!", bg: "rgba(142,36,170,.97)", go: function(){ game.next(); } });
+})();
+</script>
+</body></html>

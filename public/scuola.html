@@ -151,7 +151,7 @@
     if (s.stars >= G.STARS) {
       s.stars = 0; var up = s.level < 2; s.level = Math.min(s.level + 1, 2); save(); drawStars();
       $("winT").textContent = up ? "Hai vinto una coppa! Livello " + (s.level + 1) + "!" : "Hai vinto una coppa!";
-      G.say(msg + " Hai vinto una coppa!", function(){ $("win").style.display = "flex"; confetti(); confetti(); });
+      G.say(msg + " Hai vinto una coppa!", function(){ $("win").style.display = "flex"; confetti(); confetti(); G.awardToast(); });
     } else { save(); drawStars(); G.say(msg, function(){ setTimeout(round, 600); }); }
   }
   // bottoni a scelta: opts = [{label, value, speak}], correct = value

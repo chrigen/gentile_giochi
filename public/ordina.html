@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#f4511e">
+<title>Mettili in fila</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#ffcc80,#ef9a9a)}
+  #slots,#pile{display:flex;gap:8px;justify-content:center;align-items:flex-end;flex-wrap:wrap;width:100%;max-width:640px;min-height:min(26vw,130px)}
+  #slots{background:rgba(255,255,255,.5);border-radius:22px;padding:10px}
+  .sl{width:min(17vw,90px);height:min(22vw,120px);border:3px dashed rgba(255,255,255,.95);border-radius:16px;display:flex;align-items:flex-end;justify-content:center}
+  .ob{border:0;background:none;line-height:1;padding:0;display:flex;align-items:flex-end;justify-content:center;min-width:min(17vw,90px);height:min(22vw,120px)}
+  .ob.num{background:#fff;border-radius:18px;font-weight:900;color:#37474f;font-family:inherit;box-shadow:0 5px 0 rgba(0,0,0,.15);align-items:center;font-size:min(10vw,48px);height:min(17vw,90px)}
+  .arrow{color:#fff;font-weight:900;font-size:1.2rem;text-shadow:0 2px 0 rgba(0,0,0,.2)}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div class="arrow" id="arrow"></div><div id="slots"></div><div style="height:16px"></div><div id="pile"></div></div></div>
+<script>
+(function(){
+  var OBJ = [0x1F43B,0x1F333,0x1F388,0x1F34E,0x2B50,0x1F422,0x1F3E0,0x1F98B,0x1F697,0x1F42C];
+  var game = new G.Game({ key: "ordina", levels: 3, round: round }), order = [], pos = 0, mode = "";
+  function round(L){
+    var n = [3, 4, 5][L], sl = G.$("slots"), pile = G.$("pile"); sl.innerHTML = ""; pile.innerHTML = ""; pos = 0;
+    mode = L === 2 && Math.random() < 0.5 ? "num" : (L >= 1 && Math.random() < 0.4 ? "down" : "up");
+    for (var i = 0; i < n; i++) { var d = document.createElement("div"); d.className = "sl"; sl.appendChild(d); }
+    var items = [];
+    if (mode === "num") { var used = {}; while (items.length < n) { var v = 1 + G.rnd(20); if (!used[v]) { used[v] = 1; items.push(v); } } order = items.slice().sort(function(a, b){ return a - b; }); }
+    else { var cp = G.pick(OBJ); for (var j = 0; j < n; j++) items.push(j); order = mode === "up" ? items.slice() : items.slice().reverse(); items = items.map(function(k){ return { k: k, cp: cp }; }); order = order.map(function(k){ return items[k]; }); }
+    G.$("arrow").textContent = mode === "down" ? "dal più GRANDE ➜ al più piccolo" : mode === "num" ? "dal più piccolo ➜ al più grande" : "dal più piccolo ➜ al più GRANDE";
+    G.shuffle(items.slice()).forEach(function(it){
+      var b = document.createElement("button");
+      if (mode === "num") { b.className = "ob num pop"; b.textContent = it; }
+      else { b.className = "ob pop"; b.textContent = G.E(it.cp); b.style.fontSize = "calc(min(5vw,24px) + " + (it.k * (14 / (n - 1)) * 1.2) + "vmin)"; }
+      b.onclick = function(){ tap(b, it); };
+      pile.appendChild(b);
+    });
+    var t = mode === "num" ? "Metti i numeri in fila, dal più piccolo al più grande!" : mode === "up" ? "Mettili in fila: prima il più piccolo, poi quelli più grandi!" : "Mettili in fila: prima il più grande, poi quelli più piccoli!";
+    game.ask(mode === "num" ? "Metti in fila i numeri!" : "Mettili in fila!", t);
+  }
+  function tap(b, it){
+    if (game.busy) return;
+    if (it === order[pos]) {
+      G.$("slots").children[pos].appendChild(b); b.onclick = null; pos++; G.blip(pos);
+      if (pos === order.length) game.win(G.bravo() + "Sono tutti in fila!", mode);
+    } else { G.again(b, "shake"); game.wrong(mode === "num" ? "No, cerca il numero più piccolo che è rimasto!" : mode === "up" ? "No, cerca il più piccolo che è rimasto!" : "No, cerca il più grande che è rimasto!", mode); }
+  }
+  G.start({ emoji: "📏", title: "Mettili in fila", text: "Dal più piccolo al più grande!", bg: "rgba(244,81,30,.97)", go: function(){ game.next(); } });
+})();
+</script>
+</body></html>

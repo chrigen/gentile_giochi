@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#00897b">
+<title>Cosa viene dopo?</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#4db6ac,#fff176)}
+  #row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;background:rgba(255,255,255,.6);border-radius:22px;padding:12px;max-width:96vw}
+  .it{font-size:min(11vw,52px);line-height:1;width:min(13vw,64px);height:min(13vw,64px);display:flex;align-items:center;justify-content:center;border-radius:14px}
+  .it.q{background:#fff;border:4px dashed #00897b;color:#00897b;font-weight:900}
+  .it.num{font-weight:900;color:#37474f;background:#fff}
+  .dot{width:72%;height:72%;border-radius:50%}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q">Cosa viene dopo?</div><div class="area"><div id="row"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+  var EMO = [[0x1F34E,0x1F34C,0x1F347],[0x1F436,0x1F431,0x1F42D],[0x2B50,0x1F319,0x2600],[0x1F697,0x1F68C,0x1F6B2],[0x1F33C,0x1F343,0x1F344],[0x1F41F,0x1F419,0x1F422]];
+  var COLS = ["#e53935","#1e88e5","#fdd835","#43a047","#8e24aa"];
+  var PAT = { 0: ["AB", "AB", "AAB"], 1: ["AAB", "ABB", "ABC", "AB"], 2: ["ABC", "AABB", "ABBC", "NUM"] };
+  var game = new G.Game({ key: "sequenze", levels: 3, round: round }), last = "";
+  function cell(sym, cls){ var d = document.createElement("div"); d.className = "it pop " + (cls || ""); if (sym && sym.c) { var o = document.createElement("div"); o.className = "dot"; o.style.background = sym.c; d.appendChild(o); } else d.textContent = sym; return d; }
+  function round(L){
+    var p; do { p = G.pick(PAT[L]); } while (p === last && PAT[L].length > 1); last = p;
+    var row = G.$("row"); row.innerHTML = "";
+    if (p === "NUM") { // numeri che crescono
+      var st = G.pick([1, 2, 5, 10]), a = G.rnd(3) * st + st, seq = []; for (var i = 0; i < 4; i++) seq.push(a + i * st);
+      var ans = a + 4 * st; seq.forEach(function(n){ row.appendChild(cell(String(n), "num")); }); row.appendChild(cell("?", "q"));
+      var opts = [ans, ans + st, ans - 1 === seq[3] ? ans + 2 : ans - 1].filter(function(v, i, s){ return s.indexOf(v) === i; }); while (opts.length < 3) opts.push(ans + st * 2);
+      game.ask("Che numero viene dopo?", "Guarda i numeri. Che numero viene dopo?");
+      game.choice(G.$("ans"), G.shuffle(opts).map(function(v){ return { label: String(v), value: v }; }), ans, G.bravo() + "Viene il " + ans + "!", function(){ return "No, guarda bene di quanto crescono i numeri. Riprova!"; }, "numeri");
+      return;
+    }
+    var useCol = Math.random() < 0.35, set = useCol ? G.shuffle(COLS.slice()).slice(0, 3).map(function(c){ return { c: c }; }) : G.pick(EMO).map(function(c){ return G.E(c); });
+    var unit = p.split("").map(function(ch){ return set[ch.charCodeAt(0) - 65]; }), shown = [], reps = unit.length <= 2 ? 3 : 2;
+    for (var r = 0; r < reps; r++) shown = shown.concat(unit);
+    var cut = shown.length - 1 - G.rnd(unit.length > 2 ? 1 : 1); var answer = shown[cut]; shown = shown.slice(0, cut);
+    shown.forEach(function(s){ row.appendChild(cell(s)); }); row.appendChild(cell("?", "q"));
+    var used = unit.filter(function(v, i, s){ return s.indexOf(v) === i; }), extra = set.filter(function(v){ return used.indexOf(v) < 0; });
+    var opts = used.slice(); if (opts.length < 3 && extra.length) opts.push(extra[0]); if (opts.length < 3) opts.push(useCol ? { c: COLS[4] } : G.E(0x1F388));
+    game.ask("Cosa viene dopo?", "Guarda bene la fila. Cosa viene dopo?");
+    var box = G.$("ans"); box.innerHTML = ""; box.className = "ans";
+    G.shuffle(opts).forEach(function(o){
+      var b = document.createElement("button"); b.className = "a emo"; if (o.c) { b.innerHTML = '<div class="dot" style="width:60%;height:60%;margin:auto;border-radius:50%;background:' + o.c + '"></div>'; } else b.textContent = o;
+      b.onclick = function(){ if (game.busy || b.classList.contains("no")) return;
+        if (o === answer) { b.classList.add("ok"); var q = row.querySelector(".q"); q.className = "it pop"; q.innerHTML = b.innerHTML; game.win(G.bravo() + "Hai capito la regola!", p); }
+        else { b.classList.add("no"); game.wrong("No, ripeti la fila a voce e trova la regola!", p); } };
+      box.appendChild(b);
+    });
+  }
+  G.start({ emoji: "🔁", title: "Cosa viene dopo?", text: "Guarda la fila e trova cosa manca!", bg: "rgba(0,137,123,.97)", go: function(){ game.next(); } });
+})();
+</script>
+</body></html>

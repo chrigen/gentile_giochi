@@ -198,7 +198,7 @@
       st.stars++;
       if (st.stars >= G.STARS) {
         st.stars = 0; st.level = Math.min(st.level + 1, 2); save(); drawStars();
-        G.say(BR() + r[1] + " come " + r[2] + "! Hai vinto una coppa!", function(){ $("win").style.display = "flex"; confetti(); confetti(); });
+        G.say(BR() + r[1] + " come " + r[2] + "! Hai vinto una coppa!", function(){ $("win").style.display = "flex"; confetti(); confetti(); G.awardToast(); });
       } else {
         save(); drawStars(); G.say(BR() + r[1] + " come " + r[2] + "!", function(){ setTimeout(round, 600); });
       }

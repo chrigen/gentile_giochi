@@ -88,6 +88,16 @@
     // se il telefono non avvisa la fine della frase, controllo io quando smette di parlare
     if (then) poll = setInterval(function(){ var el = Date.now() - t0; if ((el > 1200 && !speechSynthesis.speaking && !speechSynthesis.pending) || el > 4000 + len * 150) fin(); }, 250);
   };
+  var voices = {};
+  G.sayLang = function(t, lang, then){
+    var done = false, poll = null, t0 = Date.now();
+    function fin(){ if (!done) { done = true; if (poll) clearInterval(poll); if (then) then(); } }
+    if (!("speechSynthesis" in window)) { setTimeout(fin, 50); return; }
+    if (!voices[lang]) { try { var v = speechSynthesis.getVoices(), best = null; for (var i = 0; i < v.length; i++) if (v[i].lang.replace("_", "-").toLowerCase().indexOf(lang.toLowerCase()) === 0) { best = best || v[i]; if (/google|samantha|daniel|serena/i.test(v[i].name)) { best = v[i]; break; } } voices[lang] = best; } catch (e) {} }
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(t); u.lang = lang; if (voices[lang]) u.voice = voices[lang]; u.rate = 0.85; u.onend = fin; u.onerror = fin; speechSynthesis.speak(u);
+    if (then) poll = setInterval(function(){ var el = Date.now() - t0; if ((el > 1200 && !speechSynthesis.speaking && !speechSynthesis.pending) || el > 4000 + t.length * 150) fin(); }, 250);
+  };
   G.hush = function(){ try { speechSynthesis.cancel(); } catch (e) {} };
 
   // ---- ascolto (riconoscimento vocale) ----
@@ -168,6 +178,37 @@
   // apre una cosa riservata ai genitori: se il PIN e' stato inserito da poco non lo richiede
   G.parents = function(onOk, onCancel){ if (G.pinOk()) onOk(); else G.askPin({ onOk: onOk, onCancel: onCancel }); };
 
+  // ---- album degli adesivi: ogni coppa ne regala uno ----
+  G.STICKERS = [0x1F981,0x1F42F,0x1F43C,0x1F428,0x1F98A,0x1F43B,0x1F430,0x1F438,0x1F984,0x1F992,0x1F993,0x1F418,0x1F42C,0x1F433,0x1F419,0x1F988,0x1F422,0x1F98B,0x1F41E,0x1F41D,
+    0x1F996,0x1F995,0x1F409,0x1F98E,0x1F40A,0x1F427,0x1F989,0x1F99C,0x1F9A9,0x1F99A,
+    0x1F697,0x1F3CE,0x1F693,0x1F692,0x1F691,0x1F69C,0x1F682,0x2708,0x1F681,0x1F680,0x1F6F8,0x26F5,0x1F6A2,0x1F3CD,
+    0x1F680,0x1FA90,0x1F319,0x2B50,0x1F308,0x2600,0x26C4,0x1F30B,
+    0x1F355,0x1F366,0x1F369,0x1F36D,0x1F382,0x1F353,0x1F349,0x1F34C,
+    0x26BD,0x1F3C0,0x1F3A8,0x1F3B8,0x1F941,0x1F451,0x1F48E,0x1F3F0,0x1F3A0,0x1F9F8];
+  G.STICKERS = G.STICKERS.filter(function(c, i){ return G.STICKERS.indexOf(c) === i; });
+  G.album = function(){ return G.load("album", { have: [] }); };
+  G.award = function(){
+    var a = G.album(), left = G.STICKERS.filter(function(c){ return a.have.indexOf(c) < 0; });
+    var c = left.length ? G.pick(left) : G.pick(G.STICKERS); if (a.have.indexOf(c) < 0) a.have.push(c);
+    G.save("album", a); return G.E(c);
+  };
+  G.toast = function(html, ms){
+    var t = document.createElement("div"); t.style.cssText = "position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);z-index:120;background:#fff;color:#333;border-radius:22px;padding:12px 22px;font:800 1.1rem system-ui;box-shadow:0 8px 24px rgba(0,0,0,.25);text-align:center;animation:pop .35s";
+    t.innerHTML = html; document.body.appendChild(t); setTimeout(function(){ t.remove(); }, ms || 3500);
+  };
+  // da chiamare quando si vince una coppa: regala un adesivo e lo mostra
+  G.awardToast = function(){ var s = G.award(); G.toast('<div style="font-size:3rem;line-height:1">' + s + '</div>Nuovo adesivo per il tuo album!', 4000); return s; };
+
+  // ---- trascinamento (dito o mouse) ----
+  G.drag = function(el, onDrop){
+    var sx, sy, ox, oy, on = false;
+    el.style.touchAction = "none";
+    el.addEventListener("pointerdown", function(e){ on = true; el.setPointerCapture(e.pointerId); sx = e.clientX; sy = e.clientY; var r = el.getBoundingClientRect(); ox = r.left; oy = r.top; el.style.zIndex = 20; el.style.transition = "none"; });
+    el.addEventListener("pointermove", function(e){ if (!on) return; el.style.transform = "translate(" + (e.clientX - sx) + "px," + (e.clientY - sy) + "px) scale(1.08)"; });
+    function end(e){ if (!on) return; on = false; el.style.zIndex = ""; el.style.transition = "transform .2s"; var ok = onDrop(e.clientX, e.clientY, el); if (!ok) el.style.transform = ""; }
+    el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+  };
+
   // ---- schermata iniziale "Gioca" ----
   G.start = function(opt){
     var o = document.createElement("div"); o.className = "overlay"; o.id = "gStart"; o.style.background = opt.bg || "rgba(79,195,247,.97)";
@@ -198,7 +239,8 @@
     g.cup = function(sub){
       var w = G.$("gWin");
       if (!w) { w = document.createElement("div"); w.id = "gWin"; w.className = "overlay"; w.innerHTML = '<div class="big">🏆</div><h2>Hai vinto una coppa!</h2><p style="color:#5d4037;font-size:1.4rem;font-weight:800"></p><button class="play">▶ ANCORA</button>'; document.body.appendChild(w); }
-      w.querySelector("p").textContent = sub || "";
+      var st = G.award();
+      w.querySelector("p").innerHTML = (sub ? sub + "<br>" : "") + '<span style="font-size:3.2rem;line-height:1.2">' + st + '</span><br><span style="font-size:1rem">Nuovo adesivo per il tuo album!</span>';
       w.querySelector("button").onclick = function(){ w.style.display = "none"; g.next(); };
       w.style.display = "flex"; G.confetti(); G.confetti();
     };

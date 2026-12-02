@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#ff7043">
+<title>Il mio album</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  html,body{overflow:auto}
+  body{background:linear-gradient(160deg,#ffab91,#ce93d8);min-height:100%}
+  .wrap{padding:calc(env(safe-area-inset-top) + 76px) 12px 40px;display:flex;flex-direction:column;align-items:center;gap:14px}
+  #count{color:#fff;font-weight:900;font-size:1.3rem;text-shadow:0 2px 0 rgba(0,0,0,.2)}
+  #bar{width:min(90vw,420px);height:18px;background:rgba(255,255,255,.5);border-radius:99px;overflow:hidden}
+  #bar div{height:100%;background:#43a047;border-radius:99px}
+  #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:10px;width:100%;max-width:620px}
+  .st{aspect-ratio:1;border:0;border-radius:18px;background:#fff;font-size:2.4rem;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 rgba(0,0,0,.12)}
+  .st.no{background:rgba(255,255,255,.35);box-shadow:none}
+  .st.no span{filter:brightness(0);opacity:.18}
+  .st.yes:active{transform:scale(1.2) rotate(-8deg)}
+  .note{color:#fff;text-align:center;max-width:380px}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div></div><div></div></div>
+<div class="wrap">
+  <h2 id="title">Il mio album</h2>
+  <div id="count"></div><div id="bar"><div></div></div>
+  <div class="note">Ogni coppa che vinci in un gioco ti regala un adesivo nuovo!</div>
+  <div id="grid"></div>
+</div>
+<script>
+(function(){
+  var a = G.album(), n = G.name(), have = a.have.length, tot = G.STICKERS.length;
+  G.$("title").textContent = n ? "L'album di " + n : "Il mio album";
+  G.$("count").textContent = have + " adesivi su " + tot;
+  G.$("bar").firstChild.style.width = Math.round(have / tot * 100) + "%";
+  G.STICKERS.forEach(function(c){
+    var b = document.createElement("button"), own = a.have.indexOf(c) >= 0;
+    b.className = "st " + (own ? "yes" : "no"); b.innerHTML = "<span></span>"; b.firstChild.textContent = G.E(c);
+    b.onclick = function(){ G.audio(); if (own) { G.blip(G.rnd(8)); G.again(b); } else G.say("Questo adesivo ancora non ce l'hai. Vinci una coppa per trovarlo!"); };
+    G.$("grid").appendChild(b);
+  });
+  if (!have) G.$("count").textContent = "Ancora nessun adesivo: gioca e vinci una coppa!";
+})();
+</script>
+</body></html>

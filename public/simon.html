@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#c62828">
+<title>Simon dice</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#ef5350,#ffca28)}
+  #cmd{background:#fff;border-radius:28px;padding:14px 22px;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.15);max-width:92vw}
+  #cmd .e{font-size:min(30vw,140px);line-height:1.1}
+  #cmd .s{font-size:1.2rem;font-weight:900;color:#c62828;min-height:1.4em}
+  #cmd .t{font-size:1.9rem;font-weight:900;color:#333}
+  #meter{width:80vw;max-width:420px;height:22px;background:rgba(255,255,255,.4);border-radius:11px;overflow:hidden}
+  #meter div{height:100%;width:0;background:#43a047;border-radius:11px;transition:width .15s}
+  #time{color:#fff;font:900 1.4rem system-ui}
+  #manual{display:none}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q">Simon dice</div><div class="area"><div id="cmd"><div class="s"></div><div class="e"></div><div class="t"></div></div><div id="meter"><div></div></div><div id="time"></div><button class="btn" id="manual">✔️ Fatto!</button></div></div>
+<script>
+(function(){
+  // azioni: misurate con i sensori del telefono tenuto in mano
+  var A = {
+    salta: { e: 0x1F998, t: "Salta!", say: "salta", need: 1 },
+    gira: { e: 0x1F300, t: "Gira su te stesso!", say: "gira su te stesso", need: 300 },
+    scuoti: { e: 0x1F483, t: "Scuoti il telefono!", say: "scuoti il telefono", need: 8 },
+    corri: { e: 0x1F3C3, t: "Corri sul posto!", say: "corri sul posto", need: 12 },
+    fermo: { e: 0x1F5FF, t: "Fermo come una statua!", say: "stai fermo come una statua", need: 3000 },
+    alza: { e: 0x1F64C, t: "Alza il telefono in alto!", say: "alza il telefono in alto", need: 1 }
+  };
+  var LV = [["salta","gira","scuoti","fermo","corri","alza"], ["salta","gira","scuoti","fermo","corri","alza"], ["salta","gira","scuoti","fermo","corri","alza"]];
+  var TRICK = [0, 0.3, 0.4]; // probabilità del comando "senza Simon dice"
+  var game = new G.Game({ key: "simon", levels: 3, round: round });
+  var cur = null, simon = true, prog = 0, started = 0, still = 0, lastPeak = 0, rot = 0, lastT = 0, moved = 0, upAcc = 0, sensors = false, sawEvent = false, tmr = null, act = false, TIME = 8000;
+  function fem(){ return G.sex() === "f"; }
+  function meter(p){ G.$("meter").firstChild.style.width = Math.min(100, p * 100) + "%"; }
+  function onMotion(dyn, rr, upDyn){
+    sawEvent = true; if (!act || !cur || game.busy) return;
+    var now = Date.now(), dt = lastT ? Math.min(0.2, (now - lastT) / 1000) : 0; lastT = now;
+    if (dyn > 3) moved = now;
+    var k = cur.k;
+    if (k === "salta" && dyn > 11) { prog = 1; }
+    if (k === "alza" && upDyn > 4) { prog = 1; }
+    if (k === "gira") { rot += rr * dt; prog = rot / A.gira.need; }
+    if ((k === "scuoti" || k === "corri") && dyn > (k === "scuoti" ? 9 : 4.5) && now - lastPeak > (k === "scuoti" ? 90 : 220)) { lastPeak = now; still++; prog = still / A[k].need; }
+    if (k === "fermo") { if (dyn > 3.2) { started = now; } prog = (now - started) / A.fermo.need; }
+    meter(prog);
+    if (simon && prog >= 1) done();
+    if (!simon && dyn > 6) { act = false; clearTimeout(tmr); game.wrong("Ops! Simon non l'ha detto! Hai " + (k === "fermo" ? "mosso" : "fatto") + " " + (k === "fermo" ? "il telefono" : "la mossa") + ". Riprova!", "trucco"); setTimeout(game.next, 3500); }
+  }
+  window.addEventListener("devicemotion", function(e){
+    var a = e.accelerationIncludingGravity, b = e.acceleration, r = e.rotationRate || {}, dyn, up = 0;
+    if (b && b.x !== null && b.x !== undefined) { dyn = Math.hypot(b.x || 0, b.y || 0, b.z || 0); up = Math.abs(b.y || 0) + Math.abs(b.z || 0); }
+    else if (a) { dyn = Math.abs(Math.hypot(a.x || 0, a.y || 0, a.z || 0) - 9.81); up = dyn; } else return;
+    var rr = Math.max(Math.abs(r.alpha || 0), Math.abs(r.beta || 0), Math.abs(r.gamma || 0));
+    onMotion(dyn, rr, up);
+  });
+  window.__motion = onMotion;
+  function done(){ act = false; clearTimeout(tmr); meter(1); if (navigator.vibrate) navigator.vibrate(120); game.win(G.bravo() + G.pick(["Che mossa!", "Perfetto!", "Proprio così!"]), cur.k, 700); }
+  G.$("manual").onclick = function(){ if (act && simon) done(); };
+  function round(L){
+    var k; do { k = G.pick(LV[L]); } while (cur && k === cur.k); cur = { k: k }; var a = A[k];
+    simon = !(Math.random() < TRICK[L]); prog = 0; rot = 0; still = 0; lastPeak = 0; lastT = 0; started = Date.now(); act = false; meter(0);
+    var c = G.$("cmd"); c.querySelector(".s").textContent = simon ? "Simon dice:" : ""; c.querySelector(".e").textContent = G.E(a.e); c.querySelector(".t").textContent = a.t.replace("Fermo", fem() ? "Ferma" : "Fermo"); G.again(c);
+    G.$("time").textContent = "";
+    var sayT = (simon ? "Simon dice: " : "") + a.say.replace("fermo", fem() ? "ferma" : "fermo") + "!";
+    G.$("q").textContent = simon ? "Simon dice!" : "Attenzione!";
+    game.qText = sayT;
+    G.say(sayT, function(){
+      act = true; started = Date.now(); clearTimeout(tmr);
+      if (!sensors && !sawEvent) G.$("manual").style.display = simon ? "inline-block" : "none";
+      var t0 = Date.now(); (function cd(){ if (!act) { G.$("time").textContent = ""; return; } var left = Math.ceil((TIME - (Date.now() - t0)) / 1000); G.$("time").textContent = left > 0 ? "⏱️ " + left : ""; if (left > 0) tmr = setTimeout(cd, 250); else timeout(); })();
+    });
+  }
+  function timeout(){
+    act = false; if (game.busy) return;
+    if (!simon) { game.win("Bravissim" + (fem() ? "a" : "o") + "! Simon non l'aveva detto e tu non ti sei fatt" + (fem() ? "a" : "o") + " ingannare!", "trucco", 700); }
+    else { game.wrong("Tempo scaduto! Prova ancora, più forte!", cur.k); setTimeout(game.next, 2800); }
+  }
+  function begin(){
+    sensors = typeof DeviceMotionEvent !== "undefined";
+    var go = function(){ G.say("Tieni il telefono in mano e ascolta bene. Fai la mossa solo se Simon lo dice!", function(){ game.next(); }); };
+    if (sensors && typeof DeviceMotionEvent.requestPermission === "function") DeviceMotionEvent.requestPermission().then(go).catch(go); else go();
+    setTimeout(function(){ if (!sawEvent) sensors = false; }, 1500);
+  }
+  G.start({ emoji: "🙋", title: "Simon dice", text: "Tieni il telefono in mano: salta, gira, scuoti... ma solo se Simon lo dice!", bg: "rgba(198,40,40,.97)", go: begin });
+})();
+</script>
+</body></html>

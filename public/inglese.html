@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1565c0">
+<title>Primo inglese</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#1e88e5,#e53935)}
+  #big{background:#fff;border-radius:26px;padding:10px 26px;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.15);min-width:60vw}
+  #big .e{font-size:min(24vw,110px);line-height:1.1}
+  #big .w{font-size:2rem;font-weight:900;color:#1565c0}
+  #say{font-size:1.2rem}
+  #cats{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+  #cats button{border:0;border-radius:14px;padding:6px 12px;font-weight:800;font-size:1rem;background:rgba(255,255,255,.35);color:#fff}
+  #cats button.on{background:#fff;color:#1565c0}
+  .sw{display:inline-block;width:60%;height:60%;border-radius:50%;border:3px solid rgba(0,0,0,.15)}
+  .a.word{font-size:1.4rem!important}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q">Primo inglese</div><div id="cats"></div><div class="area"><div id="big"><div class="e"></div><div class="w"></div></div><button class="btn" id="say">🇬🇧 Ascolta</button></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+  // [inglese, italiano (con articolo), emoji o colore]
+  var CAT = {
+    colori: [["red","rosso","#e53935"],["blue","blu","#1e88e5"],["yellow","giallo","#fdd835"],["green","verde","#43a047"],["orange","arancione","#fb8c00"],["pink","rosa","#f48fb1"],["purple","viola","#8e24aa"],["black","nero","#212121"],["white","bianco","#ffffff"],["brown","marrone","#795548"]],
+    numeri: [["one","uno",1],["two","due",2],["three","tre",3],["four","quattro",4],["five","cinque",5],["six","sei",6],["seven","sette",7],["eight","otto",8],["nine","nove",9],["ten","dieci",10]],
+    animali: [["dog","il cane",0x1F436],["cat","il gatto",0x1F431],["fish","il pesce",0x1F41F],["bird","l'uccellino",0x1F426],["cow","la mucca",0x1F42E],["horse","il cavallo",0x1F434],["pig","il maiale",0x1F437],["duck","la papera",0x1F986],["lion","il leone",0x1F981],["frog","la rana",0x1F438],["rabbit","il coniglio",0x1F430],["elephant","l'elefante",0x1F418]],
+    frutta: [["apple","la mela",0x1F34E],["banana","la banana",0x1F34C],["orange","l'arancia",0x1F34A],["strawberry","la fragola",0x1F353],["grapes","l'uva",0x1F347],["pear","la pera",0x1F350],["cherry","la ciliegia",0x1F352],["lemon","il limone",0x1F34B],["watermelon","l'anguria",0x1F349],["peach","la pesca",0x1F351]],
+    saluti: [["hello","ciao",0x1F44B],["goodbye","arrivederci",0x1F44B],["thank you","grazie",0x1F64F],["yes","sì",0x1F44D],["no","no",0x1F44E],["please","per favore",0x1F97A],["good night","buonanotte",0x1F319],["good morning","buongiorno",0x1F305]]
+  };
+  CAT.saluti = CAT.saluti.filter(function(w){ return w[0] !== "goodbye"; });
+  var NAMES = { colori: "🎨 Colori", numeri: "🔢 Numeri", animali: "🐶 Animali", frutta: "🍎 Frutta", saluti: "👋 Saluti" };
+  var cat = G.load("inglese-cat", { c: "tutto" }).c, cur = null, last = "";
+  var game = new G.Game({ key: "inglese", levels: 3, round: round });
+  var cb = G.$("cats");
+  ["tutto"].concat(Object.keys(CAT)).forEach(function(k){ var b = document.createElement("button"); b.textContent = k === "tutto" ? "⭐ Tutto" : NAMES[k]; b.dataset.k = k; b.onclick = function(){ cat = k; G.save("inglese-cat", { c: k }); mark(); game.next(); }; cb.appendChild(b); });
+  function mark(){ cb.querySelectorAll("button").forEach(function(b){ b.classList.toggle("on", b.dataset.k === cat); }); }
+  mark();
+  function pic(w, c){ // emoji, numero o pallino di colore
+    if (typeof w[2] === "string") return null;
+    if (c === "numeri") return String(w[2]);
+    return G.E(w[2]);
+  }
+  function en(t, then){ G.sayLang(t, "en-GB", then); }
+  G.$("say").onclick = function(){ if (cur) en(cur[0]); };
+  G.$("rep").onclick = function(){ if (cur) G.say(game.qText, function(){ en(cur[0]); }); };
+  function itName(w){ return w[1].replace(/^(il|la|lo|l'|i|gli|le) ?/, ""); }
+  function round(L){
+    var c = cat === "tutto" ? G.pick(Object.keys(CAT).filter(function(k){ return L > 0 || k !== "saluti"; })) : cat, list = CAT[c];
+    do { cur = G.pick(list); } while (cur[0] === last); last = cur[0];
+    var wrong = G.shuffle(list.filter(function(w){ return w !== cur; })).slice(0, L === 0 ? 2 : 3), items = G.shuffle([cur].concat(wrong));
+    var big = G.$("big"), e = big.querySelector(".e"), wEl = big.querySelector(".w");
+    var mode = L === 0 ? "ascolta" : L === 1 ? (Math.random() < 0.6 ? "ascolta" : "leggi") : (Math.random() < 0.5 ? "ascolta" : "leggi");
+    var ok = function(){ return G.bravo() + G.cap(cur[0]) + " vuol dire " + itName(cur) + "!"; };
+    if (mode === "ascolta") { // senti la parola in inglese e scegli la figura
+      e.textContent = G.E(0x1F442); wEl.textContent = L === 0 ? cur[0] : "?";
+      game.choice(G.$("ans"), items.map(function(w){ var p = pic(w, c); return { label: p || "", value: w[0], emo: !!p && c !== "numeri", col: typeof w[2] === "string" ? w[2] : null }; }), cur[0], ok,
+        function(it){ var w = list.filter(function(x){ return x[0] === it.value; })[0]; return "No, quello è " + itName(w) + ", in inglese " + w[0] + ". Ascolta ancora!"; }, c);
+      G.$("ans").querySelectorAll(".a").forEach(function(b, i){ var w = items[i]; if (typeof w[2] === "string") { b.innerHTML = '<span class="sw" style="background:' + w[2] + '"></span>'; b.style.background = "#fff"; } if (c === "saluti") { b.textContent = w[1]; b.classList.remove("emo"); b.classList.add("word"); } });
+      game.qText = c === "saluti" ? "Cosa vuol dire" : "Trova";
+      G.$("q").textContent = c === "saluti" ? "Cosa vuol dire?" : "Trova: " + (L === 0 ? cur[0] : "ascolta!");
+      G.say(game.qText, function(){ en(cur[0]); });
+    } else { // vedi la figura e scegli la parola inglese
+      var p = pic(cur, c); e.innerHTML = p ? p : '<span class="sw" style="display:inline-block;width:1em;height:1em;background:' + cur[2] + '"></span>'; wEl.textContent = c === "saluti" ? cur[1] : "";
+      game.choice(G.$("ans"), items.map(function(w){ return { label: w[0], value: w[0] }; }), cur[0], ok,
+        function(it){ en(it.value); return null; }, c);
+      G.$("ans").querySelectorAll(".a").forEach(function(b){ b.classList.add("word"); });
+      game.ask("Come si dice in inglese?", "Come si dice " + itName(cur) + " in inglese?");
+    }
+    G.again(big);
+  }
+  G.start({ emoji: "🇬🇧", title: "Primo inglese", text: "Colori, numeri, animali e frutta in inglese!", bg: "rgba(21,101,192,.97)", go: function(){ game.next(); } });
+})();
+</script>
+</body></html>
