@@ -46,6 +46,8 @@
   .sw{position:relative;width:46px;height:26px;flex:none}.sw input{opacity:0;width:0;height:0}.sw i{position:absolute;inset:0;background:#cfd8dc;border-radius:13px;transition:.2s}
   .sw i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
   .sw input:checked+i{background:#43a047}.sw input:checked+i::after{left:23px}
+  .fcode{font:900 2rem system-ui;letter-spacing:3px;color:#1565c0;margin:4px 0}
+  .fj{border:0;border-radius:10px;padding:8px 10px;background:#1565c0;color:#fff;font:700 .9rem system-ui}
 </style></head><body>
 <header><a href="/">🏠</a><h1>👨‍👩‍👧 Area genitori</h1></header>
 <div class="tabs" id="tabs"></div>
@@ -84,7 +86,7 @@
   }
   function render(){
     var out = document.getElementById("out");
-    if (!list.length) { out.innerHTML = '<div class="box">Ancora nessun dato: quando i bambini giocano, qui vedrai i loro progressi.</div>' + gamesBox(); wireGames(); return; }
+    if (!list.length) { out.innerHTML = '<div class="box">Ancora nessun dato: quando i bambini giocano, qui vedrai i loro progressi.</div>' + famBox() + gamesBox(); wireGames(); wireFam(); return; }
     var p = cur, stats = get("stats", p) || {}, info = players.filter(function(x){ return x.name === p; })[0];
     var tot = 0, ok = 0, days = {}, week = [];
     for (var i = 6; i >= 0; i--) { var d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); week.push([d, 0]); }
@@ -126,6 +128,7 @@
     h += '<div class="box"><button class="danger" id="reset">Azzera i progressi di ' + esc(p || "Senza nome") + '</button></div>';
     h += '<div class="box"><h2>⏱️ Tempo di gioco</h2><div>Limite al giorno: <select id="lim"><option value="0">Nessun limite</option><option value="15">15 minuti</option><option value="20">20 minuti</option><option value="30">30 minuti</option><option value="45">45 minuti</option><option value="60">1 ora</option><option value="90">1 ora e mezza</option><option value="120">2 ore</option></select></div><div class="muted" style="margin-top:6px">Oggi: ' + (players.length ? players.map(function(x){ return esc(x.name) + " " + Math.round(G.playTime(x.name).s / 60) + " min"; }).join(" · ") : Math.round(G.playTime("").s / 60) + " min") + '</div><div class="muted">Quando il tempo finisce compare &laquo;Basta giochi per oggi&raquo;; con il PIN potete dare 15 minuti in più. Storie, ninna nanna, denti, routine e diario non contano.</div></div>';
     h += gamesBox();
+    h += famBox();
     h += '<div class="box"><h2>🔒 PIN area genitori</h2><button class="danger" style="background:#e3f2fd;color:#1565c0" id="chpin">Cambia PIN</button> <span class="muted" id="pinmsg"></span></div>';
     h += '<div class="box links"><a href="/admin">🔔 Invia una notifica</a><a href="/tesoro">🗺️ Nascondi i tesori</a><a href="/diario?tutti=1">🎙️ Ascolta il diario dei bambini</a><a href="/routine">⭐ Routine e premi</a><a href="/suoni/CREDITI.txt">🎵 Crediti dei suoni</a></div>';
     out.innerHTML = h;
@@ -134,7 +137,7 @@
       document.getElementById("age").onchange = function(){ info.age = Number(this.value); savePl(); };
     }
     var lim = document.getElementById("lim"); lim.value = String(G.limit()); lim.onchange = function(){ localStorage.setItem("limiteMin", this.value); };
-    wireGames();
+    wireGames(); wireFam();
     document.getElementById("chpin").onclick = function(){
       G.askPin({ title: "Scrivi il nuovo PIN (6 cifre)", check: function(){ return true; }, onOk: function(p1){
         G.askPin({ title: "Riscrivi il nuovo PIN per conferma", check: function(v){ return v === p1; }, wrong: "I due PIN non sono uguali, riprova", onOk: function(){
@@ -149,6 +152,26 @@
     };
   }
   // ---- elenco dei giochi: accendi/spegni ed età consigliata ----
+  // ---- famiglia: stessi dati su tutti i telefoni ----
+  window.addEventListener("gsync", function(e){ var a = document.activeElement; if (a && /INPUT|SELECT/.test(a.tagName)) return; if (e.detail.indexOf("giocatori") >= 0) location.reload(); else render(); });
+  function famBox(){
+    var m = G.famInfo(), h = '<div class="box" id="fbox"><h2>☁️ Famiglia: tutti i telefoni insieme</h2>';
+    if (m) {
+      h += '<div>Codice famiglia:</div><div class="fcode">' + m.code + '</div><div class="muted">Scrivilo sugli altri telefoni (Chi sta giocando → Ho un codice famiglia, oppure qui sotto) per vedere gli stessi bambini, progressi e impostazioni.</div>';
+      h += '<div class="muted" style="margin-top:6px">Ultima sincronizzazione: ' + (m.last ? new Date(m.last).toLocaleString("it-IT") : "mai") + '</div><div class="gtools" style="margin-top:8px"><button id="fShare">📤 Condividi codice</button><button id="fNow">🔄 Sincronizza ora</button><button id="fLeave">🚪 Scollega questo telefono</button></div>';
+    } else {
+      h += '<div class="muted">Ora i dati sono salvati solo su questo telefono. Crea un codice famiglia per avere gli stessi bambini, progressi, impostazioni e diari su tutti i telefoni, e non perderli se cambi telefono.</div><div class="gtools" style="margin-top:8px"><button id="fNew">✨ Crea codice famiglia</button></div><div style="margin-top:6px">Hai già un codice? <input id="fIn" placeholder="ABCD-1234" maxlength="9" style="width:120px;text-transform:uppercase"> <button id="fJoin" class="fj">Collega</button></div><div id="fMsg" class="muted"></div>';
+    }
+    return h + "</div>";
+  }
+  function wireFam(){
+    var q = function(id){ return document.getElementById(id); };
+    if (q("fNew")) q("fNew").onclick = function(){ this.disabled = true; this.textContent = "Creo..."; G.famCreate().then(function(){ G.toast("☁️ Famiglia creata!", 2500); render(); }, function(){ q("fMsg").textContent = "Non riesco a collegarmi. Riprova."; }); };
+    if (q("fJoin")) q("fJoin").onclick = function(){ q("fMsg").textContent = "Collego..."; G.famJoin(q("fIn").value).then(function(){ location.reload(); }, function(){ q("fMsg").textContent = "Codice non trovato: controlla e riprova."; }); };
+    if (q("fNow")) q("fNow").onclick = function(){ this.textContent = "..."; G.sync().then(function(ok){ G.toast(ok ? "✅ Sincronizzato" : "⚠️ Nessuna connessione", 2000); render(); }); };
+    if (q("fShare")) q("fShare").onclick = function(){ var c = G.famCode(), t = "Codice famiglia di Gentile Giochi: " + c; if (navigator.share) navigator.share({ text: t }).catch(function(){}); else if (navigator.clipboard) { navigator.clipboard.writeText(c); G.toast("Codice copiato", 1500); } };
+    if (q("fLeave")) q("fLeave").onclick = function(){ if (!confirm("Scollegare questo telefono dalla famiglia? I dati restano su questo telefono ma non si aggiornano più.")) return; G.famLeave(); render(); };
+  }
   function gamesBox(){
     var c = G.cfg(), on = G.GAMES.filter(function(g){ return !c.off[g[0]]; }).length, h = '<div class="box" id="gbox"><h2>🎮 Giochi <span class="muted" id="gcount" style="font-size:.9rem">(' + on + " accesi su " + G.GAMES.length + ")</span></h2>";
     h += '<label class="opt"><input type="checkbox" id="filtro"' + (c.filtro ? " checked" : "") + '> Mostra a ogni bambino solo i giochi adatti alla sua età</label>';

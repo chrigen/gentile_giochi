@@ -184,7 +184,9 @@
     <h2>Chi sta giocando?</h2>
     <button id="mic">&#x1F3A4;</button>
     <div id="whoMsg">Tocca il microfono e dimmi il tuo nome!</div>
+    <button class="small" id="typeBtn">&#x2328;&#xFE0F; Scrivi il nome</button>
     <div class="chips" id="chips"></div>
+    <button class="small" id="famBtn" style="display:none">&#x2601;&#xFE0F; Ho un codice famiglia</button>
     <button class="small" id="editBtn" style="display:none">Modifica nomi</button>
   </div>
   <div class="step" id="stConfirm">
@@ -194,7 +196,15 @@
   <div class="step" id="stType">
     <h2>Come ti chiami?</h2>
     <input id="nameIn" maxlength="20" autocomplete="off" placeholder="Nome">
+    <button class="small" id="typeMic">&#x1F3A4; Oppure dillo a voce</button>
     <div class="row"><button class="big yes" id="typeOk">OK</button><button class="big no" id="typeBack">&#x2B05;&#xFE0F;</button></div>
+  </div>
+  <div class="step" id="stFam">
+    <h2>Codice famiglia</h2>
+    <div style="max-width:320px;text-align:center">Scrivi il codice che trovi nell'area genitori dell'altro telefono</div>
+    <input id="famIn" maxlength="9" autocomplete="off" placeholder="ABCD-1234" style="text-transform:uppercase;letter-spacing:2px">
+    <div id="famMsg" style="min-height:1.2em"></div>
+    <div class="row"><button class="big yes" id="famOk">OK</button><button class="big no" id="famBack">&#x2B05;&#xFE0F;</button></div>
   </div>
   <div class="step" id="stAge">
     <h2 id="ageTxt">Quanti anni hai?</h2>
@@ -282,7 +292,7 @@
     return "Non ho sentito bene. Tocca il microfono e riprova!";
   }
 
-  function step(id){ ["stAsk","stConfirm","stType","stAge","stSex"].forEach(function(s){ $(s).classList.toggle("on", s === id); }); }
+  function step(id){ ["stAsk","stConfirm","stType","stAge","stSex","stFam"].forEach(function(s){ $(s).classList.toggle("on", s === id); }); }
   function drawChips(){
     var c = $("chips"); c.innerHTML = "";
     players.forEach(function(p, i){
@@ -300,7 +310,7 @@
       c.appendChild(b);
     });
     var n = document.createElement("button"); n.className = "chip new"; n.innerHTML = "<span class=\"av\" style=\"background:#ff9800\">+</span>Nuovo";
-    n.onclick = function(){ if (SR) askName(); else typeName(); };
+    n.onclick = function(){ typeName(); };
     c.appendChild(n);
     $("editBtn").style.display = players.length ? "" : "none";
   }
@@ -313,7 +323,7 @@
     var w = s.split(" ").filter(Boolean).slice(0, 2);
     return w.length ? cap(w.join(" ")) : "";
   }
-  var pending = "", lastNew = null;
+  var pending = "", lastNew = null, fails = 0;
   function askName(){
     step("stAsk");
     say("Ciao! Chi sta giocando? Dimmi il tuo nome!", function(){
@@ -324,7 +334,7 @@
         if (!name) { $("whoMsg").textContent = failMsg("no"); say("Non ho capito. Riprova!"); return; }
         pending = name; $("confTxt").textContent = "Ti chiami " + name + "?"; step("stConfirm");
         say("Ti chiami " + name + "?");
-      }, function(err){ $("whoMsg").textContent = failMsg(err); if (err !== "nosr") say(err === "not-allowed" ? "Tocca il tuo nome!" : "Non ho sentito. Riprova!"); });
+      }, function(err){ fails++; if (fails >= 2 || err === "not-allowed" || err === "service-not-allowed" || err === "network") { say("Non ti sento bene. Scrivi il tuo nome!"); typeName(); return; } $("whoMsg").textContent = failMsg(err); if (err !== "nosr") say("Non ho sentito. Riprova!"); });
     });
   }
   $("mic").onclick = function(){ if (SR) askName(); else { $("whoMsg").textContent = failMsg("nosr"); typeName(); } };
@@ -333,6 +343,13 @@
   function typeName(){ step("stType"); $("nameIn").value = ""; setTimeout(function(){ $("nameIn").focus(); }, 100); }
   $("typeOk").onclick = function(){ var n = cap(norm($("nameIn").value)); if (!n) return; var p = find(n); if (p) choose(p); else newPlayer(n); };
   $("typeBack").onclick = function(){ step("stAsk"); };
+  $("typeBtn").onclick = typeName;
+  $("typeMic").onclick = function(){ if (SR) { fails = 0; askName(); } else $("whoMsg").textContent = failMsg("nosr"); };
+  $("nameIn").addEventListener("keydown", function(e){ if (e.key === "Enter") $("typeOk").onclick(); });
+  $("famBtn").onclick = function(){ step("stFam"); $("famMsg").textContent = ""; setTimeout(function(){ $("famIn").focus(); }, 100); };
+  $("famBack").onclick = function(){ step("stAsk"); };
+  $("famOk").onclick = function(){ var c = $("famIn").value; $("famMsg").textContent = "Collego..."; G.famJoin(c).then(function(){ $("famMsg").textContent = "Fatto!"; location.reload(); }, function(){ $("famMsg").textContent = "Codice non trovato. Controlla e riprova."; }); };
+  window.addEventListener("gsync", function(e){ if (e.detail.some(function(k){ return k === "giocatori" || k === "giochiCfg"; }) && $("who").style.display !== "flex") location.reload(); });
 
   function newPlayer(name){
     var p = find(name) || { name: name, age: 0 };
@@ -392,8 +409,9 @@
   }
   function openWho(){
     step("stAsk"); $("chips").classList.remove("edit"); $("editBtn").textContent = "Modifica nomi"; drawChips();
-    $("whoMsg").textContent = SR ? "Tocca il microfono e dimmi il tuo nome!" : "Tocca il tuo nome qui sotto!";
+    $("whoMsg").textContent = SR ? "Tocca il microfono e dimmi il tuo nome, oppure scrivilo!" : "Tocca il tuo nome qui sotto oppure scrivilo!";
     $("mic").style.display = SR ? "" : "none";
+    $("famBtn").style.display = !G.famCode() && !players.length ? "" : "none"; fails = 0;
     $("who").style.display = "flex";
   }
   $("chg").onclick = openWho;

@@ -431,4 +431,55 @@
     window.addEventListener("load", function(){ check(false); });
     if (!FREE.test(path) && path !== "/") setInterval(function(){ if (document.visibilityState === "visible") check(true); }, 10000);
   })();
+
+  // ================= famiglia: stessi dati su tutti i telefoni =================
+  (function(){
+    var LS = window.localStorage, SP = Storage.prototype, oSet = SP.setItem, oRem = SP.removeItem, MK = "__sync";
+    var SKIP = /^(__sync|giocatore|chiesto)$/; // "giocatore" = chi sta giocando su QUESTO telefono
+    function meta(){ try { var m = JSON.parse(LS.getItem(MK) || "null"); if (m && m.code) { m.t = m.t || {}; m.dirty = m.dirty || {}; return m; } } catch (e) {} return null; }
+    function saveMeta(m){ try { oSet.call(LS, MK, JSON.stringify(m)); } catch (e) {} }
+    var timer = null, busy = false, again = false;
+    function mark(k){ var m = meta(); if (!m || SKIP.test(k)) return; m.t[k] = Date.now(); m.dirty[k] = 1; saveMeta(m); clearTimeout(timer); timer = setTimeout(G.sync, 2500); }
+    SP.setItem = function(k, v){ var old = this === LS ? LS.getItem(k) : null; oSet.call(this, k, v); if (this === LS && old !== String(v)) mark(k); };
+    SP.removeItem = function(k){ var had = this === LS && LS.getItem(k) !== null; oRem.call(this, k); if (had) mark(k); };
+    G.famCode = function(){ var m = meta(); return m ? m.code : ""; };
+    G.sync = function(keep){
+      var m = meta(); if (!m || !navigator.onLine) return Promise.resolve(false);
+      if (busy) { again = true; return Promise.resolve(false); } busy = true;
+      var ks = Object.keys(m.dirty), ch = ks.map(function(k){ return { k: k, v: LS.getItem(k), t: m.t[k] || Date.now() }; });
+      return fetch("/api/sync", { method: "POST", headers: { "content-type": "application/json" }, keepalive: !!keep && JSON.stringify(ch).length < 60000, body: JSON.stringify({ code: m.code, since: m.since || 0, ch: ch }) })
+        .then(function(r){ if (r.status === 404) { G.toast("Codice famiglia non trovato", 3000); throw 0; } return r.json(); })
+        .then(function(d){
+          var m2 = meta(); if (!m2) return false; ch.forEach(function(c){ if (m2.t[c.k] === c.t) delete m2.dirty[c.k]; });
+          var changed = [];
+          (d.rows || []).forEach(function(r){ if (!m2.t[r.k] || r.t > m2.t[r.k]) { if (r.v === null) oRem.call(LS, r.k); else oSet.call(LS, r.k, r.v); m2.t[r.k] = r.t; delete m2.dirty[r.k]; changed.push(r.k); } if (r.s > (m2.since || 0)) m2.since = r.s; });
+          m2.last = Date.now(); saveMeta(m2);
+          if (changed.length) try { window.dispatchEvent(new CustomEvent("gsync", { detail: changed })); } catch (e) {}
+          return true;
+        }).catch(function(){ return false; }).then(function(x){ busy = false; if (again) { again = false; setTimeout(G.sync, 300); } return x; });
+    };
+    function allKeys(){ var a = []; for (var i = 0; i < LS.length; i++) { var k = LS.key(i); if (!SKIP.test(k)) a.push(k); } return a; }
+    // nuova famiglia: carica tutto quello che c'è su questo telefono
+    G.famCreate = function(){ return fetch("/api/fam/new", { method: "POST" }).then(function(r){ return r.json(); }).then(function(d){ if (!d.code) throw 0; var m = { code: d.code, since: 0, t: {}, dirty: {} }, now = Date.now(); allKeys().forEach(function(k){ m.t[k] = now; m.dirty[k] = 1; }); saveMeta(m); return G.sync().then(function(){ return d.code; }); }); };
+    // unisciti: prima prendo i dati della famiglia, poi aggiungo quelli che mancano
+    G.famJoin = function(code){
+      code = String(code || "").toUpperCase().replace(/[^A-Z2-9]/g, ""); if (code.length !== 8) return Promise.reject("codice"); code = code.slice(0, 4) + "-" + code.slice(4);
+      return fetch("/api/fam/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: code }) }).then(function(r){ return r.json(); }).then(function(d){
+        if (!d.ok) throw "codice"; var local = allKeys(), lp = []; try { lp = JSON.parse(LS.getItem("giocatori") || "[]"); } catch (e) {} saveMeta({ code: code, since: 0, t: {}, dirty: {} });
+        return G.sync().then(function(){ var m = meta(), now = Date.now(), srv = m.t; local.forEach(function(k){ if (!srv[k]) { m.t[k] = now - 1; m.dirty[k] = 1; } });
+          saveMeta(m);
+          // i bambini registrati si uniscono, non si sovrascrivono
+          var sp = []; try { sp = JSON.parse(LS.getItem("giocatori") || "[]"); } catch (e) {}
+          lp.forEach(function(p){ if (!sp.some(function(x){ return x.name.toLowerCase() === p.name.toLowerCase(); })) sp.push(p); });
+          if (sp.length) LS.setItem("giocatori", JSON.stringify(sp)); return G.sync(); }).then(function(){ return code; }); });
+    };
+    G.famLeave = function(){ oRem.call(LS, MK); };
+    G.famInfo = function(){ return meta(); };
+    if (meta()) {
+      window.addEventListener("load", function(){ G.sync(); });
+      setInterval(function(){ if (document.visibilityState === "visible") G.sync(); }, 20000);
+      document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "hidden") G.sync(true); else G.sync(); });
+      window.addEventListener("online", function(){ G.sync(); });
+    }
+  })();
 })();

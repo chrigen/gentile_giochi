@@ -118,7 +118,72 @@ if (sql && VAPID_PUBLIC && VAPID_PRIVATE) {
     PUSH_ON = true;
   } catch (e) { console.error("Push non attivo:", e); }
 }
-console.log("Versione", VERSION, "- pagine", Object.keys(ROUTES).length, "- push", PUSH_ON ? "attivo" : "non attivo");
+// --- famiglia: dati condivisi tra i telefoni con un codice ---
+let SYNC_ON = false;
+if (sql) {
+  try {
+    await sql`CREATE TABLE IF NOT EXISTS fam (code text PRIMARY KEY, created_at timestamptz NOT NULL DEFAULT now())`;
+    await sql`CREATE TABLE IF NOT EXISTS fam_kv (code text NOT NULL, k text NOT NULL, v text, t bigint NOT NULL, s bigint NOT NULL, PRIMARY KEY (code, k))`;
+    await sql`CREATE INDEX IF NOT EXISTS fam_kv_s ON fam_kv (code, s)`;
+    await sql`CREATE TABLE IF NOT EXISTS fam_diario (code text NOT NULL, id text NOT NULL, name text, ts bigint, dur real, q text, mime text, data bytea, PRIMARY KEY (code, id))`;
+    SYNC_ON = true;
+  } catch (e) { console.error("Sincronizzazione non attiva:", e); }
+}
+const ALPH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const okCode = (c: unknown) => typeof c === "string" && /^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(c);
+async function famExists(code: string) { const r = await sql!`SELECT 1 FROM fam WHERE code = ${code}`; return r.length > 0; }
+let seq = 0;
+function nextS() { seq = Math.max(seq + 1, Date.now() * 1000); return seq; }
+async function famApi(req: Request, path: string) {
+  if (!SYNC_ON || !sql) return json({ error: "sincronizzazione non attiva" }, 503);
+  const url = new URL(req.url);
+  if (path === "/api/fam/new" && req.method === "POST") {
+    for (let t = 0; t < 10; t++) {
+      const b = crypto.getRandomValues(new Uint8Array(8)); let c = ""; b.forEach((x, i) => { c += ALPH[x % 32]; if (i === 3) c += "-"; });
+      const r = await sql`INSERT INTO fam (code) VALUES (${c}) ON CONFLICT DO NOTHING RETURNING code`; if (r.length) return json({ code: c });
+    }
+    return json({ error: "riprova" }, 500);
+  }
+  if (path === "/api/fam/check" && req.method === "POST") { const b = await req.json().catch(() => ({})); const c = String(b.code || "").toUpperCase(); return json({ ok: okCode(c) && await famExists(c) }); }
+  if (path === "/api/sync" && req.method === "POST") {
+    const b = await req.json().catch(() => null); if (!b || !okCode(b.code)) return json({ error: "codice non valido" }, 400);
+    if (!await famExists(b.code)) return json({ error: "codice inesistente" }, 404);
+    const ch = Array.isArray(b.ch) ? b.ch.slice(0, 800) : [];
+    for (const c of ch) {
+      if (typeof c?.k !== "string" || c.k.length > 120 || typeof c.t !== "number") continue;
+      const v = c.v === null || c.v === undefined ? null : String(c.v); if (v && v.length > 300000) continue;
+      await sql`INSERT INTO fam_kv (code, k, v, t, s) VALUES (${b.code}, ${c.k}, ${v}, ${Math.floor(c.t)}, ${nextS()})
+                ON CONFLICT (code, k) DO UPDATE SET v = EXCLUDED.v, t = EXCLUDED.t, s = EXCLUDED.s WHERE fam_kv.t < EXCLUDED.t`;
+    }
+    const since = Number(b.since) || 0;
+    const rows = await sql`SELECT k, v, t, s FROM fam_kv WHERE code = ${b.code} AND s > ${since} ORDER BY s LIMIT 2000`;
+    return json({ rows: rows.map((r: any) => ({ k: r.k, v: r.v, t: Number(r.t), s: Number(r.s) })) });
+  }
+  if (path === "/api/diario" && req.method === "POST") {
+    const b = await req.json().catch(() => null); if (!b || !okCode(b.code) || typeof b.id !== "string" || b.id.length > 60 || typeof b.data !== "string" || b.data.length > 6000000) return json({ error: "dati non validi" }, 400);
+    if (!await famExists(b.code)) return json({ error: "codice inesistente" }, 404);
+    const bytes = Buffer.from(b.data, "base64");
+    await sql`INSERT INTO fam_diario (code, id, name, ts, dur, q, mime, data) VALUES (${b.code}, ${b.id}, ${String(b.name || "").slice(0, 40)}, ${Number(b.ts) || Date.now()}, ${Number(b.dur) || 0}, ${String(b.q || "").slice(0, 200)}, ${String(b.mime || "audio/webm").slice(0, 60)}, ${bytes})
+              ON CONFLICT (code, id) DO NOTHING`;
+    return json({ ok: true });
+  }
+  if (path === "/api/diario" && req.method === "GET") {
+    const code = String(url.searchParams.get("code") || ""); if (!okCode(code)) return json({ error: "codice non valido" }, 400);
+    const rows = await sql`SELECT id, name, ts, dur, q FROM fam_diario WHERE code = ${code} ORDER BY ts DESC LIMIT 300`;
+    return json({ rows: rows.map((r: any) => ({ id: r.id, name: r.name, ts: Number(r.ts), dur: Number(r.dur), q: r.q })) });
+  }
+  if (path === "/api/diario/audio" && req.method === "GET") {
+    const code = String(url.searchParams.get("code") || ""), id = String(url.searchParams.get("id") || ""); if (!okCode(code)) return new Response("no", { status: 400 });
+    const r = await sql`SELECT mime, data FROM fam_diario WHERE code = ${code} AND id = ${id}`; if (!r.length) return new Response("non trovato", { status: 404 });
+    return new Response(r[0].data, { headers: { "content-type": r[0].mime || "audio/webm", "cache-control": "private, max-age=86400" } });
+  }
+  if (path === "/api/diario/del" && req.method === "POST") {
+    const b = await req.json().catch(() => null); if (!b || !okCode(b.code)) return json({ error: "codice non valido" }, 400);
+    await sql`DELETE FROM fam_diario WHERE code = ${b.code} AND id = ${String(b.id || "")}`; return json({ ok: true });
+  }
+  return json({ error: "non trovato" }, 404);
+}
+console.log("Versione", VERSION, "- pagine", Object.keys(ROUTES).length, "- push", PUSH_ON ? "attivo" : "non attivo", "- famiglia", SYNC_ON ? "attiva" : "non attiva");
 
 const PAGES: Record<string, string> = {};
 for (const [route, f] of Object.entries(ROUTES)) {
@@ -165,6 +230,7 @@ Bun.serve({
     try {
       if (req.method === "POST" && path === "/api/subscribe") return await subscribe(req);
       if (req.method === "POST" && path === "/api/send") return await sendAll(req);
+      if (path.startsWith("/api/fam") || path === "/api/sync" || path.startsWith("/api/diario")) return await famApi(req, path);
       if (PAGES[path]) return new Response(PAGES[path], { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
       if (ICONS[path]) return new Response(ICONS[path], { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
       if (path === "/manifest.webmanifest") return new Response(MANIFEST, { headers: { "content-type": "application/manifest+json", "cache-control": "no-cache" } });

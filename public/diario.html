@@ -29,17 +29,32 @@
   function all(cb){ var out = [], tx = db.transaction("rec").objectStore("rec").openCursor(null, "prev"); tx.onsuccess = function(e){ var c = e.target.result; if (c) { out.push(c.value); c.continue(); } else cb(out); }; }
   function fmtD(ts){ var d = new Date(ts); return ["dom","lun","mar","mer","gio","ven","sab"][d.getDay()] + " " + d.getDate() + "/" + (d.getMonth() + 1) + " " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); }
   function list(){
-    all(function(items){
+    if (parent && G.famCode()) return pending(function(){ fetch("/api/diario?code=" + encodeURIComponent(G.famCode())).then(function(r){ return r.json(); }).then(function(d){ all(function(loc){
+      var ids = {}; (d.rows || []).forEach(function(x){ ids[x.id] = 1; }); var items = (d.rows || []).map(function(x){ return { srv: x.id, name: x.name, ts: x.ts, dur: x.dur, q: x.q }; }).concat(loc.filter(function(x){ return !x.uid || !ids[x.uid]; }));
+      items.sort(function(a, b){ return b.ts - a.ts; }); show(items); }); }).catch(function(){ all(show); }); });
+    all(show);
+  }
+  function show(items){
+    (function(){
       if (!parent) items = items.filter(function(x){ return x.name === me; }).slice(0, 15);
       var by = {}; items.forEach(function(x){ (by[x.name || "?"] = by[x.name || "?"] || []).push(x); });
-      var h = ""; Object.keys(by).forEach(function(n){ if (parent) h += "<h3>" + n.replace(/[<>&]/g, "") + "</h3>"; by[n].forEach(function(x){ h += '<div class="it"><button class="pl" data-id="' + x.id + '">▶️</button><div><b>' + fmtD(x.ts) + "</b><small>" + (x.q || "") + " · " + Math.round(x.dur) + " s</small></div>" + (parent ? '<button class="del" data-id="' + x.id + '">🗑️</button>' : "") + "</div>"; }); });
+      var h = ""; Object.keys(by).forEach(function(n){ if (parent) h += "<h3>" + n.replace(/[<>&]/g, "") + "</h3>"; by[n].forEach(function(x){ h += '<div class="it"><button class="pl" data-id="' + (x.id || "") + '" data-srv="' + (x.srv || "") + '">▶️</button><div><b>' + fmtD(x.ts) + "</b><small>" + (x.q || "") + " · " + Math.round(x.dur) + " s</small></div>" + (parent ? '<button class="del" data-id="' + (x.id || "") + '" data-srv="' + (x.srv || "") + '">🗑️</button>' : "") + "</div>"; }); });
       G.$("list").innerHTML = h || '<p class="empty">' + (parent ? "Nessun racconto registrato." : "Non hai ancora registrato niente. Premi il microfono!") + "</p>";
-      G.$("list").querySelectorAll(".pl").forEach(function(b){ b.onclick = function(){ play(+b.dataset.id); }; });
-      G.$("list").querySelectorAll(".del").forEach(function(b){ b.onclick = function(){ if (!confirmDel(b)) return; db.transaction("rec", "readwrite").objectStore("rec").delete(+b.dataset.id).onsuccess = list; }; });
-    });
+      G.$("list").querySelectorAll(".pl").forEach(function(b){ b.onclick = function(){ if (b.dataset.srv) playSrv(b.dataset.srv); else play(+b.dataset.id); }; });
+      G.$("list").querySelectorAll(".del").forEach(function(b){ b.onclick = function(){ if (!confirmDel(b)) return; var sid = b.dataset.srv;
+        if (sid) { fetch("/api/diario/del", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: G.famCode(), id: sid }) }).then(function(){ all(function(loc){ loc.filter(function(x){ return x.uid === sid; }).forEach(function(x){ db.transaction("rec", "readwrite").objectStore("rec").delete(x.id); }); setTimeout(list, 200); }); }); }
+        else db.transaction("rec", "readwrite").objectStore("rec").delete(+b.dataset.id).onsuccess = list; }; });
+    })();
   }
   function confirmDel(b){ if (b.dataset.sure) return true; b.dataset.sure = 1; b.textContent = "❓"; setTimeout(function(){ b.textContent = "🗑️"; delete b.dataset.sure; }, 2500); return false; }
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function b64(blob){ return new Promise(function(ok){ var r = new FileReader(); r.onload = function(){ ok(String(r.result).split(",")[1] || ""); }; r.readAsDataURL(blob); }); }
+  function upload(x){ var code = G.famCode(); if (!code || !navigator.onLine) return Promise.resolve(false); if (!x.uid) x.uid = uid();
+    return b64(x.blob).then(function(d){ return fetch("/api/diario", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: code, id: x.uid, name: x.name, ts: x.ts, dur: x.dur, q: x.q, mime: x.blob.type, data: d }) }); })
+      .then(function(r){ if (!r.ok) return false; x.up = 1; db.transaction("rec", "readwrite").objectStore("rec").put(x); return true; }).catch(function(){ return false; }); }
+  function pending(cb){ all(function(items){ var p = items.filter(function(x){ return !x.up; }); (function nx(){ var x = p.shift(); if (!x) return cb && cb(); upload(x).then(nx); })(); }); }
   var au = new Audio();
+  function playSrv(id){ au.src = "/api/diario/audio?code=" + encodeURIComponent(G.famCode()) + "&id=" + encodeURIComponent(id); au.play(); }
   function play(id){ db.transaction("rec").objectStore("rec").get(id).onsuccess = function(e){ var x = e.target.result; if (!x) return; au.src = URL.createObjectURL(x.blob); au.play(); }; }
   var q = G.pick(ASK);
   function startRec(){
@@ -49,7 +64,7 @@
       stream = s; chunks = []; rec = new MediaRecorder(s); rec.ondataavailable = function(e){ if (e.data.size) chunks.push(e.data); };
       rec.onstop = function(){ var dur = (Date.now() - t0) / 1000; stream.getTracks().forEach(function(t){ t.stop(); }); var blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" }); rec = null;
         if (dur < 1.5) { G.$("mic").classList.remove("on"); G.say("Troppo corto! Tieni premuto e racconta."); return; }
-        db.transaction("rec", "readwrite").objectStore("rec").add({ name: me, ts: Date.now(), dur: dur, q: q, blob: blob }).onsuccess = function(){ G.yay(); G.log("diario", true, "racconto"); G.say(G.bravo() + "Ho salvato il tuo racconto nel diario!"); list(); q = G.pick(ASK); G.$("ask").textContent = q; }; };
+        db.transaction("rec", "readwrite").objectStore("rec").add({ name: me, ts: Date.now(), dur: dur, q: q, blob: blob, uid: uid() }).onsuccess = function(){ pending(); G.yay(); G.log("diario", true, "racconto"); G.say(G.bravo() + "Ho salvato il tuo racconto nel diario!"); list(); q = G.pick(ASK); G.$("ask").textContent = q; }; };
       rec.start(); t0 = Date.now(); G.$("mic").classList.add("on"); G.$("mic").textContent = "⏹️";
       tmr = setInterval(function(){ var s = Math.floor((Date.now() - t0) / 1000); G.$("tm").textContent = "🔴 " + s + " s"; if (s >= 90) stopRec(); }, 250);
     }).catch(function(){ G.say("Non riesco ad accendere il microfono."); });
