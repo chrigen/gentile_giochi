@@ -89,13 +89,13 @@
     sportiva: { name: "Berlina sportiva", e: "🚘", bg: "#050608", twin: true,
       face: "#0a0a0c", rim: "#2a2d33", tick: "#f5f5f5", minor: "#8a8f98", num: "#f5f5f5", needle: "#ff5a1f", hub: "#1a1a1a", red: "#d50000", font: "Helvetica,Arial,sans-serif", glow: "rgba(255,90,31,.0)",
       eng: { div: 20, idle: 750, max: 7000, tone: 1 } },
-    supercar: { name: "Supercar", e: "🏎️", bg: "#111", twin: false,
+    supercar: { name: "Supercar", e: "🏎️", bg: "#111", twin: true,
       face: "#ffd600", rim: "#222", tick: "#111", minor: "#444", num: "#111", needle: "#d50000", hub: "#111", red: "#d50000", font: "Arial Black,Arial,sans-serif", glow: "rgba(255,214,0,.25)",
       eng: { div: 12, idle: 1000, max: 8500, tone: 1.25 } },
-    epoca: { name: "Auto d'epoca", e: "🚙", bg: "#3e2723", twin: false,
+    epoca: { name: "Auto d'epoca", e: "🚙", bg: "#3e2723", twin: true,
       face: "#f3e5c0", rim: "#b0b0b0", tick: "#2b2b2b", minor: "#6d5d45", num: "#2b2b2b", needle: "#1a1a1a", hub: "#9e9e9e", red: "#b71c1c", font: "Georgia,serif", glow: "rgba(0,0,0,0)",
       eng: { div: 30, idle: 650, max: 5000, tone: 0.8, lumpy: true } },
-    futuro: { name: "Elettrica del futuro", e: "⚡", bg: "#0b0f1a", twin: false,
+    futuro: { name: "Elettrica del futuro", e: "⚡", bg: "#0b0f1a", twin: true,
       face: "#101626", rim: "#1f2b47", tick: "#7fdbff", minor: "#33476e", num: "#c7d2ea", needle: "#00e5ff", hub: "#0b0f1a", red: "#ff1744", font: "system-ui,sans-serif", glow: "rgba(0,229,255,.35)", arc: true,
       eng: { electric: true, idle: 0, max: 16000 } },
     f1: { name: "Formula 1", e: "🏁", bg: "#000", f1: true,
@@ -154,7 +154,7 @@
     var max = niceMax(set.mul), st = steps(max);
     SPD = dial($("spd"), { max: max, major: st[0], minor: st[1], sub: "km/h", dig: 40 });
     $("rpm").style.display = car.twin ? "" : "none";
-    if (car.twin) { var rmax = Math.ceil(car.eng.max / 1000) + 1; RPM = dial($("rpm"), { max: rmax, major: 1, minor: 0.5, sub: "x1000 giri/min", redFrom: car.eng.max / 1000 - 0.5, dig: 30 }); }
+    if (car.twin) { var rmax = Math.ceil(car.eng.max / 1000) + 1; RPM = dial($("rpm"), { max: rmax, major: rmax > 10 ? 2 : 1, minor: rmax > 10 ? 1 : 0.5, sub: "x1000 giri/min", redFrom: car.eng.max / 1000 - 0.5, dig: 30 }); }
     else RPM = null;
   }
 
