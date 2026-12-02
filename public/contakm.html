@@ -1,155 +1,306 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#0b0f1a">
+<meta name="theme-color" content="#000000">
 <title>Contachilometri</title>
 <style>
-  html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 35%,#1d2540,#0b0f1a 70%);color:#fff;font-family:system-ui,-apple-system,sans-serif;overflow:hidden;touch-action:manipulation}
-  .wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
-  .top{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:14px 16px;padding-top:max(14px,env(safe-area-inset-top))}
-  .top a,.top button{background:rgba(255,255,255,.1);color:#fff;border:0;border-radius:14px;padding:10px 14px;font-size:1.1rem;text-decoration:none}
-  svg{width:min(94vw,70vh);height:auto;display:block}
-  .digital{font-variant-numeric:tabular-nums;font-weight:900;font-size:min(22vw,13vh);line-height:1;margin-top:-6vh;text-shadow:0 0 24px rgba(0,229,255,.6)}
-  .unit{font-size:1.2rem;letter-spacing:.2em;color:#8fa3c7;margin-top:4px}
-  .row{display:flex;gap:14px;margin-top:22px}
-  .box{background:rgba(255,255,255,.07);border-radius:18px;padding:10px 16px;text-align:center;min-width:120px}
-  .box .v{font-size:1.6rem;font-weight:800;font-variant-numeric:tabular-nums}
-  .box .l{font-size:.75rem;color:#8fa3c7;letter-spacing:.1em;text-transform:uppercase}
-  .odo{font-family:ui-monospace,Menlo,monospace;letter-spacing:.12em}
-  #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(11,15,26,.92);z-index:5;gap:18px;text-align:center;padding:20px}
-  #start button{font-size:1.8rem;font-weight:900;padding:22px 44px;border-radius:999px;border:0;background:linear-gradient(#ff5252,#d50000);color:#fff;box-shadow:0 8px 0 #8e0000}
-  #start button:active{transform:translateY(5px);box-shadow:0 3px 0 #8e0000}
-  #start p{color:#8fa3c7;max-width:340px;margin:0}
-  #msg{position:fixed;bottom:0;left:0;right:0;text-align:center;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom));color:#8fa3c7;font-size:.9rem}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;color:#fff;background:#0b0f1a;touch-action:manipulation}
+  body{transition:background .4s}
+  .top{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;padding-top:max(12px,env(safe-area-inset-top));z-index:5}
+  .top a,.top button{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:14px;padding:9px 13px;font-size:1.15rem;text-decoration:none;font-family:inherit}
+  .top .mid{font-size:.95rem;font-weight:800;letter-spacing:.06em;opacity:.85;text-align:center;flex:1}
+  #wrap{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 60px) 10px calc(env(safe-area-inset-bottom) + 92px)}
+  #dials{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2vmin;width:100%}
+  #dials svg{display:block}
+  .spd{width:min(92vw,58vh)}
+  .rpm{width:min(52vw,32vh)}
+  @media (orientation:landscape){ .spd{width:min(48vw,76vh)} .rpm{width:min(40vw,64vh)} #dials{flex-wrap:nowrap} }
+  #info{display:flex;gap:12px;margin-top:10px;flex-wrap:wrap;justify-content:center}
+  .box{background:rgba(255,255,255,.08);border-radius:14px;padding:6px 14px;text-align:center;min-width:96px}
+  .box .v{font-size:1.3rem;font-weight:800;font-variant-numeric:tabular-nums}
+  .box .l{font-size:.68rem;opacity:.7;letter-spacing:.1em;text-transform:uppercase}
+  #bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;justify-content:center;align-items:center;padding:10px;padding-bottom:max(12px,env(safe-area-inset-bottom));z-index:5}
+  #gas{border:0;border-radius:22px;padding:14px 26px;font-size:1.3rem;font-weight:900;color:#fff;background:linear-gradient(#43a047,#2e7d32);box-shadow:0 6px 0 #1b5e20;font-family:inherit}
+  #gas:active,#gas.on{transform:translateY(4px);box-shadow:0 2px 0 #1b5e20}
+  #msg{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 78px);text-align:center;font-size:.8rem;opacity:.6}
+  /* F1 */
+  #f1{display:none;flex-direction:column;align-items:center;gap:10px;width:100%}
+  #leds{display:flex;gap:1.2vmin}
+  #leds i{width:min(5vw,30px);height:min(5vw,30px);border-radius:50%;background:#222;box-shadow:inset 0 0 4px #000}
+  #f1spd{font-size:min(34vw,26vh);font-weight:900;font-variant-numeric:tabular-nums;line-height:1;font-family:ui-monospace,Menlo,monospace}
+  #f1row{display:flex;gap:18px;align-items:center}
+  #f1gear{font-size:min(22vw,15vh);font-weight:900;color:#ffd600;border:4px solid #ffd600;border-radius:18px;padding:0 24px;line-height:1.1;font-family:ui-monospace,Menlo,monospace}
+  /* pannelli */
+  .ov{position:fixed;inset:0;z-index:10;background:rgba(10,12,20,.96);display:none;flex-direction:column;align-items:center;gap:14px;padding:calc(env(safe-area-inset-top) + 20px) 16px 24px;overflow-y:auto}
+  .ov.on{display:flex}
+  .ov h2{margin:6px 0 0;font-size:1.4rem}
+  .cars{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:520px}
+  .car{border:3px solid transparent;border-radius:18px;padding:12px 8px;color:#fff;font-family:inherit;font-size:1rem;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:4px}
+  .car .e{font-size:2.6rem}
+  .car.sel{border-color:#ffd600}
+  .mul{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:520px}
+  .mul button{border:0;border-radius:14px;padding:12px 14px;min-width:64px;font-size:1.1rem;font-weight:800;background:#263238;color:#fff;font-family:inherit}
+  .mul button.sel{background:#ffd600;color:#000}
+  .step{display:flex;align-items:center;gap:12px;font-size:1.4rem;font-weight:900}
+  .step button{width:52px;height:52px;border:0;border-radius:50%;font-size:1.6rem;font-weight:900;background:#37474f;color:#fff}
+  .hint{opacity:.75;font-size:.9rem;text-align:center;max-width:420px}
+  .row{display:flex;gap:10px;align-items:center}
+  .ok{border:0;border-radius:999px;padding:14px 40px;font-size:1.3rem;font-weight:900;background:#43a047;color:#fff;font-family:inherit;margin-top:6px}
+  #start .big{font-size:5rem}
+  #start .go{border:0;border-radius:999px;padding:20px 44px;font-size:1.8rem;font-weight:900;color:#fff;background:linear-gradient(#ff5252,#d50000);box-shadow:0 8px 0 #8e0000;font-family:inherit}
+  .sw{display:flex;align-items:center;gap:10px;font-size:1.05rem}
 </style></head><body>
-<div class="top"><a href="/">&#x2B05;&#xFE0F;</a><div><button id="snd">&#x1F507;</button> <button id="reset">&#x21BA;</button></div></div>
-<div class="wrap">
-  <svg viewBox="0 0 400 300" id="g">
-    <defs>
-      <linearGradient id="arc" x1="0" x2="1"><stop offset="0" stop-color="#00e5ff"/><stop offset=".6" stop-color="#ffea00"/><stop offset="1" stop-color="#ff1744"/></linearGradient>
-    </defs>
-    <path id="track" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="18" stroke-linecap="round"/>
-    <path id="fill" fill="none" stroke="url(#arc)" stroke-width="18" stroke-linecap="round"/>
-    <g id="ticks"></g>
-    <g id="needle"><polygon points="196,200 204,200 200,52" fill="#ff1744"/></g>
-    <circle cx="200" cy="200" r="16" fill="#222a40" stroke="#ff1744" stroke-width="4"/>
-  </svg>
-  <div class="digital" id="dig">0</div>
-  <div class="unit">KM/H</div>
-  <div class="row">
+<div class="top"><a href="/">&#x2B05;&#xFE0F;</a><div class="mid" id="label"></div><button id="snd">&#x1F50A;</button><button id="set">&#x2699;&#xFE0F;</button></div>
+<div id="wrap">
+  <div id="dials"><svg class="rpm" id="rpm" viewBox="0 0 300 300"></svg><svg class="spd" id="spd" viewBox="0 0 300 300"></svg></div>
+  <div id="f1"><div id="leds"></div><div id="f1spd">0</div><div id="f1row"><div id="f1gear">N</div><div class="box"><div class="v" id="f1rpm">0</div><div class="l">giri/min</div></div></div></div>
+  <div id="info">
     <div class="box"><div class="v" id="max">0</div><div class="l">Record</div></div>
-    <div class="box"><div class="v odo" id="odo">0.0</div><div class="l">Km percorsi</div></div>
+    <div class="box"><div class="v" id="odo">0.0</div><div class="l">Km percorsi</div></div>
+    <div class="box"><div class="v" id="mulv">x80</div><div class="l">Moltiplicatore</div></div>
   </div>
 </div>
 <div id="msg">In attesa del GPS&#x2026;</div>
-<div id="start">
-  <div style="font-size:5rem">&#x1F3CE;&#xFE0F;</div>
-  <button id="go">PARTENZA!</button>
-  <p>Consenti l'accesso alla posizione, poi corri all'aperto: il GPS funziona meglio sotto il cielo.</p>
+<div id="bar"><button id="reset" class="box" style="border:0;color:#fff;font-size:1.3rem;font-family:inherit">&#x21BA;</button><button id="gas">&#x1F9B6; GAS</button><button id="cars" class="box" style="border:0;color:#fff;font-size:1.3rem;font-family:inherit">&#x1F697;</button></div>
+
+<div class="ov" id="pCars"><h2>Scegli la tua auto</h2><div class="cars" id="carList"></div><button class="ok" data-close>OK</button></div>
+<div class="ov" id="pSet">
+  <h2>Velocit&#xE0;</h2>
+  <div class="hint">Quanto deve correre il contachilometri? Con <b>Reale</b> segna la velocit&#xE0; vera, con gli altri la moltiplica.</div>
+  <div class="mul" id="mulList"></div>
+  <div class="step"><button id="mMinus">&#x2212;</button><span id="mVal">x80</span><button id="mPlus">+</button></div>
+  <div class="hint" id="mEx"></div>
+  <h2>Motore</h2>
+  <div class="sw"><span>Rombo del motore</span><button id="sndT" class="ok" style="padding:8px 20px;font-size:1rem;margin:0"></button></div>
+  <button class="ok" data-close>OK</button>
+</div>
+<div class="ov on" id="start" style="justify-content:center">
+  <div class="big" id="sEmo">&#x1F3CE;&#xFE0F;</div>
+  <button class="go" id="go">&#x1F511; ACCENDI IL MOTORE</button>
+  <div class="hint">Consenti l'accesso alla posizione, poi corri all'aperto: il GPS funziona meglio sotto il cielo.</div>
+  <div class="row"><button class="box" style="border:0;color:#fff;font-family:inherit;font-size:1rem" id="sCars">&#x1F697; Cambia auto</button><button class="box" style="border:0;color:#fff;font-family:inherit;font-size:1rem" id="sSet">&#x2699;&#xFE0F; Velocit&#xE0;</button></div>
 </div>
 <script>
 (function(){
-  var FACTOR = 80, MAXV = 400, A0 = -135, A1 = 135, CX = 200, CY = 200, R = 150;
-  function pt(a, r){ var t = (a - 90) * Math.PI / 180; return [CX + r * Math.cos(t), CY + r * Math.sin(t)]; }
-  function arc(a0, a1, r){ var p = pt(a0, r), q = pt(a1, r), big = (a1 - a0) > 180 ? 1 : 0; return "M" + p[0] + " " + p[1] + " A" + r + " " + r + " 0 " + big + " 1 " + q[0] + " " + q[1]; }
-  function ang(v){ return A0 + (A1 - A0) * Math.min(v, MAXV) / MAXV; }
-  document.getElementById("track").setAttribute("d", arc(A0, A1, R));
-  var ticks = document.getElementById("ticks"), html = "";
-  for (var v = 0; v <= MAXV; v += 20) {
-    var a = ang(v), major = v % 40 === 0, p1 = pt(a, R - 16), p2 = pt(a, R - (major ? 34 : 26));
-    html += '<line x1="' + p1[0] + '" y1="' + p1[1] + '" x2="' + p2[0] + '" y2="' + p2[1] + '" stroke="' + (major ? "#fff" : "#55607a") + '" stroke-width="' + (major ? 4 : 2) + '" stroke-linecap="round"/>';
-    if (major) { var pl = pt(a, R - 54); html += '<text x="' + pl[0] + '" y="' + (pl[1] + 6) + '" fill="#c7d2ea" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui">' + v + '</text>'; }
+  function $(id){ return document.getElementById(id); }
+  // ---------------- auto disponibili ----------------
+  var CARS = {
+    sportiva: { name: "Berlina sportiva", e: "🚘", bg: "#050608", twin: true,
+      face: "#0a0a0c", rim: "#2a2d33", tick: "#f5f5f5", minor: "#8a8f98", num: "#f5f5f5", needle: "#ff5a1f", hub: "#1a1a1a", red: "#d50000", font: "Helvetica,Arial,sans-serif", glow: "rgba(255,90,31,.0)",
+      eng: { div: 20, idle: 750, max: 7000, tone: 1 } },
+    supercar: { name: "Supercar", e: "🏎️", bg: "#111", twin: false,
+      face: "#ffd600", rim: "#222", tick: "#111", minor: "#444", num: "#111", needle: "#d50000", hub: "#111", red: "#d50000", font: "Arial Black,Arial,sans-serif", glow: "rgba(255,214,0,.25)",
+      eng: { div: 12, idle: 1000, max: 8500, tone: 1.25 } },
+    epoca: { name: "Auto d'epoca", e: "🚙", bg: "#3e2723", twin: false,
+      face: "#f3e5c0", rim: "#b0b0b0", tick: "#2b2b2b", minor: "#6d5d45", num: "#2b2b2b", needle: "#1a1a1a", hub: "#9e9e9e", red: "#b71c1c", font: "Georgia,serif", glow: "rgba(0,0,0,0)",
+      eng: { div: 30, idle: 650, max: 5000, tone: 0.8, lumpy: true } },
+    futuro: { name: "Elettrica del futuro", e: "⚡", bg: "#0b0f1a", twin: false,
+      face: "#101626", rim: "#1f2b47", tick: "#7fdbff", minor: "#33476e", num: "#c7d2ea", needle: "#00e5ff", hub: "#0b0f1a", red: "#ff1744", font: "system-ui,sans-serif", glow: "rgba(0,229,255,.35)", arc: true,
+      eng: { electric: true, idle: 0, max: 16000 } },
+    f1: { name: "Formula 1", e: "🏁", bg: "#000", f1: true,
+      eng: { div: 8, idle: 4000, max: 13000, tone: 1.5 } }
+  };
+  var ORDER = ["sportiva", "supercar", "epoca", "futuro", "f1"];
+  var MULS = [1, 2, 5, 10, 20, 40, 80, 100];
+  var set = { car: "sportiva", mul: 80, sound: true };
+  try { var sv = JSON.parse(localStorage.getItem("contakm-set") || "null"); if (sv) for (var k in sv) set[k] = sv[k]; } catch (e) {}
+  function saveSet(){ try { localStorage.setItem("contakm-set", JSON.stringify(set)); } catch (e) {} }
+  var car = CARS[set.car] || CARS.sportiva;
+
+  // ---------------- disegno dei quadranti ----------------
+  var A0 = -135, A1 = 135, C = 150;
+  function pt(a, r){ var t = (a - 90) * Math.PI / 180; return [C + r * Math.cos(t), C + r * Math.sin(t)]; }
+  function arcPath(a0, a1, r){ var p = pt(a0, r), q = pt(a1, r); return "M" + p[0].toFixed(1) + " " + p[1].toFixed(1) + " A" + r + " " + r + " 0 " + ((a1 - a0) > 180 ? 1 : 0) + " 1 " + q[0].toFixed(1) + " " + q[1].toFixed(1); }
+  function niceMax(m){ var opts = [20, 40, 60, 100, 160, 200, 260, 300, 400, 500, 600, 800, 1000]; for (var i = 0; i < opts.length; i++) if (opts[i] >= m * 6) return opts[i]; return 1000; }
+  function steps(max){ // passo numeri, passo tacche
+    if (max <= 20) return [2, 1]; if (max <= 40) return [5, 1]; if (max <= 60) return [10, 2]; if (max <= 100) return [10, 5];
+    if (max <= 160) return [20, 10]; if (max <= 300) return [20, 10]; if (max <= 600) return [50, 10]; return [100, 20];
   }
-  ticks.innerHTML = html;
-
-  var fill = document.getElementById("fill"), needle = document.getElementById("needle"),
-      dig = document.getElementById("dig"), maxEl = document.getElementById("max"),
-      odoEl = document.getElementById("odo"), msg = document.getElementById("msg");
-
-  var target = 0, shown = 0, best = 0, distKm = 0, last = null, lastFix = 0;
-
-  function hav(a, b){
-    var R = 6371000, dLat = (b.lat - a.lat) * Math.PI / 180, dLon = (b.lon - a.lon) * Math.PI / 180;
-    var s = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(a.lat*Math.PI/180) * Math.cos(b.lat*Math.PI/180) * Math.sin(dLon/2) * Math.sin(dLon/2);
-    return 2 * R * Math.asin(Math.sqrt(s));
-  }
-
-  function onPos(p){
-    var c = p.coords, now = p.timestamp || Date.now();
-    var cur = { lat: c.latitude, lon: c.longitude, t: now };
-    var kmh = null;
-    if (c.speed !== null && !isNaN(c.speed) && c.speed >= 0) kmh = c.speed * 3.6;
-    if (last) {
-      var d = hav(last, cur), dt = (now - last.t) / 1000;
-      if (kmh === null && dt > 0) kmh = d / dt * 3.6;
-      if (c.accuracy < 30 && d > 1 && dt > 0 && (d / dt * 3.6) < 40) distKm += d / 1000;
+  function dial(svg, o){
+    // o: { max, major, minor, label(v), sub, redFrom }
+    var c = car, h = "";
+    h += '<defs><radialGradient id="g' + svg.id + '"><stop offset="0" stop-color="' + c.face + '"/><stop offset="1" stop-color="' + shade(c.face, -18) + '"/></radialGradient></defs>';
+    h += '<circle cx="150" cy="150" r="146" fill="' + c.rim + '"/>';
+    if (set.car === "epoca") h += '<circle cx="150" cy="150" r="146" fill="none" stroke="#e0e0e0" stroke-width="5"/><circle cx="150" cy="150" r="139" fill="none" stroke="#757575" stroke-width="2"/>';
+    h += '<circle cx="150" cy="150" r="136" fill="url(#g' + svg.id + ')"/>';
+    if (c.glow !== "rgba(0,0,0,0)") h += '<circle cx="150" cy="150" r="136" fill="none" stroke="' + c.glow + '" stroke-width="10"/>';
+    if (o.redFrom != null) h += '<path d="' + arcPath(ang(o.redFrom, o.max), A1, 120) + '" fill="none" stroke="' + c.red + '" stroke-width="10"/>';
+    if (c.arc) h += '<path d="' + arcPath(A0, A1, 122) + '" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="12" stroke-linecap="round"/><path id="fill' + svg.id + '" fill="none" stroke="' + c.needle + '" stroke-width="12" stroke-linecap="round"/>';
+    for (var v = 0; v <= o.max + 1e-9; v += o.minor) {
+      var a = ang(v, o.max), maj = Math.abs(v / o.major - Math.round(v / o.major)) < 1e-6, p1 = pt(a, 128), p2 = pt(a, maj ? 106 : 116);
+      h += '<line x1="' + p1[0].toFixed(1) + '" y1="' + p1[1].toFixed(1) + '" x2="' + p2[0].toFixed(1) + '" y2="' + p2[1].toFixed(1) + '" stroke="' + (maj ? c.tick : c.minor) + '" stroke-width="' + (maj ? 4 : 2) + '"/>';
+      if (maj) { var pl = pt(a, 88), lab = o.label ? o.label(v) : v; h += '<text x="' + pl[0].toFixed(1) + '" y="' + (pl[1] + 7).toFixed(1) + '" fill="' + c.num + '" font-size="' + (String(lab).length > 3 ? 15 : 19) + '" font-weight="700" text-anchor="middle" font-family="' + c.font + '">' + lab + '</text>'; }
     }
+    h += '<text x="150" y="208" fill="' + c.num + '" opacity=".75" font-size="13" text-anchor="middle" font-family="' + c.font + '">' + o.sub + '</text>';
+    h += '<text id="d' + svg.id + '" x="150" y="244" fill="' + c.num + '" font-size="' + (o.dig || 34) + '" font-weight="800" text-anchor="middle" font-family="' + c.font + '">0</text>';
+    h += '<g id="n' + svg.id + '"><polygon points="146,162 154,162 151.5,30 148.5,30" fill="' + c.needle + '"/><polygon points="147,162 153,162 150,182" fill="' + c.needle + '" opacity=".6"/></g>';
+    h += '<circle cx="150" cy="150" r="13" fill="' + c.hub + '" stroke="' + c.needle + '" stroke-width="2"/>';
+    svg.innerHTML = h;
+    return { max: o.max, n: $("n" + svg.id), d: $("d" + svg.id), fill: $("fill" + svg.id) };
+  }
+  function ang(v, max){ return A0 + (A1 - A0) * Math.max(0, Math.min(v, max)) / max; }
+  function shade(hex, p){ var n = parseInt(hex.slice(1), 16), r = (n >> 16) + p, g = ((n >> 8) & 255) + p, b = (n & 255) + p; function c(x){ return Math.max(0, Math.min(255, x)); } return "rgb(" + c(r) + "," + c(g) + "," + c(b) + ")"; }
+  var SPD = null, RPM = null, LEDS = [];
+  function build(){
+    car = CARS[set.car] || CARS.sportiva; document.body.style.background = car.bg;
+    $("label").textContent = car.name.toUpperCase(); $("mulv").textContent = set.mul === 1 ? "Reale" : "x" + set.mul; $("sEmo").textContent = car.e;
+    var f1 = !!car.f1; $("dials").style.display = f1 ? "none" : "flex"; $("f1").style.display = f1 ? "flex" : "none";
+    if (f1) {
+      var l = $("leds"); l.innerHTML = ""; LEDS = [];
+      for (var i = 0; i < 15; i++) { var d = document.createElement("i"); l.appendChild(d); LEDS.push(d); }
+      return;
+    }
+    var max = niceMax(set.mul), st = steps(max);
+    SPD = dial($("spd"), { max: max, major: st[0], minor: st[1], sub: "km/h", dig: 40 });
+    $("rpm").style.display = car.twin ? "" : "none";
+    if (car.twin) { var rmax = Math.ceil(car.eng.max / 1000) + 1; RPM = dial($("rpm"), { max: rmax, major: 1, minor: 0.5, sub: "x1000 giri/min", redFrom: car.eng.max / 1000 - 0.5, dig: 30 }); }
+    else RPM = null;
+  }
+
+  // ---------------- GPS ----------------
+  var target = 0, shown = 0, best = 0, distKm = 0, last = null, lastFix = 0, real = 0;
+  function hav(a, b){ var R = 6371000, dl = (b.lat - a.lat) * Math.PI / 180, dn = (b.lon - a.lon) * Math.PI / 180, s = Math.sin(dl / 2) * Math.sin(dl / 2) + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dn / 2) * Math.sin(dn / 2); return 2 * R * Math.asin(Math.sqrt(s)); }
+  function onPos(p){
+    var c = p.coords, now = p.timestamp || Date.now(), cur = { lat: c.latitude, lon: c.longitude, t: now }, kmh = null;
+    if (c.speed !== null && !isNaN(c.speed) && c.speed >= 0) kmh = c.speed * 3.6;
+    if (last) { var d = hav(last, cur), dt = (now - last.t) / 1000; if (kmh === null && dt > 0) kmh = d / dt * 3.6; if (c.accuracy < 30 && d > 1 && dt > 0 && (d / dt * 3.6) < 40) distKm += d / 1000; }
     last = cur; lastFix = Date.now();
     if (kmh === null || kmh < 0.8) kmh = 0;
-    target = kmh * FACTOR;
-    msg.textContent = "GPS attivo \u00B7 precisione \u00B1" + Math.round(c.accuracy) + " m";
+    real = kmh; target = kmh * set.mul;
+    $("msg").textContent = "GPS attivo · precisione ±" + Math.round(c.accuracy) + " m · velocità vera " + kmh.toFixed(1) + " km/h";
   }
-  function onErr(e){
-    msg.textContent = e.code === 1 ? "Permesso posizione negato: abilitalo nelle impostazioni del browser." : "GPS non disponibile, spostati all'aperto\u2026";
-  }
+  function onErr(e){ $("msg").textContent = e.code === 1 ? "Permesso posizione negato: abilitalo nelle impostazioni del browser." : "GPS non disponibile, spostati all'aperto…"; }
 
-  // motore
-  var ac = null, osc = null, osc2 = null, gain = null, soundOn = false;
-  function initAudio(){
-    try {
-      ac = new (window.AudioContext || window.webkitAudioContext)();
-      osc = ac.createOscillator(); osc.type = "sawtooth";
-      osc2 = ac.createOscillator(); osc2.type = "square";
-      var lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 600;
-      gain = ac.createGain(); gain.gain.value = 0;
-      osc.connect(lp); osc2.connect(lp); lp.connect(gain); gain.connect(ac.destination);
-      osc.start(); osc2.start();
-    } catch (e) { ac = null; }
+  // ---------------- motore (sintetizzato) ----------------
+  var ac = null, E = null;
+  function curve(k){ var n = 1024, c = new Float32Array(n); for (var i = 0; i < n; i++) { var x = i * 2 / n - 1; c[i] = Math.tanh(k * x); } return c; }
+  function engine(){
+    if (E || !ac) return;
+    E = {};
+    E.out = ac.createGain(); E.out.gain.value = 0;
+    var comp = ac.createDynamicsCompressor(); E.out.connect(comp); comp.connect(ac.destination);
+    E.lp = ac.createBiquadFilter(); E.lp.type = "lowpass"; E.lp.Q.value = 2; E.lp.connect(E.out);
+    var sh = ac.createWaveShaper(); sh.curve = curve(2.5); sh.connect(E.lp);
+    E.am = ac.createGain(); E.am.gain.value = 0.7; E.am.connect(sh);
+    function osc(type, g){ var o = ac.createOscillator(), gg = ac.createGain(); o.type = type; gg.gain.value = g; o.connect(gg); gg.connect(E.am); o.start(); return { o: o, g: gg }; }
+    E.o1 = osc("sawtooth", 0.45); E.o2 = osc("square", 0.3); E.o3 = osc("sawtooth", 0.12);
+    E.el = osc("sine", 0); // fischio elettrico
+    // pulsazione degli scoppi
+    E.lfo = ac.createOscillator(); E.lfo.type = "square"; E.lfoG = ac.createGain(); E.lfoG.gain.value = 0.3; E.lfo.connect(E.lfoG); E.lfoG.connect(E.am.gain); E.lfo.start();
+    // rumore (aspirazione / scarico)
+    var buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = buf.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    E.nz = ac.createBufferSource(); E.nz.buffer = buf; E.nz.loop = true; E.bp = ac.createBiquadFilter(); E.bp.type = "bandpass"; E.bp.Q.value = 0.9; E.nzG = ac.createGain(); E.nzG.gain.value = 0.18;
+    E.nz.connect(E.bp); E.bp.connect(E.nzG); E.nzG.connect(E.am); E.nz.start();
   }
-  var sndBtn = document.getElementById("snd");
-  sndBtn.onclick = function(){
-    if (!ac) initAudio();
-    if (ac && ac.state === "suspended") ac.resume();
-    soundOn = !soundOn; sndBtn.textContent = soundOn ? "\uD83D\uDD0A" : "\uD83D\uDD07";
-  };
-  document.getElementById("reset").onclick = function(){ best = 0; distKm = 0; };
-
-  function frame(){
-    if (Date.now() - lastFix > 4000) target = 0;
-    shown += (target - shown) * 0.12;
-    if (shown < 0.5) shown = 0;
-    var a = ang(shown);
-    needle.setAttribute("transform", "rotate(" + a + " 200 200)");
-    if (shown > 1) { fill.setAttribute("d", arc(A0, a, R)); fill.style.display = ""; } else fill.style.display = "none";
-    var n = Math.round(shown);
-    dig.textContent = n;
-    dig.style.color = shown > 300 ? "#ff5252" : shown > 200 ? "#ffea00" : "#fff";
-    if (n > best) best = n;
-    maxEl.textContent = best;
-    odoEl.textContent = (distKm * FACTOR).toFixed(1);
-    if (ac && gain) {
-      var t = ac.currentTime;
-      osc.frequency.setTargetAtTime(45 + shown * 0.55, t, 0.05);
-      osc2.frequency.setTargetAtTime(22 + shown * 0.27, t, 0.05);
-      gain.gain.setTargetAtTime(soundOn ? 0.12 : 0, t, 0.05);
+  function engineSet(rpm, load){
+    if (!E) return; var t = ac.currentTime, eng = car.eng, on = set.sound && running;
+    if (eng.electric) {
+      var f = 120 + rpm / 16;
+      E.o1.g.gain.setTargetAtTime(0, t, 0.05); E.o2.g.gain.setTargetAtTime(0, t, 0.05); E.o3.g.gain.setTargetAtTime(0, t, 0.05); E.nzG.gain.setTargetAtTime(0.04, t, 0.1);
+      E.el.g.gain.setTargetAtTime(0.35, t, 0.05); E.el.o.frequency.setTargetAtTime(f, t, 0.05);
+      E.lfoG.gain.setTargetAtTime(0, t, 0.05); E.lp.frequency.setTargetAtTime(2500, t, 0.1);
+      E.out.gain.setTargetAtTime(on ? (rpm > 50 ? 0.04 + load * 0.08 : 0) : 0, t, 0.08); return;
     }
+    var fire = rpm / eng.div, wob = eng.lumpy ? 1 + Math.sin(t * 9) * 0.06 : 1;
+    E.el.g.gain.setTargetAtTime(0, t, 0.05);
+    E.o1.g.gain.setTargetAtTime(0.45, t, 0.05); E.o2.g.gain.setTargetAtTime(0.3, t, 0.05); E.o3.g.gain.setTargetAtTime(0.12 * (eng.tone || 1), t, 0.05);
+    E.o1.o.frequency.setTargetAtTime(fire * wob, t, 0.03); E.o2.o.frequency.setTargetAtTime(fire / 2, t, 0.03); E.o3.o.frequency.setTargetAtTime(fire * 2.01, t, 0.03);
+    E.lfo.frequency.setTargetAtTime(eng.lumpy ? fire / 4 : fire / 2, t, 0.03); E.lfoG.gain.setTargetAtTime(eng.lumpy ? 0.45 : 0.25, t, 0.05);
+    E.bp.frequency.setTargetAtTime(fire * 4, t, 0.05); E.nzG.gain.setTargetAtTime(0.1 + load * 0.2, t, 0.05);
+    E.lp.frequency.setTargetAtTime(250 + rpm * 0.18 * (eng.tone || 1) + load * 900, t, 0.05);
+    E.out.gain.setTargetAtTime(on ? 0.06 + load * 0.16 : 0, t, 0.06);
+  }
+
+  // ---------------- marce e giri ----------------
+  var gear = 1, rpm = 0, gasOn = false, gasRev = 0, running = false, startT = 0, prevShown = 0;
+  var TOPS = [0.18, 0.32, 0.48, 0.64, 0.8, 1.0]; // velocita massima di ogni marcia (frazione del fondo scala)
+  function calcRpm(dt){
+    var eng = car.eng, max = car.f1 ? niceMax(set.mul) : SPD.max, s = shown / max;
+    if (shown < 0.5) gear = 1;
+    else { while (gear < TOPS.length && s > TOPS[gear - 1] * 0.97) gear++; while (gear > 1 && s < TOPS[gear - 2] * 0.75) gear--; }
+    var lo = gear === 1 ? 0 : TOPS[gear - 2] * 0.6, frac = Math.max(0, (s - lo) / (TOPS[gear - 1] - lo));
+    var driving = eng.idle + frac * (eng.max - eng.idle) * 0.92;
+    if (eng.electric) driving = s * eng.max;
+    gasRev += ((gasOn ? 1 : 0) - gasRev) * Math.min(1, dt * (gasOn ? 2.2 : 1.6));
+    var want = Math.max(shown > 0.5 ? driving : eng.idle, eng.idle + gasRev * (eng.max - eng.idle));
+    if (Date.now() - startT < 1300 && !eng.electric) want = (Date.now() - startT < 700) ? 280 + Math.random() * 120 : eng.idle * 2.2;
+    rpm += (want - rpm) * Math.min(1, dt * 6);
+    if (!eng.electric && rpm < eng.idle * 1.05 && !gasOn) rpm = eng.idle * (1 + Math.sin(Date.now() / 140) * 0.02);
+    var accel = (shown - prevShown) / Math.max(dt, 0.001) / max; prevShown = shown;
+    return Math.max(0.15, Math.min(1, 0.25 + accel * 4 + gasRev * 0.75));
+  }
+
+  // ---------------- animazione ----------------
+  var lastT = performance.now();
+  function frame(now){
+    var dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+    if (Date.now() - lastFix > 4000) target = 0;
+    shown += (target - shown) * Math.min(1, dt * 4.5); if (shown < 0.3) shown = 0;
+    var load = calcRpm(dt), n = Math.round(shown);
+    if (car.f1) {
+      $("f1spd").textContent = n; $("f1gear").textContent = shown < 0.5 ? (running ? "N" : "-") : gear; $("f1rpm").textContent = Math.round(rpm);
+      var lit = Math.round(Math.max(0, (rpm - car.eng.idle) / (car.eng.max - car.eng.idle)) * 15), blink = lit >= 14 && Math.floor(now / 90) % 2;
+      LEDS.forEach(function(d, i){ var c = i < 5 ? "#00e676" : i < 10 ? "#ff1744" : "#2979ff"; d.style.background = i < lit && !blink ? c : "#222"; d.style.boxShadow = i < lit && !blink ? "0 0 12px " + c : "inset 0 0 4px #000"; });
+    } else {
+      var a = ang(shown, SPD.max); SPD.n.setAttribute("transform", "rotate(" + a + " 150 150)"); SPD.d.textContent = n;
+      if (SPD.fill) { if (shown > 0.5) SPD.fill.setAttribute("d", arcPath(A0, a, 122)); else SPD.fill.removeAttribute("d"); }
+      if (RPM) { RPM.n.setAttribute("transform", "rotate(" + ang(rpm / 1000, RPM.max) + " 150 150)"); RPM.d.textContent = shown < 0.5 ? (running ? "N" : "-") : "D" + gear; }
+    }
+    if (n > best) best = n;
+    $("max").textContent = best; $("odo").textContent = (distKm * set.mul).toFixed(1);
+    engineSet(rpm, load);
     requestAnimationFrame(frame);
   }
 
-  var wake = null;
-  function keepAwake(){ try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(function(w){ wake = w; }).catch(function(){}); } catch (e) {} }
-  document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "visible") keepAwake(); });
+  // ---------------- pannelli ----------------
+  function open(id){ $(id).classList.add("on"); }
+  Array.prototype.forEach.call(document.querySelectorAll("[data-close]"), function(b){ b.onclick = function(){ b.parentNode.classList.remove("on"); build(); }; });
+  function drawCars(){
+    var l = $("carList"); l.innerHTML = "";
+    ORDER.forEach(function(k){
+      var c = CARS[k], b = document.createElement("button"); b.className = "car" + (set.car === k ? " sel" : "");
+      b.style.background = c.f1 ? "linear-gradient(#111,#333)" : "radial-gradient(circle," + c.face + " 0 55%," + c.rim + " 56%)"; b.style.color = c.f1 ? "#fff" : c.num;
+      b.innerHTML = '<span class="e"></span><span></span>'; b.children[0].textContent = c.e; b.children[1].textContent = c.name;
+      b.onclick = function(){ set.car = k; saveSet(); build(); drawCars(); if (running) { startT = Date.now(); rpm = 0; } };
+      l.appendChild(b);
+    });
+  }
+  function drawMul(){
+    var l = $("mulList"); l.innerHTML = "";
+    MULS.forEach(function(m){ var b = document.createElement("button"); b.textContent = m === 1 ? "Reale" : "x" + m; b.className = set.mul === m ? "sel" : ""; b.onclick = function(){ set.mul = m; saveSet(); drawMul(); }; l.appendChild(b); });
+    $("mVal").textContent = set.mul === 1 ? "Reale" : "x" + set.mul;
+    $("mEx").textContent = "Se corri a 5 km/h il contachilometri segna " + (5 * set.mul) + " km/h";
+    $("sndT").textContent = set.sound ? "🔊 Acceso" : "🔇 Spento";
+    target = real * set.mul;
+  }
+  $("mMinus").onclick = function(){ set.mul = Math.max(1, set.mul - (set.mul > 20 ? 10 : 1)); saveSet(); drawMul(); };
+  $("mPlus").onclick = function(){ set.mul = Math.min(200, set.mul + (set.mul >= 20 ? 10 : 1)); saveSet(); drawMul(); };
+  $("sndT").onclick = function(){ set.sound = !set.sound; saveSet(); drawMul(); drawSnd(); };
+  function drawSnd(){ $("snd").textContent = set.sound ? "🔊" : "🔇"; }
+  $("snd").onclick = function(){ set.sound = !set.sound; saveSet(); drawSnd(); if (ac && ac.state === "suspended") ac.resume(); };
+  $("set").onclick = $("sSet").onclick = function(){ drawMul(); open("pSet"); };
+  $("cars").onclick = $("sCars").onclick = function(){ drawCars(); open("pCars"); };
+  $("reset").onclick = function(){ best = 0; distKm = 0; };
+  // pedale del gas: tenendolo premuto il motore va su di giri
+  var gas = $("gas");
+  function gasDown(e){ e.preventDefault(); gasOn = true; gas.classList.add("on"); if (ac && ac.state === "suspended") ac.resume(); }
+  function gasUp(){ gasOn = false; gas.classList.remove("on"); }
+  gas.addEventListener("touchstart", gasDown, { passive: false }); gas.addEventListener("mousedown", gasDown);
+  ["touchend", "touchcancel", "mouseup", "mouseleave"].forEach(function(ev){ gas.addEventListener(ev, gasUp); });
 
-  document.getElementById("go").onclick = function(){
-    document.getElementById("start").style.display = "none";
-    if (!ac) initAudio();
-    soundOn = true; sndBtn.textContent = "\uD83D\uDD0A";
-    if (ac && ac.state === "suspended") ac.resume();
-    keepAwake();
-    if (!navigator.geolocation) { msg.textContent = "Questo browser non supporta il GPS."; return; }
+  // ---------------- avvio ----------------
+  function keepAwake(){ try { if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(function(){}); } catch (e) {} }
+  document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "visible") keepAwake(); });
+  $("go").onclick = function(){
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; }
+    engine(); running = true; startT = Date.now(); rpm = 0;
+    $("start").classList.remove("on"); keepAwake();
+    if (!navigator.geolocation) { $("msg").textContent = "Questo telefono non ha il GPS."; return; }
     navigator.geolocation.watchPosition(onPos, onErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
   };
-  requestAnimationFrame(frame);
+  build(); drawSnd(); requestAnimationFrame(frame);
+  window.__test = { setSpeed: function(k){ real = k; target = k * set.mul; lastFix = Date.now() + 1e9; }, state: function(){ return { shown: shown, rpm: rpm, gear: gear }; } };
 })();
 </script>
 </body></html>
