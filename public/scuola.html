@@ -138,7 +138,7 @@
   function save(){ try { localStorage.setItem(PK("scuola"), JSON.stringify(st)); } catch (e) {} }
   var subj = "ita", busy = false, qText = "", lastKey = "", curTag = "";
   function S(){ return st[subj]; }
-  function drawStars(){ var s = ""; for (var i = 0; i < 5; i++) s += i < S().stars ? "\u2B50" : "\u2606"; $("stars").textContent = s; }
+  function drawStars(){ G.drawStars(S().stars); }
   function drawLevels(){ $("lvIta").textContent = "Livello " + (st.ita.level + 1) + " di 3"; $("lvMat").textContent = "Livello " + (st.mat.level + 1) + " di 3"; }
 
   function clear(){ ["pic","pics","word","slots","ans"].forEach(function(id){ $(id).innerHTML = ""; }); $("word").className = ""; $("ans").className = ""; }
@@ -148,12 +148,11 @@
   function win(b, msg, after){
     busy = true; if (b) b.classList.add("ok"); LOG("scuola-" + subj, true, curTag); if (after) after(); yay(); confetti();
     var s = S(); s.stars++;
-    if (s.stars >= 5) {
+    if (s.stars >= G.STARS) {
       s.stars = 0; var up = s.level < 2; s.level = Math.min(s.level + 1, 2); save(); drawStars();
       $("winT").textContent = up ? "Hai vinto una coppa! Livello " + (s.level + 1) + "!" : "Hai vinto una coppa!";
-      say(msg + " Hai vinto una coppa!");
-      setTimeout(function(){ $("win").style.display = "flex"; confetti(); confetti(); }, 1700);
-    } else { save(); drawStars(); say(msg); setTimeout(round, 3000); }
+      G.say(msg + " Hai vinto una coppa!", function(){ $("win").style.display = "flex"; confetti(); confetti(); });
+    } else { save(); drawStars(); G.say(msg, function(){ setTimeout(round, 600); }); }
   }
   // bottoni a scelta: opts = [{label, value, speak}], correct = value
   function choice(opts, correct, okMsg, wrongMsg, emoBtn, after){

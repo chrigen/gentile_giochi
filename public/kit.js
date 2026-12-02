@@ -6,6 +6,7 @@
   G.pick = function(a){ return a[G.rnd(a.length)]; };
   G.shuffle = function(a){ for (var i = a.length - 1; i > 0; i--) { var j = G.rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
   G.E = function(){ return String.fromCodePoint.apply(null, arguments); };
+  G.STARS = 10; // stelle per vincere una coppa
   G.COLS = ["#ef5350","#ab47bc","#29b6f6","#ff9800","#66bb6a","#ec407a","#7e57c2","#26a69a"];
   G.norm = function(s){ return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim(); };
   G.NUM = ["zero","uno","due","tre","quattro","cinque","sei","sette","otto","nove","dieci","undici","dodici","tredici","quattordici","quindici","sedici","diciassette","diciotto","diciannove","venti"];
@@ -71,12 +72,14 @@
   function pickVoice(){ try { var v = speechSynthesis.getVoices(); for (var i = 0; i < v.length; i++) if (/^it/i.test(v[i].lang)) { voice = v[i]; if (/google|alice|federica|elsa/i.test(v[i].name)) break; } } catch (e) {} }
   if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
   G.say = function(t, then, rate){
-    var done = false; function fin(){ if (!done) { done = true; if (then) then(); } }
+    var done = false, poll = null, t0 = Date.now(), len = String(t).length;
+    function fin(){ if (!done) { done = true; if (poll) clearInterval(poll); if (then) then(); } }
     if (!("speechSynthesis" in window)) { setTimeout(fin, 50); return; }
     speechSynthesis.cancel();
     var u = new SpeechSynthesisUtterance(t); u.lang = "it-IT"; if (voice) u.voice = voice; u.rate = rate || 0.9; u.pitch = 1.12;
     u.onend = fin; u.onerror = fin; speechSynthesis.speak(u);
-    if (then) setTimeout(fin, 900 + String(t).length * 85);
+    // se il telefono non avvisa la fine della frase, controllo io quando smette di parlare
+    if (then) poll = setInterval(function(){ var el = Date.now() - t0; if ((el > 1200 && !speechSynthesis.speaking && !speechSynthesis.pending) || el > 4000 + len * 150) fin(); }, 250);
   };
   G.hush = function(){ try { speechSynthesis.cancel(); } catch (e) {} };
 
@@ -115,6 +118,11 @@
       document.body.appendChild(c);
       (function(el){ setTimeout(function(){ el.remove(); }, 3500); })(c);
     }
+  };
+  G.drawStars = function(n){
+    var el = G.$("stars"); if (!el) return; var s = "";
+    for (var i = 0; i < G.STARS; i++) s += i < n ? "\u2B50" : "\u2606";
+    el.textContent = s; el.style.fontSize = "min(4.6vw,1.15rem)"; el.style.letterSpacing = "0";
   };
   G.again = function(el, cls){ cls = cls || "pop"; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 
@@ -168,17 +176,16 @@
     var g = this; g.opt = opt; g.busy = false; g.qText = "";
     g.st = G.load(opt.key, { level: 0, stars: 0 });
     g.level = function(){ return Math.min(g.st.level, (opt.levels || 3) - 1); };
-    g.drawStars = function(){ var s = "", el = G.$("stars"); for (var i = 0; i < 5; i++) s += i < g.st.stars ? "⭐" : "☆"; if (el) el.textContent = s; };
+    g.drawStars = function(){ G.drawStars(g.st.stars); };
     g.ask = function(text, speech){ var q = G.$("q"); if (q) q.textContent = text; g.qText = speech || text; G.say(g.qText); };
     g.next = function(){ g.busy = false; opt.round(g.level()); };
     g.win = function(msg, tag, delay){
       if (g.busy) return; g.busy = true; G.yay(); G.confetti(); G.log(opt.key, true, tag);
       g.st.stars++;
-      if (g.st.stars >= 5) {
+      if (g.st.stars >= G.STARS) {
         g.st.stars = 0; var up = g.st.level < (opt.levels || 3) - 1; if (up) g.st.level++; G.save(opt.key, g.st); g.drawStars();
-        G.say(msg + " Hai vinto una coppa!");
-        setTimeout(function(){ g.cup(up ? "Livello " + (g.st.level + 1) + "!" : ""); }, 1700);
-      } else { G.save(opt.key, g.st); g.drawStars(); G.say(msg); setTimeout(g.next, delay || 2900); }
+        G.say(msg + " Hai vinto una coppa!", function(){ g.cup(up ? "Livello " + (g.st.level + 1) + "!" : ""); });
+      } else { G.save(opt.key, g.st); g.drawStars(); G.say(msg, function(){ setTimeout(g.next, delay || 600); }); }
     };
     g.wrong = function(msg, tag){ G.boo(); G.log(opt.key, false, tag); if (msg) G.say(msg); };
     g.cup = function(sub){

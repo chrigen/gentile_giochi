@@ -116,7 +116,7 @@
     G.$("radar").style.background = "#fdd835"; G.$("ico").textContent = trs[target].icon; G.$("temp").textContent = "Trovato!";
     var more = nextTarget() >= 0;
     game.next = function(){ game.busy = false; target = nextTarget(); lastBand = -1; lastD = null; if (target < 0) { panel("pMenu"); drawMenu(); G.$("q").textContent = "Caccia al tesoro"; } };
-    game.win(G.bravo() + "Hai trovato il tesoro!" + (more ? " Ce n'è un altro!" : " Li hai trovati tutti!"), "tesoro", 4000);
+    game.win(G.bravo() + "Hai trovato il tesoro!" + (more ? " Ce n'è un altro!" : " Li hai trovati tutti!"), "tesoro", 1200);
   }
   drawMenu();
   G.$("rep").onclick = function(){ if (lastBand >= 0) G.say(LEVELS[lastBand][1]); };

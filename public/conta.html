@@ -93,7 +93,7 @@
   function yay(){ [523, 659, 784, 1047].forEach(function(f, i){ tone(f, 0.3, "triangle", i * 0.1, 0.25); }); }
   function boo(){ tone(220, 0.25, "sine", 0, 0.2); tone(180, 0.3, "sine", 0.15, 0.2); }
 
-  function drawStars(){ var s = ""; for (var i = 0; i < 5; i++) s += i < st.stars ? E(0x2B50) : E(0x2606); starsEl.textContent = s; }
+  function drawStars(){ G.drawStars(st.stars); }
   function question(){ return (cur.f ? "Quante " : "Quanti ") + cur.p + " ci sono?"; }
   function answerText(){ return n === 1 ? "C'\u00E8 " + (cur.f ? "una " : "un ") + cur.s + "!" : "Sono " + W[n] + " " + cur.p + "!"; }
 
@@ -136,13 +136,11 @@
       busy = true; b.classList.add("ok"); yay(); confetti(); LOG("conta", true, String(n));
       var t = answerText();
       st.stars++;
-      if (st.stars >= 5) {
+      if (st.stars >= G.STARS) {
         st.stars = 0; st.level = Math.min(st.level + 1, LEVELS.length - 1); save(); drawStars();
-        say(t + " Hai vinto una coppa!");
-        setTimeout(function(){ document.getElementById("wint").textContent = "Hai vinto una coppa!"; document.getElementById("win").style.display = "flex"; confetti(); confetti(); }, 1500);
+        G.say(t + " Hai vinto una coppa!", function(){ document.getElementById("wint").textContent = "Hai vinto una coppa!"; document.getElementById("win").style.display = "flex"; confetti(); confetti(); });
       } else {
-        save(); drawStars(); say(t + " " + BR());
-        setTimeout(round, 2800);
+        save(); drawStars(); G.say(t + " " + BR(), function(){ setTimeout(round, 600); });
       }
     } else {
       b.classList.add("no"); boo(); LOG("conta", false, String(n));

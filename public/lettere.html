@@ -157,7 +157,7 @@
   var st = { level: 0, stars: 0 };
   try { var sv = JSON.parse(localStorage.getItem(PK("lettere")) || "null"); if (sv) st = sv; } catch (e) {}
   function save(){ try { localStorage.setItem(PK("lettere"), JSON.stringify(st)); } catch (e) {} }
-  function drawStars(){ var s = ""; for (var i = 0; i < 5; i++) s += i < st.stars ? E(0x2B50) : E(0x2606); $("stars").textContent = s; }
+  function drawStars(){ G.drawStars(st.stars); }
   var target = -1, kind = "find", busy = false, last = -1, qText = "";
   function rnd(n){ return Math.floor(Math.random() * n); }
   function round(){
@@ -196,13 +196,11 @@
       if (kind === "start") $("showW").textContent = r[2].toUpperCase();
       else { var e = $("showE"); e.textContent = emo(target); e.style.animation = "none"; e.offsetWidth; e.style.animation = ""; $("showW").textContent = r[2].toUpperCase(); }
       st.stars++;
-      if (st.stars >= 5) {
+      if (st.stars >= G.STARS) {
         st.stars = 0; st.level = Math.min(st.level + 1, 2); save(); drawStars();
-        say(BR() + r[1] + " come " + r[2] + "! Hai vinto una coppa!");
-        setTimeout(function(){ $("win").style.display = "flex"; confetti(); confetti(); }, 1600);
+        G.say(BR() + r[1] + " come " + r[2] + "! Hai vinto una coppa!", function(){ $("win").style.display = "flex"; confetti(); confetti(); });
       } else {
-        save(); drawStars(); say(BR() + r[1] + " come " + r[2] + "!");
-        setTimeout(round, 2900);
+        save(); drawStars(); G.say(BR() + r[1] + " come " + r[2] + "!", function(){ setTimeout(round, 600); });
       }
     } else {
       b.classList.add("no"); boo(); LOG("lettere", false, r[0]);
