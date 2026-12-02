@@ -9,11 +9,14 @@
   #cv{background:#fff;border-radius:22px;box-shadow:0 6px 0 rgba(0,0,0,.15);touch-action:none}
   .row{display:flex;gap:12px;margin-top:12px}
   .row .btn{font-size:1.15rem}
+  #modes{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:4px}#modes button{border:0;border-radius:12px;padding:6px 10px;font:900 .95rem system-ui;background:rgba(255,255,255,.3);color:#fff}#modes button.on{background:#fff;color:#3949ab}
+  #pick .g{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:460px;max-height:60vh;overflow:auto}#pick .g button{border:0;border-radius:14px;background:#fff;color:#3949ab;font:900 1.6rem system-ui;min-width:56px;padding:8px 10px}
   #hint{color:#fff;font-size:1rem;min-height:1.3em;text-align:center}
 </style></head><body>
 <div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
-<div class="stage"><div id="q">Scrivi col dito!</div><div class="area"><canvas id="cv"></canvas><div id="hint"></div>
+<div class="stage"><div id="modes"></div><div id="q">Scrivi col dito!</div><div class="area"><canvas id="cv"></canvas><div id="hint"></div>
   <div class="row"><button class="btn" id="clear">🧽 Cancella</button><button class="btn" id="done">✔️ Fatto</button></div></div></div>
+<div class="overlay" id="pick" style="display:none;background:rgba(40,53,147,.97)"><h2 style="color:#fff;margin:0">Con cosa vuoi esercitarti?</h2><div class="g"></div><button class="btn" id="pickX">✖ Chiudi</button></div>
 <script>
 (function(){
   function arc(cx, cy, rx, ry, a0, a1){ var p = [], n = Math.max(8, Math.round(Math.abs(a1 - a0) / 8)); for (var i = 0; i <= n; i++) { var a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; p.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); } return p; }
@@ -36,31 +39,51 @@
     "5": [cat([[78,10],[28,10],[25,62]], arc(50,94,30,36,-125,150))], "6": [cat(arc(58,70,34,60,-60,-180), arc(52,100,28,30,180,540))],
     "7": [[[18,10],[82,10],[40,130]]], "8": [cat(arc(50,40,24,30,90,450), arc(50,100,30,30,-90,270))], "9": [cat(arc(50,42,28,32,0,360), [[78,42],[70,130]])]
   };
-  var LV = [["I","L","T","E","F","H","O","1","7","0","4"], ["A","M","N","V","Z","C","U","P","D","2","3","5"], ["B","R","S","G","Q","6","8","9"]];
+
+  // minuscole: rigo di base 110, altezza x 60, aste fino a 15, gambe fino a 138
+  var f2 = {
+    a: [arc(48,85,25,25,0,-360), [[74,60],[74,110]]], b: [[[28,15],[28,110]], arc(52,85,24,25,180,540)], c: [arc(53,85,25,25,-40,-320)],
+    d: [arc(48,85,25,25,0,-360), [[73,15],[73,110]]], e: [cat([[27,85],[77,85]], arc(52,85,25,25,0,-310))], f: [cat(arc(62,32,14,15,-20,-180), [[48,32],[48,110]]), [[32,62],[66,62]]],
+    g: [arc(48,85,25,25,0,-360), cat([[73,60],[73,120]], arc(51,120,22,16,0,170))], h: [[[28,15],[28,110]], cat([[28,85]], arc(50,82,22,22,180,360), [[72,82],[72,110]])],
+    i: [[[50,60],[50,110]], [[50,38],[50,42]]], l: [[[50,15],[50,110]]], m: [[[20,60],[20,110]], cat([[20,82]], arc(35,80,15,18,180,360), [[50,80],[50,110]]), cat([[50,82]], arc(65,80,15,18,180,360), [[80,80],[80,110]])],
+    n: [[[28,60],[28,110]], cat([[28,84]], arc(50,82,22,20,180,360), [[72,82],[72,110]])], o: [arc(50,85,25,25,-90,270)], p: [[[28,60],[28,138]], arc(52,85,24,25,180,540)],
+    q: [arc(48,85,25,25,0,-360), [[73,60],[73,138]]], r: [[[32,60],[32,110]], cat([[32,84]], arc(54,82,22,20,180,300))], s: [cat(arc(50,72,20,12,-20,-270), arc(50,97,22,13,-90,150))],
+    t: [[[45,28],[45,102],[56,110],[68,106]], [[30,60],[64,60]]], u: [cat([[28,60],[28,90]], arc(50,90,22,20,180,0)), [[72,60],[72,110]]], v: [[[25,60],[50,110],[75,60]]], z: [[[27,60],[73,60],[27,110],[73,110]]]
+  };
+  Object.keys(f2).forEach(function(k){ F[k] = f2[k]; });
+  var MODES = {
+    maiuscolo: { t: "MAIUSCOLO", lv: [["I","L","T","E","F","H","O"], ["A","M","N","V","Z","C","U","P","D"], ["B","R","S","G","Q"]] },
+    minuscolo: { t: "minuscolo", lv: [["l","i","o","c","v","u","t"], ["a","e","n","m","r","s","z"], ["b","d","p","q","g","h","f"]] },
+    parole: { t: "parole", lv: null },
+    numeri: { t: "numeri", lv: [["1","7","0","4"], ["2","3","5"], ["6","8","9"]] }
+  };
   var NUMS = { "0": "zero", "1": "uno", "2": "due", "3": "tre", "4": "quattro", "5": "cinque", "6": "sei", "7": "sette", "8": "otto", "9": "nove" };
-  var cv = G.$("cv"), x = cv.getContext("2d"), sc = 1, ox = 0, oy = 0, cur = "", guide = [], ink = [], strokes = [], drawing = false, last = "", lvl = 0;
+  var cv = G.$("cv"), x = cv.getContext("2d"), sc = 1, GW = 100, cur = "", guide = [], strokes = [], drawing = false, last = "", lvl = 0, glyphs = [], fixed = null, upper = true;
+  var cfg = G.load("scrivi-modo", { m: "maiuscolo", up: true }), mode = cfg.m; upper = cfg.up;
   var game = new G.Game({ key: "scrivi", levels: 3, round: round });
-  function name(ch){ return NUMS[ch] ? "il numero " + NUMS[ch] : "la lettera " + (G.LETTER[ch] || ch); }
-  function size(){ var w = Math.min(window.innerWidth * 0.86, window.innerHeight * 0.5 * 100 / 140), dpr = window.devicePixelRatio || 1; cv.style.width = w + "px"; cv.style.height = w * 1.4 + "px"; cv.width = w * dpr; cv.height = w * 1.4 * dpr; sc = w * dpr / 100; }
+  function lname(ch){ var L = ch.toUpperCase(); return G.LETTER[L] || ch; }
+  function name(ch){ if (NUMS[ch]) return "il numero " + NUMS[ch]; if (ch.length > 1) return "la parola " + ch.toLowerCase(); return "la " + lname(ch) + (ch === ch.toLowerCase() ? " minuscola" : " maiuscola"); }
+  function size(){ var maxW = innerWidth * 0.92, maxH = innerHeight * 0.48, w = Math.min(maxW, maxH * GW / 140), dpr = devicePixelRatio || 1; cv.style.width = w + "px"; cv.style.height = w * 140 / GW + "px"; cv.width = w * dpr; cv.height = w * 140 / GW * dpr; sc = w * dpr / GW; }
   function resample(pts){ var out = [pts[0]]; for (var i = 1; i < pts.length; i++) { var a = pts[i - 1], b = pts[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(d / 4); for (var k = 1; k <= n; k++) out.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } return out; }
+  function lines(){ var lower = mode === "minuscolo" || (mode === "parole" && !upper); x.lineWidth = 1; x.setLineDash([]);
+    (lower ? [[15, "#e3f2fd"], [60, "#90caf9"], [110, "#1e88e5"], [138, "#e3f2fd"]] : [[10, "#e3f2fd"], [130, "#90caf9"]]).forEach(function(l){ x.strokeStyle = l[1]; x.beginPath(); x.moveTo(0, l[0]); x.lineTo(GW, l[0]); x.stroke(); }); }
   function draw(){
-    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); x.setTransform(sc, 0, 0, sc, 0, 0);
-    x.lineCap = x.lineJoin = "round";
-    F[cur].forEach(function(s){ x.strokeStyle = "#e8eaf6"; x.lineWidth = 16; x.beginPath(); s.forEach(function(p, i){ i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); }); x.stroke();
-      x.strokeStyle = "#9fa8da"; x.lineWidth = 2; x.setLineDash([4, 4]); x.stroke(); x.setLineDash([]); });
-    F[cur].forEach(function(s, i){ x.fillStyle = "#43a047"; x.beginPath(); x.arc(s[0][0], s[0][1], 6, 0, 7); x.fill(); x.fillStyle = "#fff"; x.font = "bold 8px system-ui"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(i + 1, s[0][0], s[0][1] + 0.5); });
-    x.strokeStyle = "#e53935"; x.lineWidth = 7; strokes.forEach(function(s){ x.beginPath(); s.forEach(function(p, i){ i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); }); x.stroke(); });
+    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); x.setTransform(sc, 0, 0, sc, 0, 0); lines();
+    x.lineCap = x.lineJoin = "round"; var num = 0;
+    glyphs.forEach(function(g){ g.forEach(function(s){ x.strokeStyle = "#e8eaf6"; x.lineWidth = 14; x.beginPath(); s.forEach(function(p, i){ i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); }); x.stroke(); x.strokeStyle = "#9fa8da"; x.lineWidth = 2; x.setLineDash([4, 4]); x.stroke(); x.setLineDash([]); }); });
+    glyphs.forEach(function(g){ g.forEach(function(s){ num++; x.fillStyle = "#43a047"; x.beginPath(); x.arc(s[0][0], s[0][1], 6, 0, 7); x.fill(); x.fillStyle = "#fff"; x.font = "bold 8px system-ui"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(glyphs.length > 1 ? "" : num, s[0][0], s[0][1] + 0.5); }); });
+    x.strokeStyle = "#e53935"; x.lineWidth = 6; strokes.forEach(function(s){ x.beginPath(); s.forEach(function(p, i){ i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); }); x.stroke(); });
   }
-  function pt(e){ var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 140]; }
+  function pt(e){ var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * GW, (e.clientY - r.top) / r.height * 140]; }
   cv.addEventListener("pointerdown", function(e){ if (game.busy) return; drawing = true; cv.setPointerCapture(e.pointerId); strokes.push([pt(e)]); draw(); });
   cv.addEventListener("pointermove", function(e){ if (!drawing) return; strokes[strokes.length - 1].push(pt(e)); draw(); });
   function up(){ if (!drawing) return; drawing = false; if (score().ok) finish(); }
   cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
   function score(){
     var inkPts = []; strokes.forEach(function(s){ inkPts = inkPts.concat(s.length > 1 ? resample(s) : s); });
-    if (inkPts.length < 5) return { ok: false, cov: 0 };
-    var hit = 0; guide.forEach(function(g){ for (var i = 0; i < inkPts.length; i++) if (Math.hypot(g[0] - inkPts[i][0], g[1] - inkPts[i][1]) < 14) { hit++; return; } });
-    var stray = 0; inkPts.forEach(function(p){ var m = 1e9; for (var i = 0; i < guide.length; i++) { var d = Math.hypot(p[0] - guide[i][0], p[1] - guide[i][1]); if (d < m) m = d; if (m < 22) break; } if (m >= 22) stray++; });
+    if (inkPts.length < 4) return { ok: false, cov: 0 };
+    var hit = 0; guide.forEach(function(g){ for (var i = 0; i < inkPts.length; i++) if (Math.hypot(g[0] - inkPts[i][0], g[1] - inkPts[i][1]) < 13) { hit++; return; } });
+    var stray = 0; inkPts.forEach(function(p){ var m = 1e9; for (var i = 0; i < guide.length; i++) { var d = Math.hypot(p[0] - guide[i][0], p[1] - guide[i][1]); if (d < m) m = d; if (m < 20) break; } if (m >= 20) stray++; });
     var cov = hit / guide.length, need = [0.75, 0.8, 0.85][lvl];
     return { ok: cov >= need && stray / inkPts.length < 0.25, cov: cov, stray: stray / inkPts.length };
   }
@@ -69,19 +92,37 @@
   G.$("done").onclick = function(){
     if (game.busy) return; var s = score();
     if (s.ok) finish();
-    else if (s.stray > 0.25) game.wrong("Sei uscito un po' dal tratteggio. Cancella e riprova, piano piano!", cur);
+    else if (s.stray > 0.25) game.wrong("Sei uscit" + (G.sex() === "f" ? "a" : "o") + " un po' dal tratteggio. Cancella e riprova, piano piano!", cur);
     else game.wrong("Manca ancora un pezzo! Ripassa tutto il tratteggio, partendo dal pallino verde.", cur);
   };
+  var WORDS = ["MELA","CANE","GATTO","SOLE","LUNA","CASA","PERA","UVA","TOPO","NAVE","RANA","PANE","MARE","DADO","LUPO","NASO","VASO","ORSO","FATA","ZAINO","NONNA","MAMMA","PAPA"];
   function round(L){
-    lvl = L; do { cur = G.pick(LV[L]); } while (cur === last); last = cur;
-    guide = []; F[cur].forEach(function(s){ guide = guide.concat(resample(s)); });
+    lvl = L; var m = MODES[mode];
+    if (mode === "parole") { var pool = WORDS.filter(function(w){ return w.length <= [3, 4, 5][L] + (L === 0 ? 1 : 0); }); do { cur = fixed || G.pick(pool); } while (!fixed && cur === last); cur = upper ? cur : cur.toLowerCase(); }
+    else { do { cur = fixed || G.pick(m.lv[L]); } while (!fixed && cur === last); }
+    last = cur; var chars = cur.split(""), n = chars.length; GW = 100 * n;
+    var sx = n > 1 ? 0.82 : 1; glyphs = chars.map(function(ch, i){ return (F[ch] || []).map(function(s){ return s.map(function(p){ return [i * 100 + 50 + (p[0] - 50) * sx, p[1]]; }); }); });
+    guide = []; glyphs.forEach(function(g){ g.forEach(function(s){ guide = guide.concat(resample(s)); }); });
     strokes = []; size(); draw();
-    G.$("hint").textContent = F[cur].length > 1 ? "Parti dal pallino 1, poi fai il 2" + (F[cur].length > 2 ? " e il 3" : "") : "Parti dal pallino verde";
-    game.ask("Scrivi " + (NUMS[cur] ? "il " + cur : cur) + "!", "Scrivi " + name(cur) + ". Parti dal pallino verde!");
+    var ns = glyphs[0] ? glyphs[0].length : 1;
+    G.$("hint").textContent = n > 1 ? "Scrivi una lettera dopo l'altra, partendo dai pallini verdi" : ns > 1 ? "Parti dal pallino 1, poi fai il 2" + (ns > 2 ? " e il 3" : "") : "Parti dal pallino verde";
+    var shown = n > 1 ? cur : NUMS[cur] ? cur : cur === cur.toLowerCase() ? cur + " minuscola" : cur + " maiuscola";
+    game.ask("Scrivi " + shown, "Scrivi " + name(cur) + "." + (n > 1 ? "" : " Parti dal pallino verde!"));
   }
+  function bar(){ G.$("modes").innerHTML = Object.keys(MODES).map(function(k){ return '<button data-m="' + k + '" class="' + (k === mode ? "on" : "") + '">' + { maiuscolo: "A B C", minuscolo: "a b c", parole: "📝 Parole", numeri: "1 2 3" }[k] + "</button>"; }).join("") + (mode === "parole" ? '<button id="case">' + (upper ? "→ minuscolo" : "→ MAIUSCOLO") + "</button>" : "") + '<button id="pickB">' + (fixed ? "✖ " + fixed : "🎯 Scegli") + "</button>";
+    G.$("modes").querySelectorAll("[data-m]").forEach(function(b){ b.onclick = function(){ mode = b.dataset.m; fixed = null; G.save("scrivi-modo", { m: mode, up: upper }); bar(); game.next(); }; });
+    if (G.$("case")) G.$("case").onclick = function(){ upper = !upper; G.save("scrivi-modo", { m: mode, up: upper }); bar(); game.next(); };
+    G.$("pickB").onclick = function(){ if (fixed) { fixed = null; bar(); game.next(); return; } picker(); }; }
+  function picker(){
+    var m = MODES[mode], all = mode === "parole" ? WORDS.map(function(w){ return upper ? w : w.toLowerCase(); }) : [].concat(m.lv[0], m.lv[1], m.lv[2]).sort();
+    var o = G.$("pick"); o.style.display = "flex"; o.querySelector(".g").innerHTML = all.map(function(c){ return '<button data-c="' + c + '">' + c + "</button>"; }).join("");
+    o.querySelectorAll(".g button").forEach(function(b){ b.onclick = function(){ fixed = mode === "parole" ? b.dataset.c.toUpperCase() : b.dataset.c; o.style.display = "none"; bar(); game.next(); G.say("Esercitiamoci con " + name(b.dataset.c) + "!"); }; });
+  }
+  G.$("pickX").onclick = function(){ G.$("pick").style.display = "none"; };
   window.addEventListener("resize", function(){ if (cur) { size(); draw(); } });
-  window.__score = function(){ return score(); }; window.__guide = function(){ return F[cur]; };
-  G.start({ emoji: "✍️", title: "Scrivi col dito", text: "Ripassa le lettere e i numeri con il dito!", bg: "rgba(57,73,171,.97)", go: function(){ game.next(); } });
+  window.__score = function(){ return score(); }; window.__guide = function(){ return glyphs; }; window.__mode = function(m, u){ mode = m; upper = u !== false; bar(); game.next(); };
+  bar();
+  G.start({ emoji: "✍️", title: "Scrivi col dito", text: "Ripassa le lettere maiuscole e minuscole, le parole e i numeri, proprio come a scuola!", bg: "rgba(57,73,171,.97)", go: function(){ game.next(); } });
 })();
 </script>
 </body></html>
