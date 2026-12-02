@@ -118,6 +118,41 @@
   };
   G.again = function(el, cls){ cls = cls || "pop"; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 
+
+  // ---- PIN genitori (blocco per i bambini, predefinito 060495) ----
+  G.PIN_DEF = "060495";
+  G.getPin = function(){ try { return localStorage.getItem("pinGenitori") || G.PIN_DEF; } catch (e) { return G.PIN_DEF; } };
+  G.setPin = function(p){ try { localStorage.setItem("pinGenitori", p); } catch (e) {} };
+  G.pinOk = function(){ try { return Date.now() - Number(sessionStorage.getItem("pinOk") || 0) < 15 * 60 * 1000; } catch (e) { return false; } };
+  // chiede un PIN: onOk(pin) se giusto; check(pin) puo' sostituire il controllo (es. per scegliere un PIN nuovo)
+  G.askPin = function(opt){
+    opt = opt || {};
+    var o = document.createElement("div");
+    o.style.cssText = "position:fixed;inset:0;z-index:99;background:rgba(38,50,56,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-family:system-ui,-apple-system,sans-serif;color:#fff;padding:20px";
+    o.innerHTML = '<div style="font-size:3rem">\uD83D\uDD12</div><div style="font-size:1.3rem;font-weight:700;text-align:center" class="t"></div>' +
+      '<div class="dots" style="display:flex;gap:12px;height:22px"></div><div class="err" style="color:#ff8a80;min-height:1.2em"></div>' +
+      '<div class="pad" style="display:grid;grid-template-columns:repeat(3,76px);gap:12px"></div>';
+    o.querySelector(".t").textContent = opt.title || "Area genitori: inserisci il PIN";
+    var val = "", dots = o.querySelector(".dots"), pad = o.querySelector(".pad"), err = o.querySelector(".err");
+    function draw(){ dots.innerHTML = ""; for (var i = 0; i < 6; i++) { var d = document.createElement("span"); d.style.cssText = "width:18px;height:18px;border-radius:50%;border:2px solid #fff;background:" + (i < val.length ? "#fff" : "transparent"); dots.appendChild(d); } }
+    function key(lbl, fn, bg){ var b = document.createElement("button"); b.textContent = lbl; b.style.cssText = "height:76px;border:0;border-radius:20px;font-size:1.8rem;font-weight:700;color:#fff;background:" + (bg || "rgba(255,255,255,.14)"); b.onclick = fn; pad.appendChild(b); }
+    "123456789".split("").forEach(function(d){ key(d, function(){ press(d); }); });
+    key("\u2715", function(){ o.remove(); if (opt.onCancel) opt.onCancel(); }, "rgba(229,57,53,.6)");
+    key("0", function(){ press("0"); });
+    key("\u232B", function(){ val = val.slice(0, -1); err.textContent = ""; draw(); }, "rgba(255,255,255,.08)");
+    function press(d){
+      if (val.length >= 6) return; val += d; draw();
+      if (val.length === 6) setTimeout(function(){
+        var ok = opt.check ? opt.check(val) : val === G.getPin();
+        if (ok) { if (!opt.check) { try { sessionStorage.setItem("pinOk", String(Date.now())); } catch (e) {} } o.remove(); opt.onOk && opt.onOk(val); }
+        else { err.textContent = opt.wrong || "PIN sbagliato"; val = ""; draw(); if (navigator.vibrate) navigator.vibrate(200); }
+      }, 150);
+    }
+    draw(); document.body.appendChild(o);
+  };
+  // apre una cosa riservata ai genitori: se il PIN e' stato inserito da poco non lo richiede
+  G.parents = function(onOk, onCancel){ if (G.pinOk()) onOk(); else G.askPin({ onOk: onOk, onCancel: onCancel }); };
+
   // ---- schermata iniziale "Gioca" ----
   G.start = function(opt){
     var o = document.createElement("div"); o.className = "overlay"; o.id = "gStart"; o.style.background = opt.bg || "rgba(79,195,247,.97)";

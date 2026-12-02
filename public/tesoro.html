@@ -75,7 +75,8 @@
     });
   }
   // --- nascondi ---
-  G.$("goHide").onclick = function(){ G.audio(); panel("pHide"); G.$("q").textContent = "Nascondi i tesori"; drawList(); gps(function(){ G.$("acc").textContent = "Precisione GPS: ±" + Math.round(pos.acc) + " m" + (pos.acc > 15 ? " (aspetta che migliori)" : " ✔️"); }); };
+  G.$("goHide").onclick = function(){ G.audio(); G.parents(openHide); };
+  function openHide(){ panel("pHide"); G.$("q").textContent = "Nascondi i tesori"; drawList(); gps(function(){ G.$("acc").textContent = "Precisione GPS: ±" + Math.round(pos.acc) + " m" + (pos.acc > 15 ? " (aspetta che migliori)" : " ✔️"); }); }
   G.$("here").onclick = function(){
     if (!pos) { G.$("acc").textContent = "Aspetta il GPS…"; return; }
     if (trs.length >= 5) { G.$("acc").textContent = "Massimo 5 tesori: cancellane uno."; return; }

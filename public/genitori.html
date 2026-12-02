@@ -101,8 +101,15 @@
       (weak.length ? '<div class="tip">💡 Consiglio: riprendete insieme questi punti, anche con un gioco a voce in macchina o a tavola.</div>' : "") + "</div>";
     h += '<div class="box"><h2>⭐ Va forte in</h2>' + (strong.length ? "<ul>" + strong.slice(0, 6).map(function(x){ return "<li>" + lbl(x) + "</li>"; }).join("") + "</ul>" : '<span class="muted">Servono ancora un po\' di partite.</span>') + "</div>";
     h += '<div class="box"><button class="danger" id="reset">Azzera i progressi di ' + esc(p || "Senza nome") + '</button></div>';
+    h += '<div class="box"><h2>🔒 PIN area genitori</h2><button class="danger" style="background:#e3f2fd;color:#1565c0" id="chpin">Cambia PIN</button> <span class="muted" id="pinmsg"></span></div>';
     h += '<div class="box links"><a href="/admin">🔔 Invia una notifica</a><a href="/tesoro">🗺️ Nascondi i tesori</a></div>';
     out.innerHTML = h;
+    document.getElementById("chpin").onclick = function(){
+      G.askPin({ title: "Scrivi il nuovo PIN (6 cifre)", check: function(){ return true; }, onOk: function(p1){
+        G.askPin({ title: "Riscrivi il nuovo PIN per conferma", check: function(v){ return v === p1; }, wrong: "I due PIN non sono uguali, riprova", onOk: function(){
+          G.setPin(p1); document.getElementById("pinmsg").textContent = "PIN cambiato \u2714\uFE0F"; } });
+      } });
+    };
     document.getElementById("reset").onclick = function(){
       if (!confirm("Vuoi davvero azzerare stelle, livelli e statistiche di " + (p || "Senza nome") + "?")) return;
       var suf = sfx(p), del = [];
@@ -110,7 +117,7 @@
       del.forEach(function(k){ localStorage.removeItem(k); }); render();
     };
   }
-  tabs(); render();
+  G.parents(function(){ tabs(); render(); }, function(){ location.href = "/"; });
 })();
 </script>
 </body></html>
