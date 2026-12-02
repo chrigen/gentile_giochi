@@ -23,7 +23,7 @@
 <script>
 (function(){
   var OBJ = [["gatto","il",0x1F431],["orsetto","l'",0x1F9F8],["mela","la",0x1F34E],["palla","la",0x26BD],["paperella","la",0x1F425],["macchinina","la",0x1F697]];
-  var BIG = [["elefante",0x1F418],["casa",0x1F3E0],["albero",0x1F333],["pallone",0x1F388],["fiore",0x1F33C],["camion",0x1F69A]];
+  var BIG = [["elefante",0x1F418,"l'"],["casa",0x1F3E0,"la"],["albero",0x1F333,"l'"],["pallone",0x1F388,"il"],["fiore",0x1F33C,"il"],["camion",0x1F69A,"il"]];
   function art(o){ return o[1] === "l'" ? "l'" + o[0] : o[1] + " " + o[0]; }
   var box = G.$("opts"), game = new G.Game({ key: "concetti", levels: 3, round: round }), lastKind = "";
 
@@ -43,17 +43,17 @@
     });
   }
   function bigSmall(){
-    var o = G.pick(BIG), big = Math.random() < 0.5, w = big ? "GRANDE" : "PICCOLO";
-    show("Tocca quello " + w + "!", "Tocca quello " + w.toLowerCase() + "!", [
-      { ok: big, fill: function(b){ b.appendChild(emo(o[1], "min(30vw,150px)")); }, wrong: "Questo è grande. Cerca quello piccolo!" },
-      { ok: !big, fill: function(b){ b.appendChild(emo(o[1], "min(10vw,46px)")); }, wrong: "Questo è piccolo. Cerca quello grande!" }
-    ], "Questo è " + (big ? "grande" : "piccolo") + "!", big ? "grande" : "piccolo");
+    var o = G.pick(BIG), big = Math.random() < 0.5, fem = G.isFem(o[2], o[0]), w = big ? "GRANDE" : (fem ? "PICCOLA" : "PICCOLO");
+    show("Tocca " + (fem ? "quella " : "quello ") + w + "!", "Tocca " + (fem ? "quella " : "quello ") + w.toLowerCase() + "!", [
+      { ok: big, fill: function(b){ b.appendChild(emo(o[1], "min(30vw,150px)")); }, wrong: G.cap(G.questo(o[2], o[0])) + " grande. Cerca " + (fem ? "quella piccola!" : "quello piccolo!") },
+      { ok: !big, fill: function(b){ b.appendChild(emo(o[1], "min(10vw,46px)")); }, wrong: G.cap(G.questo(o[2], o[0])) + " piccol" + (fem ? "a" : "o") + ". Cerca " + (fem ? "quella grande!" : "quello grande!") }
+    ], G.cap(G.questo(o[2], o[0])) + " " + (big ? "grande" : "piccol" + (fem ? "a" : "o")) + "!", big ? "grande" : "piccolo");
   }
   function biggest3(){
-    var o = G.pick(BIG), big = Math.random() < 0.5, sizes = ["min(9vw,40px)", "min(17vw,80px)", "min(26vw,130px)"];
-    show(big ? "Tocca il PIÙ GRANDE!" : "Tocca il PIÙ PICCOLO!", big ? "Tocca il più grande!" : "Tocca il più piccolo!", sizes.map(function(sz, i){
+    var o = G.pick(BIG), big = Math.random() < 0.5, sizes = ["min(9vw,40px)", "min(17vw,80px)", "min(26vw,130px)"], la = G.isFem(o[2], o[0]) ? "la" : "il", pic = la === "la" ? "piccola" : "piccolo";
+    show(big ? "Tocca " + la + " PIÙ GRANDE!" : "Tocca " + la + " PIÙ " + pic.toUpperCase() + "!", big ? "Tocca " + la + " più grande!" : "Tocca " + la + " più " + pic + "!", sizes.map(function(sz, i){
       return { ok: big ? i === 2 : i === 0, fill: function(b){ b.appendChild(emo(o[1], sz)); } };
-    }), big ? "È il più grande!" : "È il più piccolo!", big ? "il più grande" : "il più piccolo", "three");
+    }), big ? "È " + la + " più grande!" : "È " + la + " più " + pic + "!", big ? "il più grande" : "il più piccolo", "three");
   }
   function manyFew(){
     var cp = G.pick(OBJ)[2], many = Math.random() < 0.5, a = 1 + G.rnd(2), b = 6 + G.rnd(4);

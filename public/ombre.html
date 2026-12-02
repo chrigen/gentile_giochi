@@ -55,7 +55,7 @@
   function art(x){ return /'$/.test(x[1]) ? x[1] + x[0] : x[1] + " " + x[0]; }
   function emo(x){ return G.E.apply(null, x[2]); }
   function reveal(){ revealed = true; G.$("heard").textContent = ""; G.$("shadow").classList.add("show"); G.$("name").textContent = cur[0].toUpperCase(); }
-  function win(){ if (game.busy) return; G.stopListen(); reveal(); game.win(G.bravo() + "È " + art(cur) + "!", cur[0]); }
+  function win(){ if (game.busy) return; G.stopListen(); reveal(); game.win(G.bravo() + G.cap(G.e(cur[1])) + " " + art(cur) + "!", cur[0]); }
   function round(L){
     var pool = DATA[cat], n = L === 0 ? 3 : 4; tries = 0; revealed = false;
     do { cur = G.pick(pool); } while (cur[0] === last); last = cur[0];
@@ -66,8 +66,8 @@
     var words = L === 2;
     game.ask("Di chi è quest'ombra?", "Di chi è quest'ombra? Guarda bene la forma!");
     game.choice(G.$("ans"), G.shuffle(opts).map(function(x){ return { label: words ? x[0].toUpperCase() : emo(x), value: x[0], emo: !words, x: x }; }), cur[0],
-      function(){ return G.bravo() + "È " + art(cur) + "!"; },
-      function(it){ return "No, questo è " + art(it.x) + ". Guarda bene la forma e riprova!"; }, cur[0], reveal);
+      function(){ return G.bravo() + G.cap(G.e(cur[1])) + " " + art(cur) + "!"; },
+      function(it){ return "No, " + G.questo(it.x[1], it.x[0]) + " " + art(it.x) + ". Guarda bene la forma e riprova!"; }, cur[0], reveal);
     if (words) Array.prototype.forEach.call(G.$("ans").children, function(b){ b.style.fontSize = "min(7vw,34px)"; });
     G.$("mic").style.display = G.SR ? "" : "none";
   }

@@ -24,6 +24,13 @@
     ["CAROTA",["CA","RO","TA"],[0x1F955]],["CAMION",["CA","MION"],[0x1F69A]],["MATITA",["MA","TI","TA"],[0x270F,0xFE0F]],
     ["TELEFONO",["TE","LE","FO","NO"],[0x1F4DE]],["POMODORO",["PO","MO","DO","RO"],[0x1F345]]
   ];
+  // "questo/questa/questi/queste" giusto per una parola: art = il, lo, la, l', i, gli, le
+  G.FEM_L = ["uva","arancia","anguria","insalata","aquila","anatra","ape","oca","altalena","ambulanza","automobile","elica","isola","ombra","orsa"];
+  G.isFem = function(art, word){ return art === "la" || art === "le" || (art === "l'" && G.FEM_L.indexOf(word) >= 0); };
+  G.isPlur = function(art){ return art === "i" || art === "gli" || art === "le"; };
+  G.questo = function(art, word){ var f = G.isFem(art, word); return G.isPlur(art) ? (f ? "queste sono" : "questi sono") : (f ? "questa \u00E8" : "questo \u00E8"); };
+  G.e = function(art){ return G.isPlur(art) ? "sono" : "\u00E8"; };
+  G.cap = function(s){ return s.charAt(0).toUpperCase() + s.slice(1); };
   G.wemo = function(w){ return G.E.apply(null, w[2]); };
   // nome delle lettere come si pronunciano
   G.LETTER = { A:"a",B:"bi",C:"ci",D:"di",E:"e",F:"effe",G:"gi",H:"acca",I:"i",L:"elle",M:"emme",N:"enne",O:"o",P:"pi",Q:"cu",R:"erre",S:"esse",T:"ti",U:"u",V:"vu",Z:"zeta" };

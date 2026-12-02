@@ -66,7 +66,7 @@
         } else {
           b.classList.add("no"); G.boo(); G.log("versi", false, target[0]);
           game.busy = true;
-          G.say("No, questo è " + art(a) + ", e fa così:", function(){ sound(a, function(){ G.say("Ascolta di nuovo e riprova!", function(){ game.busy = false; sound(target); }); }); });
+          G.say("No, " + G.questo(a[1], a[0]) + " " + art(a) + ", e fa così:", function(){ sound(a, function(){ G.say("Ascolta di nuovo e riprova!", function(){ game.busy = false; sound(target); }); }); });
         }
       };
       box.appendChild(b);

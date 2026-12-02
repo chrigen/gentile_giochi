@@ -62,8 +62,8 @@
     game.ask("Tocca " + art + sh.n + "!");
     grid.innerHTML = "";
     opts.forEach(function(s){ tile(s, col, n > 3 ? "four" : "", function(b){
-      if (s === sh) { b.classList.add("ok"); game.win(G.bravo() + "Questo è " + art + sh.n + "!", sh.n); }
-      else { b.classList.add("no"); game.wrong("Questo è " + (s.a === "la" ? "la " : "il ") + s.n + ". Riprova!", sh.n); }
+      if (s === sh) { b.classList.add("ok"); game.win(G.bravo() + G.cap(G.questo(sh.a, sh.n)) + " " + art + sh.n + "!", sh.n); }
+      else { b.classList.add("no"); game.wrong(G.cap(G.questo(s.a, s.n)) + " " + s.a + " " + s.n + ". Riprova!", sh.n); }
     }); });
   }
   // 3) colore + forma
@@ -76,7 +76,7 @@
     grid.innerHTML = "";
     G.shuffle(items).forEach(function(it){ tile(it[0], it[1], "four", function(b){
       if (it === t) { b.classList.add("ok"); game.win(G.bravo() + "Proprio " + art + name + "!", "forma+colore"); }
-      else { b.classList.add("no"); game.wrong("Questo è " + (it[0].a === "la" ? "la " : "il ") + it[0].n + " " + adj(it[0], it[1]) + ". Riprova!", "forma+colore"); }
+      else { b.classList.add("no"); game.wrong(G.cap(G.questo(it[0].a, it[0].n)) + " " + it[0].a + " " + it[0].n + " " + adj(it[0], it[1]) + ". Riprova!", "forma+colore"); }
     }); });
   }
   // 4) tocca tutte le cose di un colore
@@ -90,7 +90,7 @@
     G.shuffle(items).forEach(function(it){ tile(it[0], it[1], "small", function(b){
       if (b.classList.contains("done")) return;
       if (it[1] === col) { b.classList.add("done"); left--; G.blip(k - left); if (left === 0) game.win(G.bravo() + "Le hai trovate tutte!", "tutte " + col.n); else G.say(G.NUM[k - left]); }
-      else { G.again(b, "shake"); game.wrong("Questo è " + it[1].n + "!", "tutte " + col.n); }
+      else { G.again(b, "shake"); game.wrong(G.cap(G.questo(it[0].a, it[0].n)) + " " + adj(it[0], it[1]) + "!", "tutte " + col.n); }
     }); });
   }
   function round(L){
