@@ -109,7 +109,7 @@
     h += '<div class="box"><h2>⭐ Va forte in</h2>' + (strong.length ? "<ul>" + strong.slice(0, 6).map(function(x){ return "<li>" + lbl(x) + "</li>"; }).join("") + "</ul>" : '<span class="muted">Servono ancora un po\' di partite.</span>') + "</div>";
     h += '<div class="box"><button class="danger" id="reset">Azzera i progressi di ' + esc(p || "Senza nome") + '</button></div>';
     h += '<div class="box"><h2>🔒 PIN area genitori</h2><button class="danger" style="background:#e3f2fd;color:#1565c0" id="chpin">Cambia PIN</button> <span class="muted" id="pinmsg"></span></div>';
-    h += '<div class="box links"><a href="/admin">🔔 Invia una notifica</a><a href="/tesoro">🗺️ Nascondi i tesori</a></div>';
+    h += '<div class="box links"><a href="/admin">🔔 Invia una notifica</a><a href="/tesoro">🗺️ Nascondi i tesori</a><a href="/suoni/CREDITI.txt">🎵 Crediti dei suoni</a></div>';
     out.innerHTML = h;
     if (info) {
       Array.prototype.forEach.call(document.querySelectorAll(".prof [data-g]"), function(b){ b.onclick = function(){ info.g = b.getAttribute("data-g"); savePl(); render(); }; });

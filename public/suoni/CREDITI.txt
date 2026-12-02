@@ -1,0 +1,13 @@
+Versi degli animali - provenienza e licenze
+Raccolti nel pacchetto "sounds" di AntumDeluge (https://github.com/AntumMT/mod-sounds), dove sono elencati gli originali.
+Convertiti in mp3, normalizzati e in alcuni casi ripetuti.
+
+Pubblico dominio (CC0): cane (ivolipa), mucca (JosephSardin), pecora (mikewest), gallo (poorenglishjuggler),
+anatra (DrMaysta), cavallo (foxen10), leone (felix.blume), rana (kayceemixer), lupo (killyourpepe),
+gufo (Anthousai), ape (tom_woysky), serpente, elefante (vataaa), uccellino (Jc Guan), capra (Stephan),
+tacchino (JarredGibb), pinguino (Bidone), scimmia e topo (AntumDeluge).
+
+Licenza CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/):
+- gatto: "cat_meow" di blimp66
+- maiale: "pig_snort" di yottasounds
+- gallina: "chicken" di www.bonson.ca

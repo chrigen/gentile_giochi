@@ -6,11 +6,18 @@ import * as WP from "web-push";
 const webpush: any = (WP as any).default || WP;
 
 // Le pagine stanno in ./public; nella versione "funzione" vengono incorporate qui sotto da build.py
-const EMBED: Record<string, string> | null = null;
+const TEXT_EXT = /\.(html|js|css|txt|json|svg)$/;
+const BIN: Record<string, Uint8Array> = {};
 function loadFiles(): Record<string, string> {
-  if (EMBED) return EMBED;
-  const dir = new URL("./public/", import.meta.url).pathname, out: Record<string, string> = {};
-  for (const f of readdirSync(dir)) out[f] = readFileSync(dir + f, "utf8");
+  const root = new URL("./public/", import.meta.url).pathname, out: Record<string, string> = {};
+  (function walk(rel: string) {
+    for (const e of readdirSync(root + rel, { withFileTypes: true })) {
+      const p = rel + e.name;
+      if (e.isDirectory()) walk(p + "/");
+      else if (TEXT_EXT.test(p)) out[p] = readFileSync(root + p, "utf8");
+      else BIN[p] = new Uint8Array(readFileSync(root + p));
+    }
+  })("");
   return out;
 }
 const FILES = loadFiles();
@@ -59,11 +66,11 @@ const MANIFEST = JSON.stringify({
 
 // --- versione: cambia da sola ad ogni modifica, cosi le app installate si aggiornano ---
 let src = ""; try { src = await Bun.file(import.meta.path).text(); } catch {}
-const VERSION = Bun.hash(src + Object.keys(FILES).sort().map(k => k + FILES[k]).join("")).toString(36);
+const VERSION = Bun.hash(src + Object.keys(FILES).sort().map(k => k + FILES[k]).join("") + Object.keys(BIN).sort().map(k => k + BIN[k].length).join("")).toString(36);
 
 // pagine: /nome -> public/nome.html ; / -> index.html
 const ROUTES: Record<string, string> = {};
-for (const f of Object.keys(FILES)) if (f.endsWith(".html")) ROUTES[f === "index.html" ? "/" : "/" + f.slice(0, -5)] = f;
+for (const f of Object.keys(FILES)) if (f.endsWith(".html") && !f.includes("/")) ROUTES[f === "index.html" ? "/" : "/" + f.slice(0, -5)] = f;
 const CACHE_URLS = Object.keys(ROUTES).filter(r => r !== "/admin").concat(["/kit.js", "/kit.css", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"]);
 
 const SW = `// versione ${VERSION}
@@ -150,7 +157,7 @@ async function sendAll(req: Request) {
   return json({ ok: true, total: rows.length, sent, removed });
 }
 
-const TYPES: Record<string, string> = { js: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8" };
+const TYPES: Record<string, string> = { js: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", txt: "text/plain; charset=utf-8", mp3: "audio/mpeg", ogg: "audio/ogg", png: "image/png" };
 Bun.serve({
   port: Number(Bun.env.PORT) || 3000,
   async fetch(req) {
@@ -164,6 +171,7 @@ Bun.serve({
       if (path === "/sw.js") return new Response(SW, { headers: { "content-type": "text/javascript", "cache-control": "no-cache, no-store" } });
       const f = path.slice(1), ext = f.split(".").pop() || "";
       if (TYPES[ext] && FILES[f] !== undefined) return new Response(FILES[f], { headers: { "content-type": TYPES[ext], "cache-control": "no-cache" } });
+      if (TYPES[ext] && BIN[f] !== undefined) return new Response(BIN[f], { headers: { "content-type": TYPES[ext], "cache-control": "public, max-age=604800" } });
       return new Response("Non trovato", { status: 404 });
     } catch (e) {
       console.error(e);
