@@ -2,7 +2,7 @@
 <html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#c62828">
-<title>Simon dice</title>
+<title>Zio Christian dice</title>
 <link rel="stylesheet" href="/kit.css">
 <style>
   body{background:linear-gradient(160deg,#ef5350,#ffca28)}
@@ -16,7 +16,7 @@
   #manual{display:none}
 </style></head><body>
 <div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
-<div class="stage"><div id="q">Simon dice</div><div class="area"><div id="cmd"><div class="s"></div><div class="e"></div><div class="t"></div></div><div id="meter"><div></div></div><div id="time"></div><button class="btn" id="manual">✔️ Fatto!</button></div></div>
+<div class="stage"><div id="q">Zio Christian dice</div><div class="area"><div id="cmd"><div class="s"></div><div class="e"></div><div class="t"></div></div><div id="meter"><div></div></div><div id="time"></div><button class="btn" id="manual">✔️ Fatto!</button></div></div>
 <script>
 (function(){
   // azioni: misurate con i sensori del telefono tenuto in mano
@@ -29,7 +29,7 @@
     alza: { e: 0x1F64C, t: "Alza il telefono in alto!", say: "alza il telefono in alto", need: 1 }
   };
   var LV = [["salta","gira","scuoti","fermo","corri","alza"], ["salta","gira","scuoti","fermo","corri","alza"], ["salta","gira","scuoti","fermo","corri","alza"]];
-  var TRICK = [0, 0.3, 0.4]; // probabilità del comando "senza Simon dice"
+  var TRICK = [0, 0.3, 0.4]; // probabilità del comando "senza Zio Christian dice"
   var game = new G.Game({ key: "simon", levels: 3, round: round });
   var cur = null, simon = true, prog = 0, started = 0, still = 0, lastPeak = 0, rot = 0, lastT = 0, moved = 0, upAcc = 0, sensors = false, sawEvent = false, tmr = null, act = false, TIME = 8000;
   function fem(){ return G.sex() === "f"; }
@@ -46,7 +46,7 @@
     if (k === "fermo") { if (dyn > 3.2) { started = now; } prog = (now - started) / A.fermo.need; }
     meter(prog);
     if (simon && prog >= 1) done();
-    if (!simon && dyn > 6) { act = false; clearTimeout(tmr); game.wrong("Ops! Simon non l'ha detto! Hai " + (k === "fermo" ? "mosso" : "fatto") + " " + (k === "fermo" ? "il telefono" : "la mossa") + ". Riprova!", "trucco"); setTimeout(game.next, 3500); }
+    if (!simon && dyn > 6) { act = false; clearTimeout(tmr); game.wrong("Ops! Zio Christian non l'ha detto! Hai " + (k === "fermo" ? "mosso" : "fatto") + " " + (k === "fermo" ? "il telefono" : "la mossa") + ". Riprova!", "trucco"); setTimeout(game.next, 3500); }
   }
   window.addEventListener("devicemotion", function(e){
     var a = e.accelerationIncludingGravity, b = e.acceleration, r = e.rotationRate || {}, dyn, up = 0;
@@ -61,10 +61,10 @@
   function round(L){
     var k; do { k = G.pick(LV[L]); } while (cur && k === cur.k); cur = { k: k }; var a = A[k];
     simon = !(Math.random() < TRICK[L]); prog = 0; rot = 0; still = 0; lastPeak = 0; lastT = 0; started = Date.now(); act = false; meter(0);
-    var c = G.$("cmd"); c.querySelector(".s").textContent = simon ? "Simon dice:" : ""; c.querySelector(".e").textContent = G.E(a.e); c.querySelector(".t").textContent = a.t.replace("Fermo", fem() ? "Ferma" : "Fermo"); G.again(c);
+    var c = G.$("cmd"); c.querySelector(".s").textContent = simon ? "Zio Christian dice:" : ""; c.querySelector(".e").textContent = G.E(a.e); c.querySelector(".t").textContent = a.t.replace("Fermo", fem() ? "Ferma" : "Fermo"); G.again(c);
     G.$("time").textContent = "";
-    var sayT = (simon ? "Simon dice: " : "") + a.say.replace("fermo", fem() ? "ferma" : "fermo") + "!";
-    G.$("q").textContent = simon ? "Simon dice!" : "Attenzione!";
+    var sayT = (simon ? "Zio Christian dice: " : "") + a.say.replace("fermo", fem() ? "ferma" : "fermo") + "!";
+    G.$("q").textContent = simon ? "Zio Christian dice!" : "Attenzione!";
     game.qText = sayT;
     G.say(sayT, function(){
       act = true; started = Date.now(); clearTimeout(tmr);
@@ -74,16 +74,16 @@
   }
   function timeout(){
     act = false; if (game.busy) return;
-    if (!simon) { game.win("Bravissim" + (fem() ? "a" : "o") + "! Simon non l'aveva detto e tu non ti sei fatt" + (fem() ? "a" : "o") + " ingannare!", "trucco", 700); }
+    if (!simon) { game.win("Bravissim" + (fem() ? "a" : "o") + "! Zio Christian non l'aveva detto e tu non ti sei fatt" + (fem() ? "a" : "o") + " ingannare!", "trucco", 700); }
     else { game.wrong("Tempo scaduto! Prova ancora, più forte!", cur.k); setTimeout(game.next, 2800); }
   }
   function begin(){
     sensors = typeof DeviceMotionEvent !== "undefined";
-    var go = function(){ G.say("Tieni il telefono in mano e ascolta bene. Fai la mossa solo se Simon lo dice!", function(){ game.next(); }); };
+    var go = function(){ G.say("Tieni il telefono in mano e ascolta bene. Fai la mossa solo se Zio Christian lo dice!", function(){ game.next(); }); };
     if (sensors && typeof DeviceMotionEvent.requestPermission === "function") DeviceMotionEvent.requestPermission().then(go).catch(go); else go();
     setTimeout(function(){ if (!sawEvent) sensors = false; }, 1500);
   }
-  G.start({ emoji: "🙋", title: "Simon dice", text: "Tieni il telefono in mano: salta, gira, scuoti... ma solo se Simon lo dice!", bg: "rgba(198,40,40,.97)", go: begin });
+  G.start({ emoji: "🙋", title: "Zio Christian dice", text: "Tieni il telefono in mano: salta, gira, scuoti... ma solo se Zio Christian lo dice!", bg: "rgba(198,40,40,.97)", go: begin });
 })();
 </script>
 </body></html>
