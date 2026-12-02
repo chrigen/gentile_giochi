@@ -436,7 +436,7 @@
     step("stAsk"); $("chips").classList.remove("edit"); $("editBtn").textContent = "Modifica nomi"; drawChips();
     $("whoMsg").textContent = SR ? "Tocca il microfono e dimmi il tuo nome, oppure scrivilo!" : "Tocca il tuo nome qui sotto oppure scrivilo!";
     $("mic").style.display = SR ? "" : "none";
-    $("famBtn").style.display = !G.famCode() && !players.length ? "" : "none"; fails = 0;
+    $("famBtn").style.display = !G.famCode() ? "" : "none"; fails = 0;
     $("who").style.display = "flex";
   }
   $("chg").onclick = openWho;
