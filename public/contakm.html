@@ -16,8 +16,8 @@
   .spd{width:min(92vw,58vh)}
   .rpm{width:min(52vw,32vh)}
   @media (orientation:landscape){ .spd{width:min(48vw,76vh)} .rpm{width:min(40vw,64vh)} #dials{flex-wrap:nowrap} }
-  #info{display:flex;gap:12px;margin-top:10px;flex-wrap:wrap;justify-content:center}
-  .box{background:rgba(255,255,255,.08);border-radius:14px;padding:6px 14px;text-align:center;min-width:96px}
+  #info{display:flex;gap:8px;margin-top:10px;flex-wrap:nowrap;justify-content:center}
+  .box{background:rgba(255,255,255,.08);border-radius:14px;padding:6px 10px;text-align:center;min-width:80px}
   .box .v{font-size:1.3rem;font-weight:800;font-variant-numeric:tabular-nums}
   .box .l{font-size:.68rem;opacity:.7;letter-spacing:.1em;text-transform:uppercase}
   #bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;justify-content:center;align-items:center;padding:10px;padding-bottom:max(12px,env(safe-area-inset-bottom));z-index:5}
@@ -71,6 +71,9 @@
   <div class="mul" id="mulList"></div>
   <div class="step"><button id="mMinus">&#x2212;</button><span id="mVal">x80</span><button id="mPlus">+</button></div>
   <div class="hint" id="mEx"></div>
+  <h2>Fondo scala</h2>
+  <div class="hint">Fino a quanto arriva il contachilometri</div>
+  <div class="mul" id="fsList"></div>
   <h2>Motore</h2>
   <div class="sw"><span>Rombo del motore</span><button id="sndT" class="ok" style="padding:8px 20px;font-size:1rem;margin:0"></button></div>
   <button class="ok" data-close>OK</button>
@@ -118,8 +121,11 @@
   };
   var ORDER = ["sportiva", "supercar", "polizia", "muscle", "fuoristrada", "camion", "moto", "epoca", "futuro", "f1"];
   var MULS = [1, 2, 5, 10, 20, 40, 80, 100];
-  var set = { car: "sportiva", mul: 80, sound: true };
+  var set = { car: "sportiva", mul: 80, sound: true, fs: 900 };
   try { var sv = JSON.parse(localStorage.getItem("contakm-set") || "null"); if (sv) for (var k in sv) set[k] = sv[k]; } catch (e) {}
+  if (set.fs === undefined) set.fs = 900;
+  var FS = [260, 400, 600, 900, "auto"];
+  function scaleMax(){ return set.fs === "auto" ? niceMax(set.mul) : set.fs; }
   function saveSet(){ try { localStorage.setItem("contakm-set", JSON.stringify(set)); } catch (e) {} }
   var car = CARS[set.car] || CARS.sportiva;
 
@@ -130,7 +136,7 @@
   function niceMax(m){ var opts = [20, 40, 60, 100, 160, 200, 260, 300, 400, 500, 600, 800, 1000]; for (var i = 0; i < opts.length; i++) if (opts[i] >= m * 6) return opts[i]; return 1000; }
   function steps(max){ // passo numeri, passo tacche
     if (max <= 20) return [2, 1]; if (max <= 40) return [5, 1]; if (max <= 60) return [10, 2]; if (max <= 100) return [10, 5];
-    if (max <= 160) return [20, 10]; if (max <= 300) return [20, 10]; if (max <= 600) return [50, 10]; return [100, 20];
+    if (max <= 160) return [20, 10]; if (max <= 300) return [20, 10]; if (max <= 600) return [50, 10]; if (max <= 1000) return [100, 20]; return [200, 50];
   }
   function dial(svg, o){
     // o: { max, major, minor, label(v), sub, redFrom }
@@ -166,7 +172,7 @@
       for (var i = 0; i < 15; i++) { var d = document.createElement("i"); l.appendChild(d); LEDS.push(d); }
       return;
     }
-    var max = niceMax(set.mul), st = steps(max);
+    var max = scaleMax(), st = steps(max);
     SPD = dial($("spd"), { max: max, major: st[0], minor: st[1], sub: "km/h", dig: 40 });
     $("rpm").style.display = car.twin ? "" : "none";
     if (car.twin) { var rmax = Math.ceil(car.eng.max / 1000) + 1; RPM = dial($("rpm"), { max: rmax, major: rmax > 10 ? 2 : 1, minor: rmax > 10 ? 1 : 0.5, sub: "x1000 giri/min", redFrom: car.eng.max / 1000 - 0.5, dig: 30 }); }
@@ -253,7 +259,7 @@
   var gear = 1, rpm = 0, gasOn = false, gasRev = 0, running = false, startT = 0, prevShown = 0;
   var TOPS = [0.18, 0.32, 0.48, 0.64, 0.8, 1.0]; // velocita massima di ogni marcia (frazione del fondo scala)
   function calcRpm(dt){
-    var eng = car.eng, max = car.f1 ? niceMax(set.mul) : SPD.max, s = shown / max;
+    var eng = car.eng, max = car.f1 ? scaleMax() : SPD.max, s = shown / max;
     if (shown < 0.5) gear = 1;
     else { while (gear < TOPS.length && s > TOPS[gear - 1] * 0.97) gear++; while (gear > 1 && s < TOPS[gear - 2] * 0.75) gear--; }
     var lo = gear === 1 ? 0 : TOPS[gear - 2] * 0.6, frac = Math.max(0, (s - lo) / (TOPS[gear - 1] - lo));
@@ -306,6 +312,7 @@
   function drawMul(){
     var l = $("mulList"); l.innerHTML = "";
     MULS.forEach(function(m){ var b = document.createElement("button"); b.textContent = m === 1 ? "Reale" : "x" + m; b.className = set.mul === m ? "sel" : ""; b.onclick = function(){ set.mul = m; saveSet(); drawMul(); }; l.appendChild(b); });
+    var fl = $("fsList"); fl.innerHTML = ""; FS.forEach(function(v){ var b = document.createElement("button"); b.textContent = v === "auto" ? "Auto" : v; b.className = set.fs === v ? "sel" : ""; b.onclick = function(){ set.fs = v; saveSet(); drawMul(); build(); }; fl.appendChild(b); });
     $("mVal").textContent = set.mul === 1 ? "Reale" : "x" + set.mul;
     $("mEx").textContent = "Se corri a 5 km/h il contachilometri segna " + (5 * set.mul) + " km/h";
     $("sndT").textContent = set.sound ? "🔊 Acceso" : "🔇 Spento";
