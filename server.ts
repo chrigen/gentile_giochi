@@ -76,7 +76,7 @@ const CACHE_URLS = Object.keys(ROUTES).filter(r => r !== "/admin").concat(["/kit
 const SW = `// versione ${VERSION}
 const C = "giochi-${VERSION}";
 const URLS = ${JSON.stringify(CACHE_URLS)};
-self.addEventListener("install", e => { e.waitUntil(caches.open(C).then(c => c.addAll(URLS.map(u => new Request(u, { cache: "reload" }))))); self.skipWaiting(); });
+self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => Promise.allSettled(URLS.map(u => c.add(new Request(u, { cache: "reload" })))))); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || new URL(e.request.url).pathname.startsWith("/api/")) return;
@@ -105,7 +105,11 @@ const PWA_HEAD = '<script>window.NM=function(){try{return localStorage.getItem("
   '<script>(function(){if(!("serviceWorker" in navigator))return;var had=!!navigator.serviceWorker.controller,rl=false;' +
   'navigator.serviceWorker.addEventListener("controllerchange",function(){if(had&&!rl){rl=true;location.reload();}had=true;});' +
   'navigator.serviceWorker.register("/sw.js",{updateViaCache:"none"}).then(function(r){var u=function(){r.update().catch(function(){});};u();' +
-  'document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")u();});setInterval(u,600000);});})();</script></head>';
+  'document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")u();});setInterval(u,600000);});})();</script>' +
+  // controllo di versione indipendente dal service worker: se sul server c'e una versione nuova, ricarica subito
+  '<script>window.APPV="' + VERSION + '";(function(){var busy=false;function ck(){if(busy||!navigator.onLine)return;busy=true;fetch("/api/version",{cache:"no-store"}).then(function(r){return r.text();}).then(function(v){busy=false;v=(v||"").trim();if(!v||v===window.APPV)return;var k="rl-"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");}catch(e){}' +
+  'if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(function(r){if(r)r.update().catch(function(){});});setTimeout(function(){location.reload();},300);}).catch(function(){busy=false;});}' +
+  'window.addEventListener("load",function(){setTimeout(ck,1500);});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")ck();});setInterval(ck,60000);})();</script></head>';
 
 // --- notifiche push ---
 const VAPID_PUBLIC = Bun.env.VAPID_PUBLIC_KEY || "", VAPID_PRIVATE = Bun.env.VAPID_PRIVATE_KEY || "", ADMIN_KEY = Bun.env.ADMIN_KEY || "";
@@ -229,6 +233,7 @@ Bun.serve({
     const path = new URL(req.url).pathname.replace(/\/+$/, "") || "/";
     try {
       if (req.method === "POST" && path === "/api/subscribe") return await subscribe(req);
+      if (path === "/api/version") return new Response(VERSION, { headers: { "content-type": "text/plain", "cache-control": "no-store" } });
       if (req.method === "POST" && path === "/api/send") return await sendAll(req);
       if (path.startsWith("/api/fam") || path === "/api/sync" || path.startsWith("/api/diario")) return await famApi(req, path);
       if (PAGES[path]) return new Response(PAGES[path], { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });

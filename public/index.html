@@ -186,6 +186,7 @@
 <a class="card" href="/cucciolo"><div class="ico">🐶</div><div class="t">Il mio cucciolo</div></a>
 </div></div>
 </div>
+<div id="ver" style="text-align:center;font-size:.75rem;opacity:.6;margin:6px 0"></div>
 <a id="parents" href="/genitori">&#x1F468;&#x200D;&#x1F469;&#x200D;&#x1F467; Area genitori</a>
 <button id="inst">&#x1F4F2; Installa sul telefono</button>
 <button id="notif">&#x1F514; Attiva notifiche</button>
@@ -374,6 +375,7 @@
   $("famNew").onclick = function(){ G.parents(function(){ $("famMsg2").textContent = "Creo il codice..."; G.famCreate().then(function(){ famOpen(); }, function(){ $("famMsg2").textContent = "Non riesco a collegarmi. Riprova."; }); }); };
   function famLabel(){ var c = G.famCode(); $("famHome").innerHTML = c ? "&#x2601;&#xFE0F; Famiglia " + c : "&#x2601;&#xFE0F; Codice famiglia"; }
   famLabel();
+  try { $("ver").textContent = "Versione " + window.APPV; } catch (e) {}
   window.addEventListener("gsync", function(e){ if (e.detail.some(function(k){ return k === "giocatori" || k === "giochiCfg"; }) && $("who").style.display !== "flex") location.reload(); });
 
   function newPlayer(name){
