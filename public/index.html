@@ -22,6 +22,14 @@
   .ico{font-size:2.8rem;line-height:1}
   .t{font-size:1.08rem;font-weight:800;line-height:1.15}
   .sec.first{order:-1}
+  #homeBar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0 4px}
+  .hb{border:0;border-radius:16px;padding:8px 14px;font:800 .95rem system-ui;background:rgba(255,255,255,.9);color:#37474f;text-decoration:none;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+  #famO{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);padding:16px}
+  #famO .fbox{background:#fff;border-radius:24px;padding:18px;max-width:380px;width:100%;text-align:center;display:flex;flex-direction:column;gap:10px;font-family:system-ui}
+  #famO h2{margin:0;color:#1565c0}#famO .fs{font-size:.95rem;color:#546e7a}
+  #famO .code{font:900 2rem system-ui;letter-spacing:3px;color:#1565c0}
+  #famIn2{font:900 1.4rem system-ui;text-transform:uppercase;letter-spacing:2px;text-align:center;border:2px solid #90caf9;border-radius:12px;padding:8px;width:200px;margin:6px auto;display:block}
+  .hb2{border:0;border-radius:14px;padding:10px 16px;font:800 1rem system-ui;background:#1565c0;color:#fff}.hb2.alt{background:#eceff1;color:#37474f}
   #pTop{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:12px;font-size:1.6rem;text-decoration:none;background:rgba(255,255,255,.85);border-radius:16px;padding:6px 10px;box-shadow:0 3px 0 rgba(0,0,0,.12)}
   #parents{margin-top:6px;color:#fff;font-family:system-ui;font-weight:700;text-decoration:none;background:rgba(0,0,0,.15);padding:10px 18px;border-radius:999px}
   #inst{display:none;margin-top:14px;font-size:1.1rem;font-weight:800;border:0;border-radius:999px;padding:14px 26px;background:#43a047;color:#fff;box-shadow:0 6px 0 #1b5e20;font-family:inherit}
@@ -52,6 +60,10 @@
 <a id="pTop" href="/genitori" title="Area genitori">&#x1F468;&#x200D;&#x1F469;&#x200D;&#x1F467;</a>
 <h1>&#x1F388; Gentile Giochi</h1>
 <div id="hello"><span>&#x1F44B; Ciao <b id="helloName"></b>!</span><button id="chg">Cambia</button></div>
+<div id="homeBar"><a class="hb" href="/genitori">&#x1F468;&#x200D;&#x1F469;&#x200D;&#x1F467; Area genitori</a><button class="hb" id="famHome">&#x2601;&#xFE0F; Codice famiglia</button></div>
+<div id="famO"><div class="fbox"><h2>&#x2601;&#xFE0F; Codice famiglia</h2><div id="famState"></div>
+  <div id="famJoinBox"><div class="fs">Hai il codice dell'altro telefono? Scrivilo qui:</div><input id="famIn2" maxlength="9" autocomplete="off" placeholder="ABCD-1234"><button class="hb2" id="famGo">Collega</button></div>
+  <div id="famMsg2" class="fs"></div><button class="hb2 alt" id="famNew">&#x2728; Non ho un codice: creane uno</button><button class="hb2 alt" id="famClose">Chiudi</button></div></div>
 <div id="games">
 <div class="sec" data-sec="piccoli"><h3>&#x1F476; Per i piccoli</h3><div class="grid">
 <a class="card" href="/alfabeto"><div class="ico">🔤</div><div class="t">Impara l&#39;alfabeto</div></a>
@@ -349,6 +361,19 @@
   $("famBtn").onclick = function(){ step("stFam"); $("famMsg").textContent = ""; setTimeout(function(){ $("famIn").focus(); }, 100); };
   $("famBack").onclick = function(){ step("stAsk"); };
   $("famOk").onclick = function(){ var c = $("famIn").value; $("famMsg").textContent = "Collego..."; G.famJoin(c).then(function(){ $("famMsg").textContent = "Fatto!"; location.reload(); }, function(){ $("famMsg").textContent = "Codice non trovato. Controlla e riprova."; }); };
+  function famOpen(){
+    var c = G.famCode(), st = $("famState"); $("famMsg2").textContent = "";
+    if (c) { st.innerHTML = '<div class="fs">Questo telefono è collegato alla famiglia:</div><div class="code">' + c + '</div><div class="fs">Scrivi questo codice sugli altri telefoni per avere gli stessi bambini e progressi.</div><button class="hb2" id="famShare">📤 Condividi codice</button>'; $("famJoinBox").style.display = "none"; $("famNew").style.display = "none";
+      $("famShare").onclick = function(){ var t = "Codice famiglia di Gentile Giochi: " + c; if (navigator.share) navigator.share({ text: t }).catch(function(){}); else if (navigator.clipboard) { navigator.clipboard.writeText(c); $("famMsg2").textContent = "Codice copiato!"; } }; }
+    else { st.innerHTML = '<div class="fs">Collega i telefoni di casa per vedere gli stessi bambini, progressi e impostazioni su tutti.</div>'; $("famJoinBox").style.display = ""; $("famNew").style.display = ""; }
+    $("famO").style.display = "flex";
+  }
+  $("famHome").onclick = famOpen; $("famClose").onclick = function(){ $("famO").style.display = "none"; };
+  $("famIn2").addEventListener("keydown", function(e){ if (e.key === "Enter") $("famGo").onclick(); });
+  $("famGo").onclick = function(){ $("famMsg2").textContent = "Collego..."; G.famJoin($("famIn2").value).then(function(){ $("famMsg2").textContent = "Fatto!"; location.reload(); }, function(){ $("famMsg2").textContent = "Codice non trovato. Controlla e riprova."; }); };
+  $("famNew").onclick = function(){ G.parents(function(){ $("famMsg2").textContent = "Creo il codice..."; G.famCreate().then(function(){ famOpen(); }, function(){ $("famMsg2").textContent = "Non riesco a collegarmi. Riprova."; }); }); };
+  function famLabel(){ var c = G.famCode(); $("famHome").innerHTML = c ? "&#x2601;&#xFE0F; Famiglia " + c : "&#x2601;&#xFE0F; Codice famiglia"; }
+  famLabel();
   window.addEventListener("gsync", function(e){ if (e.detail.some(function(k){ return k === "giocatori" || k === "giochiCfg"; }) && $("who").style.display !== "flex") location.reload(); });
 
   function newPlayer(name){
