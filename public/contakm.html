@@ -88,33 +88,33 @@
   var CARS = {
     sportiva: { name: "Berlina sportiva", e: "🚘", bg: "#050608", twin: true,
       face: "#0a0a0c", rim: "#2a2d33", tick: "#f5f5f5", minor: "#8a8f98", num: "#f5f5f5", needle: "#ff5a1f", hub: "#1a1a1a", red: "#d50000", font: "Helvetica,Arial,sans-serif", glow: "rgba(255,90,31,.0)",
-      eng: { div: 20, idle: 750, max: 7000, tone: 1 } },
+      eng: { div: 20, idle: 750, max: 7000, tone: 1, smp: "auto", rate: 1 } },
     supercar: { name: "Supercar", e: "🏎️", bg: "#111", twin: true,
       face: "#ffd600", rim: "#222", tick: "#111", minor: "#444", num: "#111", needle: "#d50000", hub: "#111", red: "#d50000", font: "Arial Black,Arial,sans-serif", glow: "rgba(255,214,0,.25)",
-      eng: { div: 12, idle: 1000, max: 8500, tone: 1.25 } },
+      eng: { div: 12, idle: 1000, max: 8500, tone: 1.25, smp: "auto", rate: 1.25 } },
     epoca: { name: "Auto d'epoca", e: "🚙", bg: "#3e2723", twin: true,
       face: "#f3e5c0", rim: "#b0b0b0", tick: "#2b2b2b", minor: "#6d5d45", num: "#2b2b2b", needle: "#1a1a1a", hub: "#9e9e9e", red: "#b71c1c", font: "Georgia,serif", glow: "rgba(0,0,0,0)",
-      eng: { div: 30, idle: 650, max: 5000, tone: 0.8, lumpy: true } },
+      eng: { div: 30, idle: 650, max: 5000, tone: 0.8, lumpy: true, smp: "auto", rate: 0.75 } },
     futuro: { name: "Elettrica del futuro", e: "⚡", bg: "#0b0f1a", twin: true,
       face: "#101626", rim: "#1f2b47", tick: "#7fdbff", minor: "#33476e", num: "#c7d2ea", needle: "#00e5ff", hub: "#0b0f1a", red: "#ff1744", font: "system-ui,sans-serif", glow: "rgba(0,229,255,.35)", arc: true,
       eng: { electric: true, idle: 0, max: 16000 } },
     polizia: { name: "Polizia", e: "\uD83D\uDE93", bg: "#0d1b3e", twin: true,
       face: "#0d47a1", rim: "#e3f2fd", tick: "#ffffff", minor: "#90caf9", num: "#ffffff", needle: "#ff1744", hub: "#ffffff", red: "#ff1744", font: "Arial,sans-serif", glow: "rgba(41,121,255,.35)",
-      eng: { div: 20, idle: 800, max: 6500, tone: 1.05 } },
+      eng: { div: 20, idle: 800, max: 6500, tone: 1.05, smp: "auto", rate: 1.05 } },
     muscle: { name: "Muscle car V8", e: "\uD83D\uDE97", bg: "#1a0000", twin: true,
       face: "#111111", rim: "#b71c1c", tick: "#ffffff", minor: "#9e9e9e", num: "#ff5252", needle: "#ffffff", hub: "#b71c1c", red: "#ff1744", font: "Impact,Arial Black,sans-serif", glow: "rgba(0,0,0,0)",
-      eng: { div: 15, idle: 700, max: 6500, tone: 0.95, lumpy: true } },
+      eng: { div: 15, idle: 700, max: 6500, tone: 0.95, lumpy: true, smp: "auto", rate: 0.8 } },
     fuoristrada: { name: "Fuoristrada 4x4", e: "\uD83D\uDEFB", bg: "#1b2a12", twin: true,
       face: "#2e3b1f", rim: "#556b2f", tick: "#ffb74d", minor: "#8d7a4f", num: "#ffcc80", needle: "#ff9800", hub: "#222222", red: "#e53935", font: "Arial Black,Arial,sans-serif", glow: "rgba(0,0,0,0)",
-      eng: { div: 20, idle: 700, max: 4500, tone: 0.9, lumpy: true } },
+      eng: { div: 20, idle: 700, max: 4500, tone: 0.9, lumpy: true, smp: "camion", rate: 1.1 } },
     camion: { name: "Camion", e: "\uD83D\uDE9A", bg: "#263238", twin: true,
       face: "#eceff1", rim: "#37474f", tick: "#263238", minor: "#78909c", num: "#263238", needle: "#e53935", hub: "#37474f", red: "#e53935", font: "Arial,sans-serif", glow: "rgba(0,0,0,0)",
-      eng: { div: 24, idle: 600, max: 3000, tone: 0.7, lumpy: true } },
+      eng: { div: 24, idle: 600, max: 3000, tone: 0.7, lumpy: true, smp: "camion", rate: 0.9 } },
     moto: { name: "Moto da corsa", e: "\uD83C\uDFCD\uFE0F", bg: "#0a0a0a", twin: true,
       face: "#212121", rim: "#ff6d00", tick: "#ff6d00", minor: "#616161", num: "#ffffff", needle: "#ff6d00", hub: "#ff6d00", red: "#ff1744", font: "Arial Black,Arial,sans-serif", glow: "rgba(255,109,0,.25)",
-      eng: { div: 10, idle: 1300, max: 12000, tone: 1.4 } },
+      eng: { div: 10, idle: 1300, max: 12000, tone: 1.4, smp: "moto", rate: 1 } },
     f1: { name: "Formula 1", e: "🏁", bg: "#000", f1: true,
-      eng: { div: 8, idle: 4000, max: 13000, tone: 1.5 } }
+      eng: { div: 8, idle: 4000, max: 13000, tone: 1.5, smp: "moto", rate: 1.5 } }
   };
   var ORDER = ["sportiva", "supercar", "polizia", "muscle", "fuoristrada", "camion", "moto", "epoca", "futuro", "f1"];
   var MULS = [1, 2, 5, 10, 20, 40, 80, 100];
@@ -207,6 +207,22 @@
     var buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = buf.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     E.nz = ac.createBufferSource(); E.nz.buffer = buf; E.nz.loop = true; E.bp = ac.createBiquadFilter(); E.bp.type = "bandpass"; E.bp.Q.value = 0.9; E.nzG = ac.createGain(); E.nzG.gain.value = 0.18;
     E.nz.connect(E.bp); E.bp.connect(E.nzG); E.nzG.connect(E.am); E.nz.start();
+    // registrazione vera del motore, in loop, intonata sui giri
+    E.sOut = ac.createGain(); E.sOut.gain.value = 0; E.sOut.connect(comp);
+    E.sLp = ac.createBiquadFilter(); E.sLp.type = "lowpass"; E.sLp.frequency.value = 3000; E.sLp.connect(E.sOut);
+    E.bufs = {}; E.src = null; E.cur = "";
+    sample(car.eng.smp);
+  }
+  function sample(name){
+    if (!E || E.cur === name) return;
+    E.cur = name || "";
+    if (E.src) { try { E.src.stop(); } catch (e) {} E.src = null; }
+    if (!name) return;
+    function go(buf){ if (E.cur !== name) return; var s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(E.sLp); s.start(); E.src = s; }
+    if (E.bufs[name]) { go(E.bufs[name]); return; }
+    fetch("/suoni/motore_" + name + ".wav").then(function(r){ return r.arrayBuffer(); }).then(function(a){
+      return new Promise(function(ok, ko){ ac.decodeAudioData(a, ok, ko); });
+    }).then(function(buf){ E.bufs[name] = buf; go(buf); }).catch(function(){ E.cur = ""; });
   }
   function engineSet(rpm, load){
     if (!E) return; var t = ac.currentTime, eng = car.eng, on = set.sound && running;
@@ -215,7 +231,7 @@
       E.o1.g.gain.setTargetAtTime(0, t, 0.05); E.o2.g.gain.setTargetAtTime(0, t, 0.05); E.o3.g.gain.setTargetAtTime(0, t, 0.05); E.nzG.gain.setTargetAtTime(0.04, t, 0.1);
       E.el.g.gain.setTargetAtTime(0.35, t, 0.05); E.el.o.frequency.setTargetAtTime(f, t, 0.05);
       E.lfoG.gain.setTargetAtTime(0, t, 0.05); E.lp.frequency.setTargetAtTime(2500, t, 0.1);
-      E.out.gain.setTargetAtTime(on ? (rpm > 50 ? 0.04 + load * 0.08 : 0) : 0, t, 0.08); return;
+      E.out.gain.setTargetAtTime(on ? (rpm > 50 ? 0.04 + load * 0.08 : 0) : 0, t, 0.08); if (E.sOut) E.sOut.gain.setTargetAtTime(0, t, 0.05); return;
     }
     var fire = rpm / eng.div, wob = eng.lumpy ? 1 + Math.sin(t * 9) * 0.06 : 1;
     E.el.g.gain.setTargetAtTime(0, t, 0.05);
@@ -224,7 +240,13 @@
     E.lfo.frequency.setTargetAtTime(eng.lumpy ? fire / 4 : fire / 2, t, 0.03); E.lfoG.gain.setTargetAtTime(eng.lumpy ? 0.45 : 0.25, t, 0.05);
     E.bp.frequency.setTargetAtTime(fire * 4, t, 0.05); E.nzG.gain.setTargetAtTime(0.1 + load * 0.2, t, 0.05);
     E.lp.frequency.setTargetAtTime(250 + rpm * 0.18 * (eng.tone || 1) + load * 900, t, 0.05);
-    E.out.gain.setTargetAtTime(on ? 0.06 + load * 0.16 : 0, t, 0.06);
+    var real = !!E.src, rate = Math.max(0.35, Math.min(3, (eng.rate || 1) * (rpm < eng.idle ? Math.max(rpm, 250) / eng.idle : 1 + (rpm - eng.idle) / (eng.max - eng.idle) * 1.3)));
+    if (real) {
+      E.src.playbackRate.setTargetAtTime(rate, t, 0.04);
+      E.sLp.frequency.setTargetAtTime(1200 + rpm * 0.5 + load * 2500, t, 0.05);
+      E.sOut.gain.setTargetAtTime(on ? 0.45 + load * 0.55 : 0, t, 0.06);
+    }
+    E.out.gain.setTargetAtTime(on ? (real ? 0.02 + load * 0.06 + Math.max(0, rpm / eng.max - 0.5) * 0.1 : 0.06 + load * 0.16) : 0, t, 0.06);
   }
 
   // ---------------- marce e giri ----------------
@@ -277,7 +299,7 @@
       var c = CARS[k], b = document.createElement("button"); b.className = "car" + (set.car === k ? " sel" : "");
       b.style.background = c.f1 ? "linear-gradient(#111,#333)" : "radial-gradient(circle," + c.face + " 0 55%," + c.rim + " 56%)"; b.style.color = c.f1 ? "#fff" : c.num;
       b.innerHTML = '<span class="e"></span><span></span>'; b.children[0].textContent = c.e; b.children[1].textContent = c.name;
-      b.onclick = function(){ set.car = k; saveSet(); build(); drawCars(); $("pCars").classList.remove("on"); if (running) { startT = Date.now(); rpm = 0; } };
+      b.onclick = function(){ set.car = k; saveSet(); build(); sample(CARS[k].eng.smp); drawCars(); $("pCars").classList.remove("on"); if (running) { startT = Date.now(); rpm = 0; } };
       l.appendChild(b);
     });
   }
@@ -315,7 +337,7 @@
     navigator.geolocation.watchPosition(onPos, onErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
   };
   build(); drawSnd(); requestAnimationFrame(frame);
-  window.__test = { setSpeed: function(k){ real = k; target = k * set.mul; lastFix = Date.now() + 1e9; }, state: function(){ return { shown: shown, rpm: rpm, gear: gear }; } };
+  window.__test = { setSpeed: function(k){ real = k; target = k * set.mul; lastFix = Date.now() + 1e9; }, state: function(){ return { shown: shown, rpm: rpm, gear: gear }; }, eng: function(){ return E ? { cur: E.cur, src: !!E.src, rate: E.src ? E.src.playbackRate.value : 0 } : null; } };
 })();
 </script>
 </body></html>

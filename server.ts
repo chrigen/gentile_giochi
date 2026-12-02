@@ -157,7 +157,7 @@ async function sendAll(req: Request) {
   return json({ ok: true, total: rows.length, sent, removed });
 }
 
-const TYPES: Record<string, string> = { js: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", txt: "text/plain; charset=utf-8", mp3: "audio/mpeg", ogg: "audio/ogg", png: "image/png" };
+const TYPES: Record<string, string> = { js: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", txt: "text/plain; charset=utf-8", mp3: "audio/mpeg", ogg: "audio/ogg", wav: "audio/wav", png: "image/png" };
 Bun.serve({
   port: Number(Bun.env.PORT) || 3000,
   async fetch(req) {

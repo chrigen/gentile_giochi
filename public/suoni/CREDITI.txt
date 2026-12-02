@@ -11,3 +11,8 @@ Licenza CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/):
 - gatto: "cat_meow" di blimp66
 - maiale: "pig_snort" di yottasounds
 - gallina: "chicken" di www.bonson.ca
+
+Rumore dei motori (contachilometri), stessa raccolta:
+- auto: "car_motor" di jackthemurray (CC0, pubblico dominio)
+- camion: "vehicle_motor_idle" di 238310 (CC0, pubblico dominio)
+- moto: "motorbike_idle" di m1rk0 (licenza CC BY 3.0)
