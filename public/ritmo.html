@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#4a148c">
+<title>Il ritmo</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#7b1fa2,#f06292)}
+  .padz{display:grid!important;grid-template-columns:1fr 1fr;gap:12px!important;width:min(90vw,380px)}
+  .pad{height:min(30vw,130px);border:0;border-radius:28px;font-size:min(14vw,60px);box-shadow:0 8px 0 rgba(0,0,0,.25);transition:transform .08s}
+  .pad.lit{transform:scale(1.08);filter:brightness(1.35);box-shadow:0 0 30px #fff}
+  .dots{font-size:1.8rem;letter-spacing:6px;color:rgba(255,255,255,.4)}.dots .ok2{color:#ffeb3b}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var PADS = [["🥁","tamburo","#e53935"],["👏","mani","#fb8c00"],["🔔","campanello","#fdd835"],["🪵","legnetto","#43a047"]];
+  var game = new G.Game({ key: "ritmo", levels: 3, round: round }), seq = [], pos = 0, listen = false;
+  function snd(i){ var ac = G.audio(); if (!ac) return; var t = ac.currentTime;
+    if (i === 0) { var o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(50, t + 0.25); g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.3); }
+    if (i === 1) { var len = ac.sampleRate * 0.12, b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0); for (var k = 0; k < len; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / len, 5); var s = ac.createBufferSource(); s.buffer = b; var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1600; s.connect(f); f.connect(ac.destination); s.start(t); }
+    if (i === 2) { G.tone(1760, 0.6, "sine", 0, 0.25); G.tone(2640, 0.3, "sine", 0, 0.08); }
+    if (i === 3) { G.tone(900, 0.06, "square", 0, 0.2); G.tone(1200, 0.04, "triangle", 0, 0.15); } }
+  function flash(i){ var b = G.$("p" + i); if (!b) return; b.classList.add("lit"); setTimeout(function(){ b.classList.remove("lit"); }, 220); }
+  function pads(n){ var a = G.$("ans"); a.innerHTML = ""; a.className = "ans padz"; PADS.slice(0, n).forEach(function(p, i){ var b = document.createElement("button"); b.id = "p" + i; b.className = "pad"; b.style.background = p[2]; b.textContent = p[0]; b.onpointerdown = function(e){ e.preventDefault(); hit(i); }; a.appendChild(b); }); }
+  function round(L){
+    var n = [2, 3, 4][L], len = [2, 3, 4][L] + Math.min(3, Math.floor(game.st.stars / 3)); seq = []; for (var i = 0; i < len; i++) seq.push(G.rnd(n)); pos = 0; listen = false; pads(n);
+    G.$("vis").innerHTML = '<div class="dots">' + seq.map(function(_, i){ return '<span id="d' + i + '">●</span>'; }).join("") + "</div>";
+    game.ask("Ascolta il ritmo...", "Ascolta bene il ritmo, poi rifallo uguale!"); setTimeout(function w(){ if (window.speechSynthesis && speechSynthesis.speaking) return setTimeout(w, 200); play(); }, 600);
+  }
+  function play(){ var i = 0; listen = false; (function st(){ if (i >= seq.length) { listen = true; G.$("q").textContent = "Tocca a te! 👉"; return; } snd(seq[i]); flash(seq[i]); i++; setTimeout(st, 520); })(); }
+  function hit(i){ snd(i); flash(i); if (!listen || game.busy) return;
+    if (i === seq[pos]) { G.$("d" + pos).classList.add("ok2"); pos++; if (pos === seq.length) { listen = false; game.win(G.bravo() + "Che ritmo perfetto!", "len" + seq.length, 900); } }
+    else { listen = false; game.wrong("Ops! Riascolta il ritmo.", "len" + seq.length); pos = 0; G.$("vis").querySelectorAll(".dots span").forEach(function(s){ s.classList.remove("ok2"); }); setTimeout(play, 1800); } }
+  G.$("rep").onclick = function(){ if (!game.busy) { pos = 0; G.$("vis").querySelectorAll(".dots span").forEach(function(s){ s.classList.remove("ok2"); }); play(); } };
+  G.start({ emoji: "🥁", title: "Il ritmo", text: "Ascolta il ritmo delle percussioni e rifallo uguale!", bg: "rgba(74,20,140,.97)", go: function(){ game.next(); } });
+
+})();
+</script>
+</body></html>

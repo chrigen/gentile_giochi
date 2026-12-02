@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#ad1457">
+<title>Il mio cucciolo</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(180deg,#f8bbd0,#c5e1a5)}
+  .pet{font-size:min(40vw,180px);line-height:1;position:relative;animation:bounce 1.6s infinite alternate}
+  .pet .md{position:absolute;right:-16px;top:-6px;font-size:.3em}.pet .dirt{position:absolute;left:-10px;bottom:0;font-size:.25em}
+  .pet.eat{animation:wob .25s 6}.pet.wash{animation:wob .4s 4}.pet.sleep{animation:none;opacity:.8;transform:rotate(-12deg)}
+  .bars{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;width:min(90vw,380px);margin-top:10px}
+  .br{display:flex;align-items:center;gap:6px}.br span{font-size:1.4rem}.br div{flex:1;height:14px;background:rgba(255,255,255,.7);border-radius:7px;overflow:hidden}.br i{display:block;height:100%;transition:width .6s}
+  .act{border:0;border-radius:20px;background:#fff;width:min(21vw,96px);padding:8px 2px;font:800 .9rem system-ui;color:#880e4f;box-shadow:0 5px 0 rgba(0,0,0,.12)}.act span{display:block;font-size:2.2rem}
+  .ans{gap:8px!important}
+  .ball{position:fixed;z-index:30;font-size:3.6rem;border:0;background:transparent;transition:left .25s,top .25s}
+  body.night{filter:brightness(.45)}
+  #choose{display:none;background:rgba(136,14,79,.97)}#choose .pets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  #choose .pets button{font-size:3rem;border:0;border-radius:18px;background:rgba(255,255,255,.18);padding:6px}#choose .pets button.on{background:#ffd54f}
+  #choose .nm{font:900 2rem system-ui;color:#fff}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div><div class="overlay" id="choose"><h2 style="color:#fff;margin:0">Scegli il tuo cucciolo</h2><div class="pets"></div><div style="color:#fff">Si chiama:</div><div class="nm"></div><button class="btn" id="rn" style="font-size:1rem">🎲 Un altro nome</button><button class="play" id="ok">✔️ È lui!</button></div>
+<script>
+(function(){
+
+  var PETS = [["🐶","cagnolino","m"],["🐱","gattino","m"],["🐰","coniglietto","m"],["🐹","criceto","m"],["🐢","tartarughina","f"],["🦄","unicorno","m"],["🐼","pandino","m"],["🦊","volpina","f"]];
+  var NAMES = ["Biscotto","Pallina","Briciola","Fiocco","Nuvola","Pepe","Zucchero","Stellina","Batuffolo","Polpetta","Cioccolato","Patatina"];
+  var pet = G.load("cucciolo", null), busy = false;
+  var ST = [["fame","🍖","Pappa"],["pulito","🛁","Bagnetto"],["energia","😴","Nanna"],["gioia","⚽","Gioca"]];
+  function decay(){ if (!pet) return; var h = (Date.now() - (pet.t || Date.now())) / 36e5; if (h > 0) { pet.fame = Math.max(0, pet.fame - h * 5); pet.pulito = Math.max(0, pet.pulito - h * 3); pet.energia = Math.max(0, pet.energia - h * 3); pet.gioia = Math.max(0, pet.gioia - h * 4); } pet.t = Date.now(); G.save("cucciolo", pet); }
+  function mood(){ var m = (pet.fame + pet.pulito + pet.energia + pet.gioia) / 4; return m > 70 ? "😄" : m > 45 ? "🙂" : m > 25 ? "😕" : "😢"; }
+  function need(){ var low = ST.slice().sort(function(a, b){ return pet[a[0]] - pet[b[0]]; })[0]; if (pet[low[0]] > 60) return null; return { fame: "Ho fame! Mi dai la pappa?", pulito: pet.g === "f" ? "Sono tutta sporca! Mi fai il bagnetto?" : "Sono tutto sporco! Mi fai il bagnetto?", energia: "Che sonno... facciamo la nanna?", gioia: "Mi annoio! Giochi con me?" }[low[0]]; }
+  function draw(anim){
+    G.$("q").textContent = pet.name; var f = pet.g === "f";
+    G.$("vis").innerHTML = '<div class="pet ' + (anim || "") + '">' + pet.e + '<span class="md">' + mood() + "</span>" + (pet.pulito < 35 ? '<span class="dirt">💩</span>' : "") + '</div><div class="bars">' + ST.map(function(s){ var v = Math.round(pet[s[0]]); return '<div class="br"><span>' + s[1] + '</span><div><i style="width:' + v + "%;background:" + (v > 60 ? "#66bb6a" : v > 30 ? "#ffca28" : "#ef5350") + '"></i></div></div>'; }).join("") + "</div>";
+    G.$("ans").innerHTML = ST.map(function(s){ return '<button class="act" data-k="' + s[0] + '"><span>' + s[1] + "</span>" + s[2] + "</button>"; }).join("");
+    G.$("ans").querySelectorAll(".act").forEach(function(b){ b.onclick = function(){ act(b.dataset.k); }; });
+  }
+  function fx(ch, n){ var r = G.$("vis").querySelector(".pet").getBoundingClientRect(); for (var i = 0; i < (n || 8); i++) (function(i){ setTimeout(function(){ var d = document.createElement("div"); d.textContent = ch; d.style.cssText = "position:fixed;z-index:20;pointer-events:none;font-size:28px;left:" + (r.left + Math.random() * r.width) + "px;top:" + (r.top + Math.random() * r.height * 0.6) + "px;transition:all 1.1s;opacity:1"; document.body.appendChild(d); setTimeout(function(){ d.style.transform = "translateY(-60px)"; d.style.opacity = 0; }, 30); setTimeout(function(){ d.remove(); }, 1200); }, i * 90); })(i); }
+  function act(k){
+    if (busy) return; busy = true; decay(); var f = pet.g === "f";
+    if (k === "fame") { pet.fame = Math.min(100, pet.fame + 45); draw("eat"); fx(G.pick(["🍖", "🥕", "🍪", "🦴"]), 5); G.tone(500, 0.08, "square", 0, 0.1); G.tone(500, 0.08, "square", 0.2, 0.1); say(G.pick(["Gnam gnam! Che buono!", "Buonissimo, grazie!", "Mmm, slurp!"])); }
+    if (k === "pulito") { pet.pulito = 100; draw("wash"); fx("🫧", 14); say(G.pick(["Che bello il bagnetto!", "Adesso sono profumat" + (f ? "a" : "o") + "!", "Splash splash!"])); }
+    if (k === "energia") { pet.energia = 100; document.body.classList.add("night"); draw("sleep"); fx("💤", 5); say("Ronf... ronf... Buonanotte!"); setTimeout(function(){ document.body.classList.remove("night"); say("Che bella dormita! Sono pien" + (f ? "a" : "o") + " di energia!"); }, 4500); }
+    if (k === "gioia") { ball(); return; }
+    pet.t = Date.now(); G.save("cucciolo", pet); G.log("cucciolo", true, k); setTimeout(function(){ busy = false; draw(); }, k === "energia" ? 6000 : 1800);
+  }
+  function ball(){
+    var n = 0, b = document.createElement("button"); b.className = "ball"; b.textContent = "⚽"; document.body.appendChild(b);
+    function moveB(){ b.style.left = (20 + Math.random() * (innerWidth - 100)) + "px"; b.style.top = (140 + Math.random() * (innerHeight - 320)) + "px"; }
+    moveB(); say("Prendi la palla! Toccala cinque volte!");
+    b.onclick = function(){ n++; G.tone(600 + n * 100, 0.1, "triangle", 0, 0.2); if (n >= 5) { b.remove(); pet.gioia = 100; pet.energia = Math.max(0, pet.energia - 10); pet.t = Date.now(); G.save("cucciolo", pet); G.yay(); fx("💖", 8); say(G.pick(["Che divertimento!", "Ancora, ancora!", "Sei il mio migliore amico!"])); G.log("cucciolo", true, "gioia"); setTimeout(function(){ busy = false; draw(); }, 1800); } else moveB(); };
+  }
+  function say(t){ G.say(t, null, 1.05); }
+  function choose(){
+    var o = G.$("choose"); o.style.display = "flex"; var sel = null, nm = G.pick(NAMES);
+    o.querySelector(".pets").innerHTML = PETS.map(function(p, i){ return '<button data-i="' + i + '">' + p[0] + "</button>"; }).join("");
+    o.querySelectorAll(".pets button").forEach(function(b){ b.onclick = function(){ sel = PETS[+b.dataset.i]; o.querySelectorAll(".pets button").forEach(function(x){ x.classList.toggle("on", x === b); }); G.say((sel[2] === "f" ? "Una " : "Un ") + sel[1] + "!"); }; });
+    var nb = o.querySelector(".nm"); nb.textContent = nm; o.querySelector("#rn").onclick = function(){ nm = G.pick(NAMES); nb.textContent = nm; G.say(nm + "!"); };
+    o.querySelector("#ok").onclick = function(){ if (!sel) { G.say("Scegli il tuo cucciolo!"); return; } pet = { e: sel[0], kind: sel[1], g: sel[2], name: nm, fame: 70, pulito: 80, energia: 80, gioia: 60, t: Date.now(), born: Date.now() }; G.save("cucciolo", pet); o.style.display = "none"; G.yay(); G.confetti(); draw(); say("Ciao! Io sono " + nm + "! Mi prenderai cura di me?"); };
+    G.say("Scegli il tuo cucciolo e dagli un nome!");
+  }
+  G.$("rep").onclick = function(){ if (pet) say(need() || "Sto benissimo! Ti voglio bene!"); };
+  G.$("stars").style.display = "none";
+  if (!pet) choose(); else { decay(); draw(); setTimeout(function(){ say((G.name() ? "Ciao " + G.name() + "! " : "Ciao! ") + (need() || "Che bello vederti!")); }, 500); }
+
+})();
+</script>
+</body></html>

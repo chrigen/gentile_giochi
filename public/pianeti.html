@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1a237e">
+<title>Il sistema solare</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:radial-gradient(ellipse at 50% 30%,#283593,#000 75%)}
+  #vis{color:#fff}.a small{color:#fff}
+  .orb{display:flex;align-items:center;gap:3px;flex-wrap:wrap;justify-content:center}.sun{font-size:2.4rem}
+  .orb .sl{width:36px;height:36px;border-radius:50%;border:2px dashed rgba(255,255,255,.5);color:#fff;display:flex;align-items:center;justify-content:center;font:800 .9rem system-ui}
+  .pbtn{border:0;background:rgba(255,255,255,.08);border-radius:16px;padding:4px}.ans{gap:8px}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var PL = [["Mercurio","#9e9e9e",14,"il più vicino al Sole e il più piccolo"],["Venere","#ffe082",22,"il più caldo di tutti"],["Terra","#42a5f5",23,"il pianeta dove viviamo noi"],["Marte","#e64a19",17,"il pianeta rosso"],["Giove","#d7a86e",46,"il più grande di tutti, con le strisce"],["Saturno","#f0d58c",38,"quello con i grandi anelli"],["Urano","#80deea",30,"azzurro, che gira sdraiato"],["Nettuno","#3949ab",29,"il più lontano dal Sole, blu e ventoso"]];
+  var game = new G.Game({ key: "pianeti", levels: 3, round: round }), last = "", got = 0;
+  function planet(p, s){ var r = s || p[2], h = '<svg viewBox="-60 -60 120 120" width="' + (r * 2.4 + 20) + '">';
+    if (p[0] === "Saturno") h += '<ellipse rx="' + r * 1.9 + '" ry="' + r * 0.5 + '" fill="none" stroke="#e6c78a" stroke-width="' + r * 0.25 + '" transform="rotate(-18)"/>';
+    h += '<circle r="' + r + '" fill="' + p[1] + '"/>';
+    if (p[0] === "Giove") h += '<path d="M' + -r + ' -8 H' + r + " M" + -r + " 8 H" + r + '" stroke="#a1785a" stroke-width="5"/><ellipse cx="' + r * 0.35 + '" cy="12" rx="7" ry="4" fill="#c0392b"/>';
+    if (p[0] === "Terra") h += '<path d="M-12 -10 q8 -8 16 0 q-4 10 -14 6z M4 6 q10 -2 12 8 q-10 4 -12 -8z" fill="#66bb6a"/>';
+    if (p[0] === "Saturno") h += '<path d="M' + -r * 1.9 + ' 12 A' + r * 1.9 + " " + r * 0.5 + ' 0 0 0 ' + r * 1.9 + ' -12" fill="none" stroke="#e6c78a" stroke-width="' + r * 0.25 + '" transform="rotate(-18) translate(0,0)" opacity="0"/>';
+    return h + '<circle r="' + r + '" fill="url(#sh)" opacity=".35"/><defs><radialGradient id="sh" cx="30%" cy="30%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient></defs></svg>'; }
+  function round(L){
+    var t = L === 0 ? "tocca" : L === 1 ? G.pick(["tocca", "chi", "chi"]) : G.pick(["chi", "ordine"]);
+    if (t === "ordine") return order();
+    var p; do { p = G.pick(PL); } while (p[0] === last); last = p[0]; var o = G.opts(PL, p, L === 0 ? 3 : 4);
+    G.$("vis").innerHTML = t === "chi" ? '<div style="font-size:4rem">🔭</div>' : '<div style="font-size:3rem">🚀</div>';
+    game.choice(G.$("ans"), o.map(function(x){ return { label: "", html: planet(x, 26).replace(/width="[\d.]+"/, 'width="' + (L === 0 ? 92 : 76) + '"') + "<small>" + (t === "chi" && L > 1 ? x[0] : "") + "</small>", value: x[0] }; }), p[0],
+      function(){ return G.bravo() + "Questo è " + (p[0] === "Terra" ? "la Terra" : p[0]) + ", " + p[3] + "!"; }, function(it){ var x = PL.filter(function(y){ return y[0] === it.value; })[0]; return "No, quello è " + (x[0] === "Terra" ? "la Terra" : x[0]) + ", " + x[3] + "."; }, p[0]);
+    G.$("ans").querySelectorAll(".a").forEach(function(b){ b.style.background = "rgba(255,255,255,.08)"; b.style.height = "auto"; b.style.padding = "4px"; });
+    if (t === "tocca") game.ask("Dov'è " + p[0] + "?", "Tocca il pianeta " + p[0] + ", " + p[3] + "!"); else game.ask("Chi è " + p[3] + "?", "Quale pianeta è " + p[3] + "?");
+  }
+  function order(){
+    got = 0; G.$("vis").innerHTML = '<div class="orb"><span class="sun">☀️</span>' + PL.map(function(_, i){ return '<span class="sl" id="o' + i + '">' + (i + 1) + "</span>"; }).join("") + "</div>";
+    var a = G.$("ans"); a.innerHTML = ""; a.className = "ans";
+    G.shuffle(PL.map(function(_, i){ return i; })).forEach(function(i){ var b = document.createElement("button"); b.className = "pbtn"; b.innerHTML = planet(PL[i], 22).replace(/width="[\d.]+"/, 'width="58"'); b.onclick = function(){
+      if (game.busy || b.classList.contains("used")) return; if (i === got) { G.$("o" + i).innerHTML = planet(PL[i], 30).replace(/width="[\d.]+"/, 'width="34"'); b.classList.add("used"); got++; G.blip(got); G.say(PL[i][0]); if (got === PL.length) game.win(G.bravo() + "Hai messo in ordine tutti i pianeti, dal più vicino al più lontano dal Sole!", "ordine"); }
+      else { G.again(b, "shake"); game.wrong("No! Dopo " + (got ? PL[got - 1][0] : "il Sole") + " viene un altro pianeta. Prova ancora!", "ordine"); } }; a.appendChild(b); });
+    game.ask("Viaggio dal Sole!", "Fai un viaggio in razzo: tocca i pianeti in ordine, partendo dal più vicino al Sole!");
+  }
+  G.start({ emoji: "🪐", title: "Il sistema solare", text: "Scopri i pianeti e fai un viaggio in razzo dal Sole fino a Nettuno!", bg: "rgba(26,35,126,.97)", go: function(){ game.next(); } });
+
+})();
+</script>
+</body></html>

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0277bd">
+<title>Destra e sinistra</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(90deg,#ffcdd2 0%,#fff 50%,#c8e6c9 100%)}
+  .hint{display:flex;justify-content:space-between;width:min(92vw,520px);font:900 1.1rem system-ui;color:#37474f}
+  .rowx{flex-wrap:nowrap!important;gap:2vw!important}.rowx .a{min-width:0!important;width:min(17vw,110px);height:min(19vw,120px);font-size:min(11vw,60px)!important}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var OBJ = [["la mela","🍎"],["il pallone","⚽"],["la macchina","🚗"],["il gatto","🐱"],["la stella","⭐"],["il gelato","🍦"],["il fiore","🌼"],["il cane","🐶"],["la palla","🏀"],["l'orsetto","🧸"]];
+  var game = new G.Game({ key: "destra", levels: 3, round: round }), last = "";
+  function hint(){ return '<div class="hint"><span>✋ SINISTRA</span><span>DESTRA 🤚</span></div>'; }
+  function row(items, cb){ var a = G.$("ans"); a.innerHTML = ""; a.className = "ans rowx"; items.forEach(function(x, i){ var b = document.createElement("button"); b.className = "a emo"; b.textContent = x[1]; b.onclick = function(){ cb(i, b); }; a.appendChild(b); }); }
+  function round(L){
+    var side = Math.random() < 0.5 ? "destra" : "sinistra", qk = side;
+    if (L === 0) {
+      var two = G.shuffle(OBJ.slice()).slice(0, 2), ok = side === "sinistra" ? 0 : 1;
+      G.$("vis").innerHTML = L === 0 ? hint() : "";
+      row(two, function(i, b){ if (game.busy) return; if (i === ok) { b.classList.add("ok"); game.win(G.bravo() + G.cap(two[ok][0]) + " è a " + side + "!", side); } else { b.classList.add("no"); game.wrong("No, quella è la " + (side === "destra" ? "sinistra" : "destra") + "! La " + side + " è dall'altra parte.", side); } });
+      game.ask("Tocca quello a " + side.toUpperCase() + "!", "Tocca la cosa che è a " + side + "!"); return;
+    }
+    var n = L === 1 ? 3 : 5, items = G.shuffle(OBJ.slice()).slice(0, n), ref, ans;
+    do { ref = G.rnd(n); ans = ref + (side === "destra" ? 1 : -1) * (L === 2 && Math.random() < 0.5 ? 2 : 1); } while (ans < 0 || ans >= n); var dist = Math.abs(ans - ref);
+    G.$("vis").innerHTML = L === 1 ? hint() : "";
+    row(items, function(i, b){ if (game.busy) return; if (i === ans) { b.classList.add("ok"); game.win(G.bravo() + G.cap(items[ans][0]) + "!", side); } else { b.classList.add("no"); game.wrong("No! Parti da " + items[ref][0] + " e vai verso " + side + ".", side); } });
+    var t = (dist === 2 ? "Cosa c'è due posti a " : "Cosa c'è a ") + side + " " + (/^(il|lo) /.test(items[ref][0]) ? "del " + items[ref][0].replace(/^(il|lo) /, "") : /^la /.test(items[ref][0]) ? "della " + items[ref][0].slice(3) : "dell'" + items[ref][0].slice(2)) + "?";
+    game.ask(t, t);
+  }
+  G.start({ emoji: "🤚", title: "Destra e sinistra", text: "Impara la destra e la sinistra con i giochi!", bg: "rgba(2,119,189,.97)", go: function(){ game.next(); } });
+
+})();
+</script>
+</body></html>

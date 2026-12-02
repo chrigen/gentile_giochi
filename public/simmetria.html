@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#7b1fa2">
+<title>Lo specchio magico</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#e1bee7,#b2ebf2)}
+  .sg{display:grid;gap:4px;width:min(90vw,420px);background:#fff;padding:8px;border-radius:18px;box-shadow:0 6px 0 rgba(0,0,0,.12)}
+  .sg button{aspect-ratio:1;border:0;border-radius:8px;background:#f3e5f5}
+  .sg button.l{background-color:#eceff1;pointer-events:none}.sg button.r{background-color:#fff;box-shadow:inset 0 0 0 2px #e1bee7}
+  .sg button.edge{box-shadow:6px 0 0 -2px #7b1fa2}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var game = new G.Game({ key: "simmetria", levels: 3, round: round }), N = 4, H = 4, left = {}, right = {}, col = "#8e24aa";
+  function round(L){
+    N = [2, 3, 4][L]; H = [4, 5, 6][L]; left = {}; right = {}; col = G.pick(["#e53935","#1e88e5","#43a047","#8e24aa","#fb8c00","#ec407a"]);
+    var cells = []; for (var y = 0; y < H; y++) for (var x = 0; x < N; x++) cells.push(x + "," + y);
+    G.shuffle(cells).slice(0, [3, 6, 10][L]).forEach(function(c){ left[c] = 1; });
+    draw(); game.ask("Completa lo specchio!", "Colora a destra le caselle come se fosse uno specchio!");
+  }
+  function draw(){
+    var h = '<div class="sg" style="grid-template-columns:repeat(' + (N * 2) + ',1fr)">';
+    for (var y = 0; y < H; y++) for (var x = 0; x < N * 2; x++) { var isL = x < N, key = isL ? x + "," + y : (N * 2 - 1 - x) + "," + y, on = isL ? left[key] : right[key];
+      h += '<button class="' + (isL ? "l" : "r") + (x === N - 1 ? " edge" : "") + '" data-k="' + key + '" style="' + (on ? "background:" + col : "") + '"></button>'; }
+    G.$("vis").innerHTML = h + "</div>";
+    G.$("vis").querySelectorAll("button.r").forEach(function(b){ b.onclick = function(){ if (game.busy) return; var k = b.dataset.k; if (right[k]) delete right[k]; else { right[k] = 1; if (!left[k]) { G.boo(); G.log("simmetria", false, "N" + N); } else G.blip(Object.keys(right).length); } draw(); check(); }; });
+  }
+  function check(){ var lk = Object.keys(left), rk = Object.keys(right); if (lk.length === rk.length && lk.every(function(k){ return right[k]; })) game.win(G.bravo() + "Perfetto, è proprio uguale allo specchio!", "N" + N); }
+  G.start({ emoji: "🦋", title: "Lo specchio magico", text: "Colora le caselle a destra come se fossero lo specchio di quelle a sinistra!", bg: "rgba(123,31,162,.97)", go: function(){ game.next(); } });
+
+})();
+</script>
+</body></html>

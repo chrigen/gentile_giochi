@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1565c0">
+<title>Forza 4</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#64b5f6,#fff59d)}
+  .f4{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;width:min(94vw,440px);background:#1565c0;padding:8px;border-radius:18px}
+  .f4 button{aspect-ratio:1;border:0;border-radius:50%;background:#e3f2fd;font-size:min(8vw,36px);padding:0;line-height:1}
+  .f4 button.w{box-shadow:0 0 0 4px #fff;animation:grow .6s}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div><button class="play" id="again" style="display:none;margin-top:12px">▶ ANCORA</button></div></div>
+<script>
+(function(){
+
+  var C = 7, R = 6, P = [], b = [], turn = 0, over = false, SYM = ["🔴", "🟡"];
+  function at(c, r){ return b[c][r]; }
+  function drop(bd, c){ for (var r = 0; r < R; r++) if (bd[c][r] === null) return r; return -1; }
+  function line(bd, c, r){ var p = bd[c][r]; if (p === null) return null; var D = [[1,0],[0,1],[1,1],[1,-1]];
+    for (var k = 0; k < 4; k++) { var cells = [[c, r]]; for (var s = -1; s <= 1; s += 2) { var x = c + D[k][0] * s, y = r + D[k][1] * s; while (x >= 0 && x < C && y >= 0 && y < R && bd[x][y] === p) { cells.push([x, y]); x += D[k][0] * s; y += D[k][1] * s; } } if (cells.length >= 4) return cells; } return null; }
+  function cpu(){ var me = turn, age = P[1 - me].age, opts = [];
+    for (var c = 0; c < C; c++) { var r = drop(b, c); if (r < 0) continue; b[c][r] = me; if (line(b, c, r)) { b[c][r] = null; return play(c); } b[c][r] = null; }
+    if (Math.random() < (age >= 7 ? 0.95 : age >= 5 ? 0.7 : 0.35)) for (c = 0; c < C; c++) { r = drop(b, c); if (r < 0) continue; b[c][r] = 1 - me; if (line(b, c, r)) { b[c][r] = null; return play(c); } b[c][r] = null; }
+    for (c = 0; c < C; c++) if (drop(b, c) >= 0) opts.push(c); opts.sort(function(a, z){ return Math.abs(a - 3) - Math.abs(z - 3) + (Math.random() - 0.5) * 3; }); play(opts[0]); }
+  function draw(win){ var h = '<div class="f4">'; for (var r = R - 1; r >= 0; r--) for (var c = 0; c < C; c++) { var v = b[c][r], w = win && win.some(function(x){ return x[0] === c && x[1] === r; }); h += '<button data-c="' + c + '" class="' + (w ? "w" : "") + '">' + (v === null ? "" : SYM[v]) + "</button>"; }
+    G.$("vis").innerHTML = h + "</div>"; G.$("vis").querySelectorAll("button").forEach(function(x){ x.onclick = function(){ if (!over && !P[turn].cpu) play(+x.dataset.c); }; }); }
+  function play(c){ var r = drop(b, c); if (r < 0) { G.boo(); return; } b[c][r] = turn; G.tone(300 + r * 60, 0.1, "square", 0, 0.15); var w = line(b, c, r); draw(w);
+    if (w) { over = true; var p = P[turn]; G.yay(); G.confetti(); G.log("forza4", !p.cpu, p.name); G.say(p.cpu ? "Quattro in fila! Ha vinto il Robottino. Rivincita?" : "Quattro in fila! Ha vinto " + p.name + "!"); G.$("again").style.display = ""; return; }
+    if (b.every(function(col){ return col[R - 1] !== null; })) { over = true; G.say("Pareggio!"); G.$("again").style.display = ""; return; }
+    turn = 1 - turn; ask(); }
+  function ask(){ var p = P[turn]; G.$("q").textContent = SYM[turn] + " " + (p.cpu ? "Tocca al Robottino" : "Tocca a " + p.name); if (p.cpu) setTimeout(cpu, 800); }
+  function start(){ b = []; for (var c = 0; c < C; c++) b.push([null, null, null, null, null, null]); over = false; G.$("again").style.display = "none"; turn = G.rnd(2); draw(); ask(); G.say("Tocca una colonna per far cadere il gettone. Fai quattro in fila!"); }
+  G.$("again").onclick = start; G.$("rep").onclick = function(){ G.say("Metti quattro gettoni del tuo colore in fila: dritti, in piedi o storti!"); }; G.$("stars").style.display = "none";
+  G.pickPlayers({ title: "Chi gioca a Forza 4?", emoji: "🔴🟡", min: 2, max: 2, cpu: true }, function(ps){ P = ps; start(); });
+
+})();
+</script>
+</body></html>

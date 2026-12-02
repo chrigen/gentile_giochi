@@ -36,6 +36,16 @@
   .week{display:flex;gap:6px;align-items:flex-end;height:70px}
   .week div{flex:1;background:#ffb74d;border-radius:6px 6px 0 0;min-height:3px;position:relative}
   .week span{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:.7rem;color:#78909c}
+  .opt{display:flex;gap:8px;align-items:center;font-weight:700;margin:6px 0 10px}
+  .gtools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.gtools button{border:0;border-radius:10px;padding:8px 10px;background:#eceff1;font:700 .9rem system-ui}
+  .gsec{font-weight:900;margin:12px 0 4px;color:#37474f}
+  .grow{display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid #eee}.grow.goff .ge,.grow.goff .gn{opacity:.35}
+  .ge{font-size:1.4rem;width:30px;text-align:center}.gn{flex:1;font-weight:700}
+  .gage{border:0;border-radius:10px;background:#e3f2fd;color:#1565c0;font:800 .85rem system-ui;padding:6px 8px;white-space:nowrap}
+  .gedit{font-size:.85rem;white-space:nowrap}.gedit select{font:700 .95rem system-ui;padding:2px}
+  .sw{position:relative;width:46px;height:26px;flex:none}.sw input{opacity:0;width:0;height:0}.sw i{position:absolute;inset:0;background:#cfd8dc;border-radius:13px;transition:.2s}
+  .sw i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .sw input:checked+i{background:#43a047}.sw input:checked+i::after{left:23px}
 </style></head><body>
 <header><a href="/">🏠</a><h1>👨‍👩‍👧 Area genitori</h1></header>
 <div class="tabs" id="tabs"></div>
@@ -56,7 +66,7 @@
     { k: "calendario", n: "Giorni, mesi e stagioni", e: "📅" }, { k: "inglese", n: "Primo inglese", e: "🇬🇧" },
     { k: "cacciacolori", n: "Caccia ai colori", e: "📷", tag: "il colore " }, { k: "simon", n: "Zio Christian dice", e: "🙋" }, { k: "contapassi", n: "Contapassi", e: "👟" },
     { k: "storia", n: "Storie della buonanotte", e: "🌙" }, { k: "sfida", n: "Sfida tra fratelli", e: "⚔️" },
-    { k: "officina", n: "Officina", e: "🔧" }, { k: "autolavaggio", n: "Autolavaggio", e: "🧽" }, { k: "gara", n: "Gara di macchinine", e: "🏎️" }, { k: "segnali", n: "Segnali stradali", e: "🚦" }, { k: "viaggio", n: "Giro in macchina", e: "🚗" }, { k: "differenze", n: "Trova le differenze", e: "🔍" }, { k: "casetta", n: "Chi c'è nella casetta?", e: "🏠" }, { k: "vesti", n: "Vesti la stagione", e: "🧥" }, { k: "manca", n: "Cosa manca?", e: "🙈" }, { k: "tangram", n: "Forme e figure", e: "🔺" }, { k: "labirinto", n: "Labirinti", e: "🌀" }, { k: "cruciverba", n: "Cruciverba", e: "🧩" }, { k: "tabelline", n: "Le tabelline", e: "✖️" }, { k: "negozio", n: "Il negozio", e: "🛍️" }, { k: "intruso", n: "Detective delle parole", e: "🕵️" }, { k: "robot", n: "Il robot", e: "🤖" }, { k: "corpo", n: "Il corpo umano", e: "🧍" }, { k: "dadove", n: "Da dove viene?", e: "🐄" }, { k: "mestieri", n: "I mestieri", e: "👷" }, { k: "mondo", n: "Il giro del mondo", e: "🌍" }, { k: "emozioni", n: "Lo specchio delle emozioni", e: "🪞" }, { k: "inventa", n: "Inventa la storia", e: "🪄" }, { k: "musica", n: "Fai la tua musica", e: "🎛️" }, { k: "mostro", n: "Il mio mostriciattolo", e: "👾" }, { k: "silenzio", n: "Il gioco del silenzio", e: "🤫" }, { k: "soffia", n: "Soffia!", e: "💨" }, { k: "denti", n: "Lavati i denti", e: "🪥" }, { k: "routine", n: "Le mie stelline", e: "⭐" }, { k: "diario", n: "Il diario della giornata", e: "📔" }, { k: "ninna", n: "Ninna nanna", e: "🌙" }
+    { k: "officina", n: "Officina", e: "🔧" }, { k: "autolavaggio", n: "Autolavaggio", e: "🧽" }, { k: "gara", n: "Gara di macchinine", e: "🏎️" }, { k: "segnali", n: "Segnali stradali", e: "🚦" }, { k: "viaggio", n: "Giro in macchina", e: "🚗" }, { k: "differenze", n: "Trova le differenze", e: "🔍" }, { k: "casetta", n: "Chi c'è nella casetta?", e: "🏠" }, { k: "vesti", n: "Vesti la stagione", e: "🧥" }, { k: "manca", n: "Cosa manca?", e: "🙈" }, { k: "tangram", n: "Forme e figure", e: "🔺" }, { k: "labirinto", n: "Labirinti", e: "🌀" }, { k: "cruciverba", n: "Cruciverba", e: "🧩" }, { k: "tabelline", n: "Le tabelline", e: "✖️" }, { k: "negozio", n: "Il negozio", e: "🛍️" }, { k: "intruso", n: "Detective delle parole", e: "🕵️" }, { k: "robot", n: "Il robot", e: "🤖" }, { k: "corpo", n: "Il corpo umano", e: "🧍" }, { k: "dadove", n: "Da dove viene?", e: "🐄" }, { k: "mestieri", n: "I mestieri", e: "👷" }, { k: "mondo", n: "Il giro del mondo", e: "🌍" }, { k: "emozioni", n: "Lo specchio delle emozioni", e: "🪞" }, { k: "inventa", n: "Inventa la storia", e: "🪄" }, { k: "musica", n: "Fai la tua musica", e: "🎛️" }, { k: "mostro", n: "Il mio mostriciattolo", e: "👾" }, { k: "silenzio", n: "Il gioco del silenzio", e: "🤫" }, { k: "soffia", n: "Soffia!", e: "💨" }, { k: "denti", n: "Lavati i denti", e: "🪥" }, { k: "routine", n: "Le mie stelline", e: "⭐" }, { k: "diario", n: "Il diario della giornata", e: "📔" }, { k: "ninna", n: "Ninna nanna", e: "🌙" }, { k: "oca", n: "Gioco dell'oca", e: "🎲" }, { k: "tris", n: "Tris", e: "❌" }, { k: "forza4", n: "Forza 4", e: "🔴" }, { k: "tombola", n: "Tombola", e: "🎟️" }, { k: "rubamazzetto", n: "Rubamazzetto", e: "🃏" }, { k: "posizioni", n: "Sopra, sotto, dentro", e: "📦" }, { k: "destra", n: "Destra e sinistra", e: "🤚" }, { k: "primadopo", n: "Prima e dopo", e: "🐣" }, { k: "bolle", n: "Acchiappa le bolle", e: "🫧" }, { k: "cucciolo", n: "Il mio cucciolo", e: "🐶" }, { k: "puntini", n: "Unisci i puntini", e: "✏️" }, { k: "sillabe", n: "Batti le sillabe", e: "👏" }, { k: "frazioni", n: "La pizza delle frazioni", e: "🍕" }, { k: "simmetria", n: "Lo specchio magico", e: "🦋" }, { k: "bilancia", n: "La bilancia", e: "⚖️" }, { k: "rigori", n: "Rigori di matematica", e: "⚽" }, { k: "dinosauri", n: "Dinosauri", e: "🦖" }, { k: "pianeti", n: "Il sistema solare", e: "🪐" }, { k: "italia", n: "L'Italia", e: "🇮🇹" }, { k: "ritmo", n: "Il ritmo", e: "🥁" }
   ];
   var players = []; try { players = JSON.parse(localStorage.getItem("giocatori") || "[]"); } catch (e) {}
   function savePl(){ try { localStorage.setItem("giocatori", JSON.stringify(players)); } catch (e) {} }
@@ -74,7 +84,7 @@
   }
   function render(){
     var out = document.getElementById("out");
-    if (!list.length) { out.innerHTML = '<div class="box">Ancora nessun dato: quando i bambini giocano, qui vedrai i loro progressi.</div>'; return; }
+    if (!list.length) { out.innerHTML = '<div class="box">Ancora nessun dato: quando i bambini giocano, qui vedrai i loro progressi.</div>' + gamesBox(); wireGames(); return; }
     var p = cur, stats = get("stats", p) || {}, info = players.filter(function(x){ return x.name === p; })[0];
     var tot = 0, ok = 0, days = {}, week = [];
     for (var i = 6; i >= 0; i--) { var d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); week.push([d, 0]); }
@@ -115,6 +125,7 @@
     h += '<div class="box"><h2>⭐ Va forte in</h2>' + (strong.length ? "<ul>" + strong.slice(0, 6).map(function(x){ return "<li>" + lbl(x) + "</li>"; }).join("") + "</ul>" : '<span class="muted">Servono ancora un po\' di partite.</span>') + "</div>";
     h += '<div class="box"><button class="danger" id="reset">Azzera i progressi di ' + esc(p || "Senza nome") + '</button></div>';
     h += '<div class="box"><h2>⏱️ Tempo di gioco</h2><div>Limite al giorno: <select id="lim"><option value="0">Nessun limite</option><option value="15">15 minuti</option><option value="20">20 minuti</option><option value="30">30 minuti</option><option value="45">45 minuti</option><option value="60">1 ora</option><option value="90">1 ora e mezza</option><option value="120">2 ore</option></select></div><div class="muted" style="margin-top:6px">Oggi: ' + (players.length ? players.map(function(x){ return esc(x.name) + " " + Math.round(G.playTime(x.name).s / 60) + " min"; }).join(" · ") : Math.round(G.playTime("").s / 60) + " min") + '</div><div class="muted">Quando il tempo finisce compare &laquo;Basta giochi per oggi&raquo;; con il PIN potete dare 15 minuti in più. Storie, ninna nanna, denti, routine e diario non contano.</div></div>';
+    h += gamesBox();
     h += '<div class="box"><h2>🔒 PIN area genitori</h2><button class="danger" style="background:#e3f2fd;color:#1565c0" id="chpin">Cambia PIN</button> <span class="muted" id="pinmsg"></span></div>';
     h += '<div class="box links"><a href="/admin">🔔 Invia una notifica</a><a href="/tesoro">🗺️ Nascondi i tesori</a><a href="/diario?tutti=1">🎙️ Ascolta il diario dei bambini</a><a href="/routine">⭐ Routine e premi</a><a href="/suoni/CREDITI.txt">🎵 Crediti dei suoni</a></div>';
     out.innerHTML = h;
@@ -123,6 +134,7 @@
       document.getElementById("age").onchange = function(){ info.age = Number(this.value); savePl(); };
     }
     var lim = document.getElementById("lim"); lim.value = String(G.limit()); lim.onchange = function(){ localStorage.setItem("limiteMin", this.value); };
+    wireGames();
     document.getElementById("chpin").onclick = function(){
       G.askPin({ title: "Scrivi il nuovo PIN (6 cifre)", check: function(){ return true; }, onOk: function(p1){
         G.askPin({ title: "Riscrivi il nuovo PIN per conferma", check: function(v){ return v === p1; }, wrong: "I due PIN non sono uguali, riprova", onOk: function(){
@@ -132,9 +144,37 @@
     document.getElementById("reset").onclick = function(){
       if (!confirm("Vuoi davvero azzerare stelle, livelli e statistiche di " + (p || "Senza nome") + "?")) return;
       var suf = sfx(p), del = [];
-      for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (p ? k.slice(-suf.length) === suf : k.indexOf("@") < 0 && /^(stats|conta|lettere|scuola|colori|versi|memory|concetti|ombre|dettato|leggi|spesa|orologio|tesoro|statue|puzzle|piano|sequenze|ordina|scrivi|problemi|rime|calendario|inglese|inglese-cat|cacciacolori|simon|contapassi|album|officina|autolavaggio|gara|segnali|viaggio|differenze|casetta|vesti|manca|tangram|labirinto|cruciverba|tabelline|negozio|intruso|robot|corpo|dadove|mestieri|mondo|emozioni|inventa|musica|mostro|silenzio|soffia|denti|routine|diario|ninna|garage|mostri|mostro-cur|viaggio-conta|silenzio-rec|tempo|colora-.+)$/.test(k)) del.push(k); }
+      for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (p ? k.slice(-suf.length) === suf : k.indexOf("@") < 0 && /^(stats|conta|lettere|scuola|colori|versi|memory|concetti|ombre|dettato|leggi|spesa|orologio|tesoro|statue|puzzle|piano|sequenze|ordina|scrivi|problemi|rime|calendario|inglese|inglese-cat|cacciacolori|simon|contapassi|album|officina|autolavaggio|gara|segnali|viaggio|differenze|casetta|vesti|manca|tangram|labirinto|cruciverba|tabelline|negozio|intruso|robot|corpo|dadove|mestieri|mondo|emozioni|inventa|musica|mostro|silenzio|soffia|denti|routine|diario|ninna|oca|tris|forza4|tombola|rubamazzetto|posizioni|destra|primadopo|bolle|cucciolo|puntini|sillabe|frazioni|simmetria|bilancia|rigori|dinosauri|pianeti|italia|ritmo|cucciolo|garage|mostri|mostro-cur|viaggio-conta|silenzio-rec|tempo|colora-.+)$/.test(k)) del.push(k); }
       del.forEach(function(k){ localStorage.removeItem(k); }); render();
     };
+  }
+  // ---- elenco dei giochi: accendi/spegni ed età consigliata ----
+  function gamesBox(){
+    var c = G.cfg(), on = G.GAMES.filter(function(g){ return !c.off[g[0]]; }).length, h = '<div class="box" id="gbox"><h2>🎮 Giochi <span class="muted" id="gcount" style="font-size:.9rem">(' + on + " accesi su " + G.GAMES.length + ")</span></h2>";
+    h += '<label class="opt"><input type="checkbox" id="filtro"' + (c.filtro ? " checked" : "") + '> Mostra a ogni bambino solo i giochi adatti alla sua età</label>';
+    h += '<div class="gtools"><button id="allOn">✅ Accendi tutti</button><button id="allOff">⛔ Spegni tutti</button><button id="ageReset">↺ Età consigliate</button></div>';
+    var sec = "";
+    G.GAMES.forEach(function(g){
+      if (g[5] !== sec) { sec = g[5]; h += '<div class="gsec">' + esc(G.SECS[sec] || sec) + "</div>"; }
+      var a = G.gameAge(g[0]), off = !!c.off[g[0]];
+      h += '<div class="grow' + (off ? " goff" : "") + '"><span class="ge">' + g[2] + '</span><span class="gn">' + esc(g[1]) + '</span><button class="gage" data-k="' + g[0] + '">' + a[0] + "–" + a[1] + ' anni</button><label class="sw"><input type="checkbox" data-k="' + g[0] + '"' + (off ? "" : " checked") + "><i></i></label></div>";
+    });
+    return h + "</div>";
+  }
+  function wireGames(){
+    var c = G.cfg(), box = document.getElementById("gbox"); if (!box) return;
+    document.getElementById("filtro").onchange = function(){ c = G.cfg(); c.filtro = this.checked; G.saveCfg(c); };
+    box.querySelectorAll(".sw input").forEach(function(i){ i.onchange = function(){ c = G.cfg(); if (this.checked) delete c.off[this.dataset.k]; else c.off[this.dataset.k] = 1; G.saveCfg(c); this.closest(".grow").classList.toggle("goff", !this.checked); document.getElementById("gcount").textContent = "(" + G.GAMES.filter(function(g){ return !c.off[g[0]]; }).length + " accesi su " + G.GAMES.length + ")"; }; });
+    document.getElementById("allOn").onclick = function(){ c = G.cfg(); c.off = {}; G.saveCfg(c); render(); };
+    document.getElementById("allOff").onclick = function(){ if (!confirm("Spegnere tutti i giochi? Poi potrai riaccendere solo quelli che vuoi.")) return; c = G.cfg(); G.GAMES.forEach(function(g){ c.off[g[0]] = 1; }); G.saveCfg(c); render(); };
+    document.getElementById("ageReset").onclick = function(){ c = G.cfg(); c.age = {}; G.saveCfg(c); render(); };
+    box.querySelectorAll(".gage").forEach(function(b){ b.onclick = function(){
+      var k = b.dataset.k, a = G.gameAge(k), opts = function(v){ var o = ""; for (var i = 2; i <= 12; i++) o += "<option" + (i === v ? " selected" : "") + ">" + i + "</option>"; return o; };
+      var w = document.createElement("span"); w.className = "gedit"; w.innerHTML = "da <select>" + opts(a[0]) + "</select> a <select>" + opts(a[1]) + "</select>"; b.replaceWith(w);
+      var ss = w.querySelectorAll("select"); ss[0].focus();
+      function save(){ var x = Number(ss[0].value), y = Number(ss[1].value); if (y < x) { var t = x; x = y; y = t; } c = G.cfg(); var g = G.gameInfo(k); if (g && g[3] === x && g[4] === y) delete c.age[k]; else c.age[k] = [x, y]; G.saveCfg(c); }
+      ss.forEach(function(s){ s.onchange = save; });
+    }; });
   }
   G.parents(function(){ tabs(); render(); }, function(){ location.href = "/"; });
 })();

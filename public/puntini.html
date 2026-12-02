@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#5e35b1">
+<title>Unisci i puntini</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#b39ddb,#fff59d)}
+  .dot{cursor:pointer}.rev{font-size:4rem;line-height:1;margin-top:6px}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  function star(){ var p = []; for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 18 : 42; p.push([50 + r * Math.cos(a), 52 + r * Math.sin(a)]); } return p; }
+  function heart(){ var p = []; for (var i = 0; i < 16; i++) { var t = Math.PI - i / 16 * 2 * Math.PI; p.push([50 + 2.5 * 16 * Math.pow(Math.sin(t), 3) / 1, 48 - 2.5 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 1.1]); } return p; }
+  function flower(){ var p = []; for (var i = 0; i < 20; i++) { var a = -Math.PI / 2 + i / 20 * 2 * Math.PI, r = 28 + 14 * Math.cos(5 * a + Math.PI / 2 * 0); p.push([50 + r * Math.cos(a), 50 + r * Math.sin(a)]); } return p; }
+  function moon(){ var p = [], i; for (i = 0; i <= 8; i++) { var a = -Math.PI / 2 + i / 8 * Math.PI; p.push([45 + 40 * Math.cos(a), 50 + 40 * Math.sin(a)]); } for (i = 5; i >= 1; i--) { var b = -Math.PI / 2 + i / 6 * Math.PI; p.push([30 + 28 * Math.cos(b), 50 + 34 * Math.sin(b)]); } return p; }
+  var F = [["la stella","⭐","#fdd835",star()],["il pesce","🐟","#4fc3f7",[[10,50],[30,30],[55,25],[75,38],[92,22],[88,50],[92,78],[75,62],[55,75],[30,70]]],["la barca","⛵","#ff8a65",[[25,82],[10,60],[48,60],[48,10],[85,55],[52,55],[52,60],[90,60],[75,82]]],
+    ["la casa","🏠","#ef5350",[[20,92],[20,48],[10,48],[50,12],[90,48],[80,48],[80,92],[58,92],[58,70],[42,70],[42,92]]],["il razzo","🚀","#90a4ae",[[50,5],[64,25],[64,65],[78,85],[64,80],[56,92],[44,92],[36,80],[22,85],[36,65],[36,25]]],["la luna","🌙","#fff176",moon()],["il cuore","❤️","#e91e63",heart()],["il fiore","🌸","#f48fb1",flower()]];
+  var game = new G.Game({ key: "puntini", levels: 3, round: round }), fig = null, k = 0, last = "";
+  function round(L){
+    var pool = F.filter(function(f){ return f[3].length <= [11, 14, 20][L] && (L === 0 || f[3].length > 8); }); do { fig = G.pick(pool); } while (fig[0] === last && pool.length > 1); last = fig[0]; k = 0; draw();
+    game.ask("Unisci i puntini!", "Tocca i numeri in ordine: uno, due, tre... Cosa verrà fuori?");
+  }
+  function draw(done){
+    var p = fig[3], W = Math.min(innerWidth * 0.9, innerHeight * 0.58, 420), h = '<svg viewBox="-4 -4 108 108" width="' + W + '" style="background:#fff;border-radius:20px;box-shadow:0 6px 0 rgba(0,0,0,.12)">';
+    if (done) h += '<polygon points="' + p.map(function(q){ return q.join(","); }).join(" ") + '" fill="' + fig[2] + '"/>';
+    if (k > 1 || done) h += '<polyline points="' + p.slice(0, done ? p.length : k).concat(done ? [p[0]] : []).map(function(q){ return q.join(","); }).join(" ") + '" fill="none" stroke="#5e35b1" stroke-width="1.6" stroke-linejoin="round"/>';
+    p.forEach(function(q, i){ var on = i < k; h += '<g data-i="' + i + '" class="dot"><circle cx="' + q[0] + '" cy="' + q[1] + '" r="5.5" fill="transparent"/><circle cx="' + q[0] + '" cy="' + q[1] + '" r="2.2" fill="' + (on ? "#5e35b1" : i === k ? "#e53935" : "#37474f") + '"/><text x="' + (q[0] + 2.5) + '" y="' + (q[1] - 2.5) + '" font-size="5" font-weight="900" font-family="system-ui" fill="' + (i === k ? "#e53935" : "#455a64") + '">' + (i + 1) + "</text></g>"; });
+    G.$("vis").innerHTML = h + "</svg>" + (done ? '<div class="rev pop">' + fig[1] + "</div>" : "");
+    G.$("vis").querySelectorAll(".dot").forEach(function(d){ d.onclick = function(){ tap(+d.dataset.i); }; });
+  }
+  function tap(i){
+    if (game.busy) return;
+    if (i === k) { k++; G.tone(400 + k * 30, 0.08, "triangle", 0, 0.15); draw(); G.say(String(k)); if (k === fig[3].length) { draw(true); game.win(G.bravo() + "È " + fig[0] + "!", fig[0], 1500); } }
+    else { G.boo(); G.log("puntini", false, fig[0]); G.say("Adesso cerca il " + (k + 1) + "!"); }
+  }
+  G.start({ emoji: "✏️", title: "Unisci i puntini", text: "Tocca i numeri in ordine e scopri il disegno nascosto!", bg: "rgba(94,53,177,.97)", go: function(){ game.next(); } });
+
+})();
+</script>
+</body></html>

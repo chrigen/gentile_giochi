@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#2e7d32">
+<title>L'Italia</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(90deg,#a5d6a7 0%,#fff 50%,#ef9a9a 100%)}
+  #q{font-size:clamp(1.1rem,5vw,1.7rem)!important;color:#1b5e20!important;text-shadow:none!important}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var Q = [
+    [0, "Qual è la bandiera dell'Italia?", "🇮🇹", ["🇮🇹","🇫🇷","🇩🇪","🇪🇸"], true],
+    [0, "Che forma ha l'Italia?", "🗺️", ["👢 uno stivale","⚽ una palla","⭐ una stella"], "👢 uno stivale"],
+    [0, "Qual è la capitale d'Italia?", "🏛️", ["Roma","Milano","Napoli"], "Roma"],
+    [0, "In quale città c'è il Colosseo?", "🏛️", ["Roma","Venezia","Torino"], "Roma"],
+    [0, "Dove si va in gondola tra i canali?", "🛶", ["Venezia","Milano","Bari"], "Venezia"],
+    [0, "In quale città è nata la pizza?", "🍕", ["Napoli","Milano","Trento"], "Napoli"],
+    [1, "In quale città c'è la Torre pendente?", "🗼", ["Pisa","Roma","Genova"], "Pisa"],
+    [1, "Il pesto è tipico di quale città?", "🌿", ["Genova","Palermo","Venezia"], "Genova"],
+    [1, "I tortellini sono tipici di...", "🥟", ["Bologna","Napoli","Cagliari"], "Bologna"],
+    [1, "Il panettone viene da...", "🎄", ["Milano","Bari","Palermo"], "Milano"],
+    [1, "Come si chiama il vulcano vicino a Napoli?", "🌋", ["Vesuvio","Etna","Monte Bianco"], "Vesuvio"],
+    [1, "Quali sono le due isole più grandi?", "🏝️", ["Sicilia e Sardegna","Capri e Ischia","Elba e Giglio"], "Sicilia e Sardegna"],
+    [2, "Come si chiama il vulcano più alto, in Sicilia?", "🌋", ["Etna","Vesuvio","Stromboli"], "Etna"],
+    [2, "Quali montagne sono al Nord dell'Italia?", "🏔️", ["Le Alpi","Gli Appennini","Le Ande"], "Le Alpi"],
+    [2, "Quali montagne attraversano l'Italia da nord a sud?", "⛰️", ["Gli Appennini","Le Alpi","L'Himalaya"], "Gli Appennini"],
+    [2, "Qual è il fiume più lungo d'Italia?", "🏞️", ["Il Po","Il Tevere","L'Arno"], "Il Po"],
+    [2, "Qual è la montagna più alta d'Italia?", "🏔️", ["Il Monte Bianco","Il Vesuvio","Il Gran Sasso"], "Il Monte Bianco"],
+    [2, "Quanti colori ha la bandiera italiana?", "🇮🇹", ["3","2","4"], "3"],
+    [2, "Quale città è famosa per il Duomo e la Scala?", "⛪", ["Milano","Firenze","Napoli"], "Milano"],
+    [1, "Dove si trova la statua del David?", "🗿", ["Firenze","Torino","Bari"], "Firenze"]
+  ];
+  var last = "";
+  G.quiz({ key: "italia", emoji: "🇮🇹", title: "L'Italia", text: "Città, monumenti, cibi buoni e montagne: scopri l'Italia!", bg: "rgba(46,125,50,.97)", make: function(L){
+    var pool = Q.filter(function(q){ return q[0] <= L; }), q; do { q = G.pick(pool); } while (q[1] === last); last = q[1];
+    var ok = q[4] === true ? q[3][0] : q[4], flag = q[4] === true, opts = G.shuffle(q[3].slice());
+    return { vis: q[2], q: q[1], say: q[1] + (flag ? "" : " Ascolta:"), readOpts: flag ? null : opts.map(function(x){ return x.replace(/^[^A-Za-zÀ-ú0-9]+/, ""); }), word: !flag, tag: ok,
+      items: opts.map(function(x){ return flag ? { label: x, value: x, emo: true } : { label: x, value: x }; }), ok: ok,
+      okMsg: G.bravo() + (flag ? "Verde, bianco e rosso!" : ok.replace(/^[^A-Za-zÀ-ú0-9]+/, "") + "!"), wrongMsg: function(){ return "No, riprova!"; } };
+  } });
+
+})();
+</script>
+</body></html>

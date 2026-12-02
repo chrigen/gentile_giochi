@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#c62828">
+<title>Tombola</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#ef9a9a,#fff59d)}
+  .wrap{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 68px) 10px 24px}
+  #mode{display:none;flex-direction:column;gap:14px;align-items:center;margin-top:30px}
+  #game{display:none;flex-direction:column;gap:10px;align-items:center;width:100%}
+  .top2{display:flex;align-items:center;gap:12px}
+  #last{width:110px;height:110px;border-radius:50%;background:#fff;border:6px solid #c62828;display:flex;align-items:center;justify-content:center;font:900 3.4rem system-ui;color:#c62828}
+  #board{display:flex;flex-wrap:wrap;gap:4px;max-width:200px}#board span{background:rgba(255,255,255,.7);border-radius:8px;padding:2px 6px;font:800 .9rem system-ui}#board span.new{background:#ffeb3b}
+  #cards{display:flex;flex-direction:column;gap:10px;width:min(96vw,480px)}
+  .card{background:#fff;border-radius:16px;padding:8px;box-shadow:0 4px 0 rgba(0,0,0,.12)}.who{font:900 1rem system-ui;margin-bottom:4px}
+  .card .grid{display:grid;gap:4px}.card button{border:0;border-radius:10px;background:#ffebee;font:900 1.4rem system-ui;height:48px;color:#b71c1c}
+  .card button.m{background:#c62828;color:#fff}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.btns .btn{font-size:1.05rem}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="wrap"><div id="mode"><button class="play" data-small="1">🐣 Tombola piccola (1–30)</button><button class="play alt" data-small="0">🎟️ Tombola classica (1–90)</button></div><div id="game"><div class="top2"><div id="last">?</div><div id="board"></div></div><div class="btns"><button class="btn" id="ex">🎲 Estrai</button><button class="btn" id="auto">⏯️ Automatico</button><button class="play" id="again" style="display:none">▶ ANCORA</button></div><div id="cards"></div></div></div>
+<script>
+(function(){
+
+  var P = [], MAX = 90, ROWS = 3, PER = 5, called = [], bag = [], cards = [], prizes = [], auto = null, NAMES = ["", "", "ambo", "terno", "quaterna", "cinquina"];
+  function mkCard(){ var nums = G.shuffle(Array.from({ length: MAX }, function(_, i){ return i + 1; })).slice(0, ROWS * PER), rows = []; for (var r = 0; r < ROWS; r++) rows.push(nums.slice(r * PER, r * PER + PER).sort(function(a, b){ return a - b; })); return { rows: rows, marked: {} }; }
+  function setup(small){
+    MAX = small ? 30 : 90; PER = small ? 3 : 5; ROWS = small ? 2 : 3; NAMES = small ? ["", "", "", "tris"] : ["", "", "ambo", "terno", "quaterna", "cinquina"];
+    called = []; bag = G.shuffle(Array.from({ length: MAX }, function(_, i){ return i + 1; })); cards = P.map(mkCard); prizes = {}; draw(); G.$("last").textContent = "?";
+    G.say(small ? "Tombola piccola, con i numeri fino a trenta! Quando senti un numero che hai, toccalo!" : "Tombola! Quando senti un numero che hai sulla cartella, toccalo!");
+  }
+  function draw(){
+    G.$("cards").innerHTML = cards.map(function(c, ci){ return '<div class="card"><div class="who">' + (P[ci].g === "f" ? "👧 " : "👦 ") + P[ci].name + '</div><div class="grid" style="grid-template-columns:repeat(' + PER + ',1fr)">' + c.rows.map(function(r, ri){ return r.map(function(n){ return '<button data-c="' + ci + '" data-n="' + n + '" class="' + (c.marked[n] ? "m" : "") + '">' + n + "</button>"; }).join(""); }).join("") + "</div></div>"; }).join("");
+    G.$("cards").querySelectorAll("button").forEach(function(b){ b.onclick = function(){ mark(+b.dataset.c, +b.dataset.n, b); }; });
+    G.$("board").innerHTML = called.slice(-12).reverse().map(function(n, i){ return "<span" + (i === 0 ? ' class="new"' : "") + ">" + n + "</span>"; }).join("");
+  }
+  function mark(ci, n, b){
+    var c = cards[ci]; if (c.marked[n]) return;
+    if (called.indexOf(n) < 0) { G.again(b, "shake"); G.boo(); G.say("Il " + n + " non è ancora uscito!"); return; }
+    c.marked[n] = 1; G.blip(3); draw(); G.log("tombola", true, P[ci].name);
+    var best = 0, all = 0; c.rows.forEach(function(r){ var k = r.filter(function(x){ return c.marked[x]; }).length; best = Math.max(best, k); all += k; });
+    if (all === ROWS * PER) { if (!prizes.tombola) { prizes.tombola = P[ci].name; stop(); G.yay(); G.confetti(); G.confetti(); G.say("TOMBOLA! Ha vinto " + P[ci].name + "! " + (P[ci].g === "f" ? "Bravissima!" : "Bravissimo!")); G.awardToast(); G.$("ex").style.display = "none"; G.$("again").style.display = ""; } return; }
+    for (var k = NAMES.length - 1; k >= 2; k--) if (best >= k && NAMES[k] && !prizes[k]) { prizes[k] = P[ci].name; G.yay(); G.confetti(); G.say(G.cap(NAMES[k]) + " per " + P[ci].name + "!"); break; }
+  }
+  function extract(){ if (!bag.length || prizes.tombola) return; var n = bag.pop(); called.push(n); G.$("last").textContent = n; G.again(G.$("last")); draw(); G.tone(880, 0.1, "triangle", 0, 0.2); G.say(G.pick(["È uscito il ", "Numero ", "Ecco il "]) + n + "!"); }
+  function stop(){ clearInterval(auto); auto = null; G.$("auto").textContent = "⏯️ Automatico"; }
+  G.$("ex").onclick = extract;
+  G.$("auto").onclick = function(){ if (auto) return stop(); extract(); auto = setInterval(extract, 9000); this.textContent = "⏸️ Pausa"; };
+  G.$("again").onclick = function(){ G.$("again").style.display = "none"; G.$("ex").style.display = ""; G.$("mode").style.display = "flex"; G.$("game").style.display = "none"; };
+  document.querySelectorAll("[data-small]").forEach(function(b){ b.onclick = function(){ G.$("mode").style.display = "none"; G.$("game").style.display = "flex"; setup(b.dataset.small === "1"); }; });
+  G.$("rep").onclick = function(){ if (called.length) G.say("L'ultimo numero è il " + called[called.length - 1]); }; G.$("stars").style.display = "none";
+  G.pickPlayers({ title: "Chi gioca a tombola?", emoji: "🎟️", min: 1, max: 4 }, function(ps){ P = ps; G.$("mode").style.display = "flex"; G.say("Tombola piccola o tombola classica?"); });
+
+})();
+</script>
+</body></html>

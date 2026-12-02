@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#33691e">
+<title>Dinosauri</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#aed581,#ffcc80)}
+  #q{font-size:clamp(1.1rem,5vw,1.7rem)!important}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var D = [["il tirannosauro","carne","il re dei dinosauri, con denti enormi e braccine corte"],["il triceratopo","piante","quello con tre corna sulla testa"],["il diplodoco","piante","quello con il collo e la coda lunghissimi"],["il velociraptor","carne","piccolo e velocissimo, con un artiglio a uncino"],["lo stegosauro","piante","quello con le placche sulla schiena e gli spuntoni sulla coda"],["lo spinosauro","carne","quello con una grande vela sulla schiena, che pescava i pesci"],["l'anchilosauro","piante","quello corazzato con una mazza in fondo alla coda"],["il parasaurolofo","piante","quello con una cresta sulla testa che suonava come una tromba"],["lo pterodattilo","carne","quello che volava con grandi ali, ma non era proprio un dinosauro"]];
+  var TF = [["I dinosauri nascevano dalle uova.", true],["Gli uccelli sono parenti dei dinosauri.", true],["I dinosauri vivevano insieme alle persone.", false],["Tutti i dinosauri erano giganti.", false],["Un fossile è un osso antichissimo diventato come la pietra.", true],["I dinosauri sono spariti tantissimo tempo fa.", true],["Il tirannosauro mangiava l'erba.", false],["Alcuni dinosauri avevano le piume.", true]];
+  var last = "";
+  function nm(x){ return x.replace(/^(il |lo |l')/, ""); }
+  G.quiz({ key: "dinosauri", emoji: "🦖", title: "Dinosauri", text: "Carnivori o erbivori? Corna, placche e colli lunghissimi: scopri i dinosauri!", bg: "rgba(51,105,30,.97)", make: function(L){
+    var t = L === 0 ? "cibo" : L === 1 ? G.pick(["cibo", "chi", "chi"]) : G.pick(["chi", "vf", "vf"]);
+    if (t === "cibo") { var d; do { d = G.pick(D); } while (d[0] === last); last = d[0];
+      return { vis: "🦖🦕", q: "Cosa mangiava " + nm(d[0]) + "?", say: "Cosa mangiava " + d[0] + "? Ascolta:", readOpts: ["la carne", "le piante"], tag: "cibo",
+        items: [{ label: "", html: '<span class="ic">🥩</span><small>carne</small>', value: "carne" }, { label: "", html: '<span class="ic">🌿</span><small>piante</small>', value: "piante" }], ok: d[1],
+        okMsg: G.bravo() + G.cap(d[0]) + " mangiava " + (d[1] === "carne" ? "la carne: era carnivoro!" : "le piante: era erbivoro!"), wrongMsg: function(){ return "No! Pensa: " + d[0] + " è " + d[2] + "."; } }; }
+    if (t === "chi") { var c; do { c = G.pick(D); } while (c[0] === last); last = c[0]; var o = G.opts(D, c, 3);
+      return { vis: "🦴", q: "Chi è " + c[2].split(",")[0] + "?", say: "Chi è " + c[2] + "? Ascolta:", readOpts: o.map(function(x){ return x[0]; }), tag: nm(c[0]), word: true,
+        items: o.map(function(x){ return { label: nm(x[0]), value: x[0] }; }), ok: c[0], okMsg: G.bravo() + "È " + c[0] + "!", wrongMsg: function(it){ var x = D.filter(function(y){ return y[0] === it.value; })[0]; return "No, " + x[0] + " è " + x[2] + "."; } }; }
+    var f; do { f = G.pick(TF); } while (f[0] === last); last = f[0];
+    return { vis: "🦕", q: f[0], say: "Vero o falso? " + f[0], tag: "verofalso", items: [{ label: "", html: '<span class="ic">✅</span><small>Vero</small>', value: true }, { label: "", html: '<span class="ic">❌</span><small>Falso</small>', value: false }], ok: f[1],
+      okMsg: G.bravo() + (f[1] ? "È vero!" : "È falso!"), wrongMsg: function(){ return "No! Pensaci ancora."; } };
+  } });
+
+})();
+</script>
+</body></html>

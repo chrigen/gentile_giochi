@@ -32,19 +32,20 @@
     { k: "rotatoria", lv: 2, svg: '<svg viewBox="0 0 100 100" width="150"><circle cx="50" cy="50" r="46" fill="#1565c0"/><text x="50" y="68" font-size="52" fill="#fff" text-anchor="middle">🔄</text></svg>', m: "🔄 Gira intorno alla rotonda", say: "rotonda, si gira intorno" }
   ];
   var TL = [["rosso", "🛑 Si ferma", "si ferma"], ["giallo", "🐌 Rallenta e si prepara a fermarsi", "rallenta"], ["verde", "🚗 Può partire", "può partire"]];
-  var last = "";
+  var last = "", tlOrder = [];
+  function tlRead(){ return tlOrder.map(function(x){ return "la macchina " + x[2]; }); }
   G.quiz({ key: "segnali", emoji: "🚦", title: "Segnali stradali", text: "Il semaforo e i cartelli della strada: cosa vogliono dire?", bg: "rgba(198,40,40,.97)", make: function(L){
     if (Math.random() < [0.45, 0.25, 0.15][L]) { // semaforo
       var t; do { t = G.pick(TL); } while (t[0] === last); last = t[0];
       return { vis: light(t[0]), q: "Il semaforo è " + t[0] + "!", say: "Il semaforo è " + t[0] + ". Cosa fa la macchina?", word: true, tag: "semaforo",
-        items: G.shuffle(TL.map(function(x){ return { label: x[1], value: x[0] }; })), ok: t[0], okMsg: G.bravo() + "Col " + t[0] + " la macchina " + t[2] + "!", wrongMsg: function(){ return "No! Pensa bene: rosso, giallo, verde."; } };
+        items: (function(){ var it = G.shuffle(TL.slice()); tlOrder = it; return it.map(function(x){ return { label: "", html: '<span class="ic">' + x[1].split(" ")[0] + "</span><small>" + x[1].replace(/^\S+ /, "") + "</small>", value: x[0] }; }); })(), readOpts: tlRead(), ok: t[0], okMsg: G.bravo() + "Col " + t[0] + " la macchina " + t[2] + "!", wrongMsg: function(){ return "No! Pensa bene: rosso, giallo, verde."; } };
     }
     var pool = S.filter(function(s){ return s.lv <= L; }), s; do { s = G.pick(pool); } while (s.k === last); last = s.k;
     var others = G.opts(pool, s, 3);
     if (L === 2 && Math.random() < 0.4) // al contrario: quale cartello?
       return { vis: "", q: s.m.replace(/^\S+ /, ""), say: "Quale cartello vuol dire: " + s.say + "?", tag: s.k, items: others.map(function(x){ return { label: "", value: x.k, html: x.svg.replace('width="150"', 'width="80"') }; }), ok: s.k, okMsg: G.bravo() + "Proprio quello!", wrongMsg: function(){ return "No, guarda bene la forma e il colore!"; } };
-    return { vis: s.svg, q: "Cosa vuol dire?", say: "Cosa vuol dire questo cartello? " + others.map(function(x){ return x.say; }).join(", oppure, ") + "?", word: true, tag: s.k,
-      items: others.map(function(x){ return { label: x.m, value: x.k }; }), ok: s.k, okMsg: G.bravo() + "Questo cartello vuol dire: " + s.say + "!", wrongMsg: function(){ return "No! Guarda il disegno sul cartello."; } };
+    return { vis: s.svg, q: "Cosa vuol dire?", say: "Cosa vuol dire questo cartello? Ascolta:", word: true, tag: s.k, readOpts: others.map(function(x){ return x.say; }),
+      items: others.map(function(x){ return { label: "", html: '<span class="ic">' + x.m.split(" ")[0] + "</span><small>" + x.m.replace(/^\S+ /, "") + "</small>", value: x.k }; }), ok: s.k, okMsg: G.bravo() + "Questo cartello vuol dire: " + s.say + "!", wrongMsg: function(){ return "No! Guarda il disegno sul cartello."; } };
   } });
 
 })();

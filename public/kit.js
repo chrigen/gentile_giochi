@@ -271,9 +271,17 @@
       game.choice(G.$("ans"), r.items, r.ok, r.okMsg, r.wrongMsg, r.tag);
       if (r.word) G.$("ans").querySelectorAll(".a").forEach(function(b){ b.classList.add("word"); });
       game.ask(r.q, r.say);
+      if (r.readOpts) G.readOpts(G.$("ans"), r.say, r.readOpts);
     } });
     G.start({ emoji: o.emoji, title: o.title, text: o.text, bg: o.bg, go: function(){ game.next(); } });
     return game;
+  };
+  // legge ad alta voce le risposte una alla volta, illuminando il bottone (per chi non sa ancora leggere)
+  G.readOpts = function(box, intro, texts){
+    var bs = box.querySelectorAll(".a"), i = 0, tok = {}; box._read = tok;
+    function nx(){ if (box._read !== tok) return; bs.forEach(function(b){ b.classList.remove("reading"); }); if (i >= texts.length) return; var b = bs[i]; b.classList.add("reading"); var t = (i === texts.length - 1 && i > 0 ? "oppure: " : "") + texts[i]; i++; G.say(t, function(){ setTimeout(nx, 250); }); }
+    G.say(intro, function(){ setTimeout(nx, 300); });
+    bs.forEach(function(b){ b.addEventListener("click", function(){ box._read = null; bs.forEach(function(x){ x.classList.remove("reading"); }); }); });
   };
   // domande adatte all'età (usate da Sfida e Gara)
   (function(){
@@ -324,6 +332,44 @@
     if (o.dirt) s += o.dirt;
     return s + "</svg>";
   };
+
+  // scelta dei giocatori per i giochi in compagnia: opt { title, min, max, cpu } -> cb([{name, age, g, cpu}])
+  G.pickPlayers = function(opt, cb){
+    var ps = []; try { ps = JSON.parse(localStorage.getItem("giocatori") || "[]"); } catch (e) {}
+    var me = G.name(), sel = ps.filter(function(p){ return p.name === me; }), o = document.createElement("div");
+    o.className = "overlay"; o.style.background = "rgba(55,71,79,.98)"; o.style.zIndex = 60;
+    o.innerHTML = '<a class="btn" href="/" style="position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:12px">🏠</a><div class="big">' + (opt.emoji || "🎲") + '</div><h2 style="color:#fff;margin:0">' + (opt.title || "Chi gioca?") + '</h2><p class="hp"></p><div class="pp" style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:420px"></div><button class="play">▶ VIA!</button>';
+    var box = o.querySelector(".pp"), hp = o.querySelector(".hp"), go = o.querySelector(".play");
+    if (!ps.length) ps = [{ name: "Giocatore 1", age: 6, g: "m" }, { name: "Giocatore 2", age: 6, g: "m" }];
+    function draw(){
+      box.innerHTML = ""; ps.forEach(function(p){ var b = document.createElement("button"), on = sel.indexOf(p) >= 0;
+        b.style.cssText = "border:0;border-radius:18px;padding:10px 14px;font:900 1.15rem system-ui;color:" + (on ? "#263238" : "#fff") + ";background:" + (on ? "#ffd54f" : "rgba(255,255,255,.18)");
+        b.textContent = (p.g === "f" ? "👧 " : "👦 ") + p.name + (on ? " ✔" : ""); b.onclick = function(){ var i = sel.indexOf(p); if (i >= 0) sel.splice(i, 1); else if (sel.length < opt.max) sel.push(p); draw(); }; box.appendChild(b); });
+      var ok = sel.length >= opt.min || (opt.cpu && sel.length === 1);
+      hp.textContent = sel.length === 1 && opt.cpu ? "Giochi contro il telefono 🤖 (oppure scegli un altro giocatore)" : "Tocca chi gioca (" + opt.min + (opt.max > opt.min ? "–" + opt.max : "") + ")";
+      go.style.opacity = ok ? 1 : 0.4; go.disabled = !ok;
+    }
+    go.onclick = function(){ G.audio(); var out = sel.map(function(p){ return { name: p.name, age: Number(p.age) || 6, g: p.g || "m" }; }); if (out.length === 1 && opt.cpu) out.push({ name: "Robottino", age: out[0].age, g: "m", cpu: true }); o.remove(); cb(out); };
+    draw(); document.body.appendChild(o); G.say(opt.title || "Chi gioca?");
+  };
+  // ---- registro di tutti i giochi: [chiave, nome, emoji, età da, età a, sezione] ----
+  G.GAMES = [["lettere", "Le lettere", "🔤", 3, 5, "piccoli"], ["conta", "Conta con me", "🧮", 3, 5, "piccoli"], ["colori", "Colori e forme", "🎨", 2, 5, "piccoli"], ["versi", "Chi fa questo verso?", "🐮", 2, 5, "piccoli"], ["memory", "Memory", "🃏", 3, 8, "piccoli"], ["concetti", "Grande e piccolo", "🐘", 3, 5, "piccoli"], ["ombre", "Indovina l'ombra", "🕵️", 3, 6, "piccoli"], ["puzzle", "Puzzle", "🧩", 3, 7, "piccoli"], ["colora", "Album da colorare", "🖍️", 3, 8, "piccoli"], ["piano", "Piano degli animali", "🎹", 2, 6, "piccoli"], ["sequenze", "Cosa viene dopo?", "🔁", 4, 6, "piccoli"], ["ordina", "Mettili in fila", "📏", 3, 6, "piccoli"], ["differenze", "Trova le differenze", "🔍", 4, 8, "piccoli"], ["casetta", "Chi c'è nella casetta?", "🏠", 3, 6, "piccoli"], ["vesti", "Vesti la stagione", "🧥", 3, 6, "piccoli"], ["manca", "Cosa manca?", "🙈", 3, 7, "piccoli"], ["tangram", "Forme e figure", "🔺", 4, 8, "piccoli"], ["labirinto", "Labirinti", "🌀", 4, 8, "piccoli"], ["posizioni", "Sopra, sotto, dentro", "📦", 3, 5, "piccoli"], ["destra", "Destra e sinistra", "🤚", 4, 6, "piccoli"], ["primadopo", "Prima e dopo", "🐣", 3, 6, "piccoli"], ["bolle", "Acchiappa le bolle", "🫧", 3, 7, "piccoli"], ["scuola", "Italiano e matematica", "🎒", 6, 7, "scuola"], ["leggi", "Leggi ad alta voce", "📖", 6, 8, "scuola"], ["dettato", "Dettato", "✏️", 6, 8, "scuola"], ["spesa", "La spesa", "🛒", 5, 8, "scuola"], ["orologio", "Che ore sono?", "⏰", 6, 8, "scuola"], ["scrivi", "Scrivi col dito", "✍️", 4, 7, "scuola"], ["problemi", "Problemi a voce", "🧮", 6, 8, "scuola"], ["rime", "Rime e doppie", "🎵", 5, 8, "scuola"], ["calendario", "Giorni, mesi e stagioni", "📅", 5, 7, "scuola"], ["inglese", "Primo inglese", "🇬🇧", 4, 8, "scuola"], ["cruciverba", "Cruciverba", "🧩", 6, 8, "scuola"], ["tabelline", "Le tabelline", "✖️", 7, 9, "scuola"], ["negozio", "Il negozio", "🛍️", 6, 9, "scuola"], ["intruso", "Detective delle parole", "🕵️", 5, 8, "scuola"], ["robot", "Il robot", "🤖", 5, 9, "scuola"], ["puntini", "Unisci i puntini", "✏️", 4, 7, "scuola"], ["sillabe", "Batti le sillabe", "👏", 5, 7, "scuola"], ["frazioni", "La pizza delle frazioni", "🍕", 7, 9, "scuola"], ["simmetria", "Lo specchio magico", "🦋", 6, 9, "scuola"], ["bilancia", "La bilancia", "⚖️", 5, 8, "scuola"], ["rigori", "Rigori di matematica", "⚽", 5, 9, "scuola"], ["oca", "Gioco dell'oca", "🎲", 4, 9, "tavolo"], ["tris", "Tris", "❌", 5, 9, "tavolo"], ["forza4", "Forza 4", "🔴", 6, 9, "tavolo"], ["tombola", "Tombola", "🎟️", 5, 9, "tavolo"], ["rubamazzetto", "Rubamazzetto", "🃏", 5, 9, "tavolo"], ["officina", "Officina", "🔧", 3, 8, "auto"], ["autolavaggio", "Autolavaggio", "🧽", 3, 6, "auto"], ["gara", "Gara di macchinine", "🏎️", 4, 8, "auto"], ["segnali", "Segnali stradali", "🚦", 4, 8, "auto"], ["viaggio", "Giro in macchina", "🚗", 4, 9, "auto"], ["tesoro", "Caccia al tesoro", "🗺️", 4, 9, "movimento"], ["statue", "Statue musicali", "🗿", 3, 7, "movimento"], ["contakm", "Contachilometri", "🏎️", 3, 8, "movimento"], ["cacciacolori", "Caccia ai colori", "📷", 3, 7, "movimento"], ["simon", "Zio Christian dice", "🙋", 4, 8, "movimento"], ["contapassi", "Contapassi", "👟", 4, 9, "movimento"], ["silenzio", "Il gioco del silenzio", "🤫", 3, 8, "movimento"], ["soffia", "Soffia!", "💨", 3, 6, "movimento"], ["corpo", "Il corpo umano", "🧍", 4, 8, "mondo"], ["dadove", "Da dove viene?", "🐄", 4, 7, "mondo"], ["mestieri", "I mestieri", "👷", 3, 6, "mondo"], ["mondo", "Il giro del mondo", "🌍", 5, 9, "mondo"], ["emozioni", "Lo specchio delle emozioni", "🪞", 3, 7, "mondo"], ["dinosauri", "Dinosauri", "🦖", 4, 9, "mondo"], ["pianeti", "Il sistema solare", "🪐", 5, 9, "mondo"], ["italia", "L'Italia", "🇮🇹", 6, 9, "mondo"], ["inventa", "Inventa la storia", "🪄", 4, 8, "crea"], ["musica", "Fai la tua musica", "🎛️", 4, 9, "crea"], ["mostro", "Il mio mostriciattolo", "👾", 3, 8, "crea"], ["ritmo", "Il ritmo", "🥁", 4, 8, "crea"], ["album", "Album degli adesivi", "📒", 3, 9, "extra"], ["storia", "Storia della buonanotte", "🌙", 3, 8, "extra"], ["sfida", "Sfida tra fratelli", "⚔️", 4, 9, "extra"], ["denti", "Lavati i denti", "🪥", 3, 8, "giorno"], ["routine", "Le mie stelline", "⭐", 4, 9, "giorno"], ["diario", "Il diario della giornata", "📔", 4, 9, "giorno"], ["ninna", "Ninna nanna", "🌙", 2, 8, "giorno"], ["cucciolo", "Il mio cucciolo", "🐶", 3, 8, "giorno"]];
+  G.SECS = {"piccoli": "👶 Per i piccoli", "scuola": "🎒 A scuola", "tavolo": "🎲 Giochi da tavolo", "auto": "🚗 Macchine", "movimento": "🏃 Movimento", "mondo": "🌍 Scopri il mondo", "crea": "🎨 Creatività", "extra": "✨ Extra", "giorno": "🗓️ Ogni giorno"};
+  G.cfg = function(){ try { var c = JSON.parse(localStorage.getItem("giochiCfg") || "null"); if (c) { c.off = c.off || {}; c.age = c.age || {}; return c; } } catch (e) {} return { off: {}, age: {}, filtro: false }; };
+  G.saveCfg = function(c){ try { localStorage.setItem("giochiCfg", JSON.stringify(c)); } catch (e) {} };
+  G.gameInfo = function(k){ for (var i = 0; i < G.GAMES.length; i++) if (G.GAMES[i][0] === k) return G.GAMES[i]; return null; };
+  G.gameAge = function(k){ var c = G.cfg(), g = G.gameInfo(k); return c.age[k] || (g ? [g[3], g[4]] : [0, 99]); };
+  G.gameOn = function(k){ return !G.cfg().off[k]; };
+  // nasconde in home i giochi spenti (e, se richiesto, quelli non adatti all'età di chi gioca)
+  G.filterCards = function(p){
+    var c = G.cfg(), age = p && p.age ? Number(p.age) : 0;
+    document.querySelectorAll(".card").forEach(function(el){ var k = (el.getAttribute("href") || "").slice(1); if (!G.gameInfo(k)) return; var a = G.gameAge(k), hide = !!c.off[k] || (c.filtro && age && (age < a[0] || age > a[1])); el.style.display = hide ? "none" : ""; });
+    document.querySelectorAll(".sec").forEach(function(s){ var vis = Array.prototype.some.call(s.querySelectorAll(".card"), function(x){ return x.style.display !== "none"; }); s.style.display = vis ? "" : "none"; });
+  };
+  // se un gioco è stato spento dai genitori non si apre
+  (function(){ var k = location.pathname.replace(/^\/|\/$/g, ""); if (!k || !G.gameInfo(k) || G.gameOn(k)) return;
+    window.addEventListener("load", function(){ var o = document.createElement("div"); o.className = "overlay"; o.style.background = "rgba(55,71,79,.98)"; o.style.zIndex = 99;
+      o.innerHTML = '<div class="big">🔒</div><h2 style="color:#fff">Questo gioco è spento</h2><p>Mamma o papà lo possono accendere dall\'area genitori.</p><a class="play" href="/" style="text-decoration:none">🏠 Casa</a>'; document.body.appendChild(o); }); })();
   // ---- tempo di gioco: limite al giorno deciso dai genitori ----
   (function(){
     var path = location.pathname.replace(/\/$/, "") || "/";

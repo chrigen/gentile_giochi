@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#00838f">
+<title>Tris</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#80deea,#ffe082)}
+  .tb{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(84vw,360px);background:#006064;padding:8px;border-radius:20px}
+  .tb button{aspect-ratio:1;border:0;border-radius:14px;background:#fff;font-size:min(16vw,70px)}
+  .tb button.w{background:#fff59d;animation:grow .6s}
+  #sc{color:#fff;font:900 1.15rem system-ui;margin-top:10px;text-shadow:0 2px 0 rgba(0,0,0,.2)}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div><div id="sc"></div><button class="play" id="again" style="display:none;margin-top:12px">▶ ANCORA</button></div></div>
+<script>
+(function(){
+
+  var P = [], b = [], turn = 0, over = false, SYM = ["❌", "⭕"], score = [0, 0];
+  var L = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  function win(bd){ for (var i = 0; i < L.length; i++) { var l = L[i]; if (bd[l[0]] !== null && bd[l[0]] === bd[l[1]] && bd[l[1]] === bd[l[2]]) return l; } return null; }
+  function full(bd){ return bd.every(function(x){ return x !== null; }); }
+  function mm(bd, me, p){ var w = win(bd); if (w) return bd[w[0]] === me ? 10 : -10; if (full(bd)) return 0; var best = p === me ? -99 : 99;
+    for (var i = 0; i < 9; i++) if (bd[i] === null) { bd[i] = p; var v = mm(bd, me, 1 - p); bd[i] = null; best = p === me ? Math.max(best, v) : Math.min(best, v); } return best; }
+  function cpuMove(){ var me = turn, free = b.map(function(x, i){ return x === null ? i : -1; }).filter(function(i){ return i >= 0; }), age = P[1 - me].age;
+    var smart = age >= 7 ? 0.9 : age >= 5 ? 0.6 : 0.3, pick;
+    if (Math.random() < smart) { var best = -99; free.forEach(function(i){ b[i] = me; var v = mm(b, me, 1 - me); b[i] = null; if (v > best) { best = v; pick = i; } }); }
+    else pick = G.pick(free); play(pick); }
+  function draw(line){ G.$("vis").innerHTML = '<div class="tb">' + b.map(function(x, i){ return '<button data-i="' + i + '" class="' + (line && line.indexOf(i) >= 0 ? "w" : "") + '">' + (x === null ? "" : SYM[x]) + "</button>"; }).join("") + "</div>";
+    G.$("vis").querySelectorAll("button").forEach(function(btn){ btn.onclick = function(){ if (over || P[turn].cpu || b[+btn.dataset.i] !== null) return; play(+btn.dataset.i); }; });
+    G.$("sc").textContent = P[0].name + " " + SYM[0] + " " + score[0] + "  –  " + score[1] + " " + SYM[1] + " " + P[1].name; }
+  function play(i){
+    b[i] = turn; G.tone(turn ? 520 : 660, 0.12, "triangle", 0, 0.2); var w = win(b); draw(w);
+    if (w) { over = true; score[turn]++; draw(w); var p = P[turn]; G.yay(); G.confetti(); G.log("tris", !p.cpu, p.name); G.say(p.cpu ? "Ha vinto il Robottino! Rivincita?" : "Tris! Ha vinto " + p.name + "! " + (p.g === "f" ? "Bravissima!" : "Bravissimo!")); G.$("again").style.display = ""; return; }
+    if (full(b)) { over = true; G.say("Pareggio! Nessuno ha fatto tris."); G.$("again").style.display = ""; return; }
+    turn = 1 - turn; ask();
+  }
+  function ask(){ var p = P[turn]; G.$("q").textContent = (p.cpu ? "🤖 Tocca al Robottino" : "Tocca a " + p.name) + " " + SYM[turn]; if (p.cpu) setTimeout(cpuMove, 900); else G.say("Tocca a " + p.name + "!"); }
+  function start(){ b = [null, null, null, null, null, null, null, null, null]; over = false; G.$("again").style.display = "none"; turn = G.rnd(2); draw(); ask(); }
+  G.$("again").onclick = start; G.$("rep").onclick = function(){ G.say("Metti tre simboli uguali in fila: in orizzontale, in verticale o in diagonale!"); }; G.$("stars").style.display = "none";
+  G.pickPlayers({ title: "Chi gioca a tris?", emoji: "❌⭕", min: 2, max: 2, cpu: true }, function(ps){ P = ps; start(); G.say("Fai tre in fila per vincere!"); });
+
+})();
+</script>
+</body></html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#ef6c00">
+<title>Prima e dopo</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#ffe0b2,#c5e1a5)}
+  .slots{display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:center}.slots b{color:#e65100;font-size:1.4rem}
+  .sl{width:min(18vw,82px);height:min(18vw,82px);border-radius:18px;border:4px dashed #ef6c00;background:rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;font:900 1.6rem system-ui;color:#ef6c00}
+  .sl.full{border-style:solid;background:#fff;font-size:min(11vw,50px);animation:pop .35s}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var S = [[["🥚","l'uovo"],["🐣","il pulcino nasce"],["🐥","il pulcino cresce"],["🐔","la gallina"]], [["🌰","il seme"],["🌱","il germoglio"],["🌿","la piantina"],["🌳","l'albero"]], [["👶","il neonato"],["🧒","il bambino"],["🧑","il ragazzo"],["🧓","il nonno"]],
+    [["🌅","la mattina"],["☀️","il mezzogiorno"],["🌇","il tramonto"],["🌙","la notte"]], [["🌑","luna nuova"],["🌓","mezza luna"],["🌕","luna piena"]], [["🧊","il ghiaccio"],["💧","l'acqua"],["☁️","il vapore"]], [["🌾","il grano"],["🥣","l'impasto"],["🔥","il forno"],["🍞","il pane"]],
+    [["⏰","la sveglia"],["🪥","lavarsi i denti"],["👕","vestirsi"],["🎒","andare a scuola"]], [["🌨️","la neve"],["⛄","il pupazzo"],["☀️","il sole"],["💧","si scioglie"]], [["🍅","il sugo"],["🧀","la mozzarella"],["🔥","il forno"],["🍕","la pizza"]], [["😮‍💨","soffio"],["🎈","il palloncino"],["💥","scoppia!"]], [["🐛","il bruco"],["🍃","mangia le foglie"],["🦋","la farfalla"]]];
+  var game = new G.Game({ key: "primadopo", levels: 3, round: round }), seq = [], got = 0, last = -1;
+  function round(L){
+    var k; do { k = G.rnd(S.length); seq = S[k]; } while (k === last || (L === 0 && seq.length > 3 && false)); last = k;
+    if (L === 0 && seq.length > 3) seq = [seq[0], seq[Math.floor(seq.length / 2)], seq[seq.length - 1]];
+    got = 0; G.$("vis").innerHTML = '<div class="slots">' + seq.map(function(_, i){ return '<div class="sl" id="s' + i + '">' + (i + 1) + "</div>"; }).join("<b>➜</b>") + "</div>";
+    var a = G.$("ans"); a.innerHTML = ""; a.className = "ans";
+    G.shuffle(seq.map(function(x, i){ return i; })).forEach(function(i){ var b = document.createElement("button"); b.className = "a emo"; b.textContent = seq[i][0]; b.onclick = function(){
+      if (game.busy || b.classList.contains("used")) return;
+      if (i === got) { var s = G.$("s" + i); s.textContent = seq[i][0]; s.classList.add("full"); b.classList.add("used"); got++; G.blip(got * 2); if (got === seq.length) game.win(G.bravo() + "Prima " + seq.map(function(x){ return x[1]; }).join(", poi ") + "!", "k" + last); else G.say(G.cap(seq[i][1]) + "!"); }
+      else { G.again(b, "shake"); game.wrong(got === 0 ? "No, questo non viene per primo. Cosa c'è all'inizio?" : "No, cosa viene dopo " + seq[got - 1][1] + "?", "k" + last); } }; a.appendChild(b); });
+    game.ask("Cosa viene prima?", "Metti in ordine: cosa viene prima, e cosa dopo?");
+  }
+  G.start({ emoji: "🐣", title: "Prima e dopo", text: "Metti in ordine le scenette: cosa succede prima e cosa dopo?", bg: "rgba(239,108,0,.97)", go: function(){ game.next(); } });
+
+})();
+</script>
+</body></html>

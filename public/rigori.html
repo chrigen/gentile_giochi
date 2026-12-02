@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#2e7d32">
+<title>Rigori di matematica</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(180deg,#81d4fa 0%,#81d4fa 30%,#43a047 30%,#2e7d32 100%)}
+  .goalbox{position:relative;width:min(86vw,360px);height:150px}
+  .net{position:absolute;left:10%;right:10%;top:0;height:90px;border:6px solid #fff;border-bottom:0;background:repeating-linear-gradient(45deg,rgba(255,255,255,.35) 0 2px,transparent 2px 12px),repeating-linear-gradient(-45deg,rgba(255,255,255,.35) 0 2px,transparent 2px 12px)}
+  .gk{position:absolute;left:calc(50% - 22px);top:34px;font-size:2.8rem;transition:all .5s}.gk.dive-r{left:14%;transform:rotate(-60deg)}.gk.dive-l{left:calc(50% + 40px);transform:rotate(60deg);top:20px}
+  .ball{position:absolute;left:calc(50% - 18px);top:110px;font-size:2.2rem;transition:all .5s cubic-bezier(.2,.8,.4,1)}.ball.goal{left:calc(50% + 60px);top:18px;transform:scale(.7) rotate(540deg)}.ball.saved{left:calc(50% + 50px);top:40px;transform:scale(.8)}
+  .score{text-align:center;font-size:1.8rem;letter-spacing:4px;margin-top:4px}.qv{font-size:min(10vw,44px);text-align:center;margin-top:6px}.qv .w{font-size:2rem}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var shots = [], N = 5, kickers = null, busy = false, q = null, wrong = 0;
+  function field(state){
+    var ball = state === "gol" ? '<div class="ball goal">⚽</div>' : state === "parata" ? '<div class="ball saved">⚽</div>' : '<div class="ball">⚽</div>';
+    var gk = state === "gol" ? "dive-r" : state === "parata" ? "dive-l" : "";
+    return '<div class="goalbox"><div class="net"></div><div class="gk ' + gk + '">🧤</div>' + ball + '</div><div class="score">' + shots.map(function(s){ return s ? "⚽" : "❌"; }).join("") + "◯".repeat(N - shots.length) + "</div>";
+  }
+  function next(){
+    if (shots.length >= N) return end(); wrong = 0;
+    var age = G.age(); q = G.ageQ(age); G.$("vis").innerHTML = field("") + '<div class="qv">' + q.vis + "</div>"; G.$("q").textContent = "Rigore " + (shots.length + 1) + ": " + q.text;
+    var box = G.$("ans"); box.innerHTML = ""; box.className = "ans";
+    q.items.forEach(function(it, i){ var b = document.createElement("button"); b.className = "a" + (it.emo ? " emo" : ""); b.style.background = G.COLS[i % 4]; if (it.col) { b.innerHTML = '<span style="display:inline-block;width:60%;height:60%;border-radius:50%;background:' + it.col + '"></span>'; b.style.background = "#fff"; } else b.textContent = it.label;
+      b.onclick = function(){ if (busy) return; busy = true; var ok = it.value === q.ok; b.classList.add(ok ? "ok" : "no"); G.log("rigori", ok, "rigore");
+        G.$("vis").querySelector(".goalbox").outerHTML; kick(ok); }; box.appendChild(b); });
+    G.say("Rigore! " + q.text);
+  }
+  function kick(ok){
+    shots.push(ok); G.$("vis").innerHTML = field(ok ? "gol" : "parata") + '<div class="qv">' + q.vis + "</div>";
+    if (ok) { G.yay(); crowd(); } else G.boo();
+    G.say(ok ? G.pick(["GOOOL!", "Gol! Che tiro!", "Rete! Bellissimo!"]) + " " + q.okMsg : "Parata! " + q.okMsg, function(){ busy = false; setTimeout(next, 500); });
+  }
+  function crowd(){ var ac = G.audio(); if (!ac) return; var len = ac.sampleRate * 1.2, b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0); for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / len) * 0.5; var s = ac.createBufferSource(); s.buffer = b; var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 900; f.Q.value = 0.6; s.connect(f); f.connect(ac.destination); s.start(); }
+  function end(){
+    var g = shots.filter(Boolean).length, w = g >= 3; G.$("q").textContent = g + " gol su " + N + "!";
+    G.$("ans").innerHTML = '<button class="play" id="again">▶ ANCORA</button>'; G.$("again").onclick = function(){ shots = []; next(); };
+    if (w) { G.confetti(); G.confetti(); G.awardToast(); G.say("Hai fatto " + g + " gol su cinque! " + G.bravo() + "Hai vinto la partita!"); } else G.say("Hai fatto " + g + " gol. Il portiere è stato bravo! Riprova!");
+  }
+  G.$("stars").style.display = "none"; G.$("rep").onclick = function(){ if (q) G.say(q.text); };
+  G.start({ emoji: "⚽", title: "Rigori di matematica", text: "Rispondi giusto e tira il rigore! Cinque tiri: quanti gol farai?", bg: "rgba(46,125,50,.97)", go: function(){ shots = []; next(); } });
+
+})();
+</script>
+</body></html>

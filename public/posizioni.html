@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#6d4c41">
+<title>Sopra, sotto, dentro</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#bcaaa4,#fff59d)}
+  .a{min-width:min(26vw,120px)!important}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var POS = [["sopra","⬆️"],["sotto","⬇️"],["dentro","📦"],["dietro","🙈"],["davanti","👀"],["accanto","↔️"]];
+  var AN = [["il gatto","🐱"],["il cane","🐶"],["il coniglio","🐰"],["la papera","🐤"],["il topo","🐭"],["la rana","🐸"]];
+  var last = "";
+  function rel(p){ return p + (/^(davanti|accanto)$/.test(p) ? " alla scatola" : " la scatola"); }
+  function scene(pos, a){
+    var box = '<rect x="70" y="95" width="100" height="70" fill="#a1887f"/>', front = '<rect x="70" y="105" width="100" height="60" rx="4" fill="#d7a86e" stroke="#8d6e63" stroke-width="3"/>', lid = pos === "dentro" ? "" : '<rect x="64" y="95" width="112" height="14" rx="4" fill="#c49159" stroke="#8d6e63" stroke-width="3"/>';
+    var P = { sopra: [120, 70, 46, 1], sotto: [120, 196, 40, 1], dentro: [120, 118, 44, 0.5], dietro: [150, 92, 40, 0.5], davanti: [120, 162, 50, 2], accanto: [212, 150, 46, 1] }[pos];
+    var an = '<text x="' + P[0] + '" y="' + P[1] + '" font-size="' + P[2] + '" text-anchor="middle" dominant-baseline="middle">' + a[1] + "</text>";
+    var legs = pos === "sotto" ? '<rect x="76" y="165" width="10" height="50" fill="#8d6e63"/><rect x="154" y="165" width="10" height="50" fill="#8d6e63"/>' : "";
+    var order = P[3] === 0.5 ? box + an + front + lid : P[3] === 2 ? box + front + lid + legs + an : box + front + lid + legs + an;
+    return '<svg viewBox="0 0 260 230" width="' + Math.min(innerWidth * 0.8, 320) + '" style="background:rgba(255,255,255,.55);border-radius:20px">' + (pos === "sotto" ? '<rect x="60" y="85" width="120" height="0"/>' : "") + order + '<line x1="0" y1="' + (pos === "sotto" ? 216 : 166) + '" x2="260" y2="' + (pos === "sotto" ? 216 : 166) + '" stroke="#8d6e63" stroke-width="2" opacity=".4"/></svg>';
+  }
+  G.quiz({ key: "posizioni", emoji: "📦", title: "Sopra, sotto, dentro", text: "Dov'è l'animale? Sopra, sotto, dentro la scatola...", bg: "rgba(109,76,65,.97)", make: function(L){
+    var pool = L === 0 ? POS.slice(0, 3) : L === 1 ? POS.slice(0, 5) : POS, p; do { p = G.pick(pool); } while (p[0] === last); last = p[0];
+    var a = G.pick(AN), o = G.opts(pool, p, L === 0 ? 3 : 4);
+    return { vis: scene(p[0], a), q: "Dov'è " + a[0] + "?", say: "Dov'è " + a[0] + "? Ascolta:", readOpts: o.map(function(x){ return rel(x[0]); }), tag: p[0],
+      items: o.map(function(x){ return { label: "", html: '<span class="ic">' + x[1] + "</span><small>" + x[0] + "</small>", value: x[0] }; }), ok: p[0],
+      okMsg: G.bravo() + G.cap(a[0]) + " è " + rel(p[0]) + "!", wrongMsg: function(it){ return "No, non è " + it.value + ". Guarda bene!"; } };
+  } });
+
+})();
+</script>
+</body></html>

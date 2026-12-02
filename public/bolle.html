@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0288d1">
+<title>Acchiappa le bolle</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(180deg,#4fc3f7,#e1f5fe)}
+  #sky{position:fixed;inset:0;overflow:hidden;z-index:1}
+  .bub{position:absolute;border-radius:50%;border:3px solid rgba(255,255,255,.9);background:radial-gradient(circle at 30% 30%,#fff,#b3e5fc 60%,#4fc3f7);font:900 1.6rem system-ui;color:#01579b;box-shadow:inset -6px -8px 14px rgba(255,255,255,.6);padding:0;touch-action:none}
+  .bub.pp{font-size:2.4rem;border-color:transparent;background:transparent;box-shadow:none}
+  #cnt{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 118px);z-index:2;background:#fff;border-radius:16px;padding:4px 14px;font:900 1.2rem system-ui;color:#0277bd}
+  .stage{pointer-events:none}.stage #q{z-index:2;position:relative}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div></div><div id="sky"></div><div id="cnt"></div>
+<script>
+(function(){
+
+  var game = new G.Game({ key: "bolle", levels: 3, round: round }), target = null, alive = [], spawnT = null, moveT = null, got = 0, NEED = 8, goodFn = null, pool = [];
+  var COL = [["rosso","#e53935"],["blu","#1e88e5"],["giallo","#fdd835"],["verde","#43a047"],["viola","#8e24aa"],["arancione","#fb8c00"]];
+  function clear(){ clearInterval(spawnT); clearInterval(moveT); alive.forEach(function(b){ b.el.remove(); }); alive = []; }
+  function round(L){
+    clear(); got = 0; var t;
+    if (L === 0) { t = G.pick(COL); pool = COL.map(function(c){ return { html: "", col: c[1], ok: c === t }; }); game.ask("Scoppia le bolle " + t[0].replace(/o$/, "e").replace("blu", "blu").replace("viola", "viola").replace("arancione", "arancioni") + "!", "Scoppia solo le bolle di colore " + t[0] + "!"); }
+    else if (L === 1) { var abc = "AEIOUBCDLMNPRST".split(""), l = G.pick(abc); if (Math.random() < 0.5) { pool = abc.slice(0, 10).concat([l, l, l]).map(function(x){ return { html: x, ok: x === l }; }); game.ask("Scoppia la " + l + "!", "Scoppia solo le bolle con la lettera " + (G.LETTER[l] || l) + "!"); } else { var n = 1 + G.rnd(9); pool = [1,2,3,4,5,6,7,8,9,n,n,n].map(function(x){ return { html: String(x), ok: x === n }; }); game.ask("Scoppia il " + n + "!", "Scoppia solo le bolle con il numero " + n + "!"); } }
+    else { var r = 5 + G.rnd(6); pool = []; for (var a = 0; a <= 10; a++) for (var b = 0; b <= 10 - a; b++) if (a + b <= 12 && a > 0 && b > 0) pool.push({ html: a + "+" + b, ok: a + b === r }); var good = pool.filter(function(x){ return x.ok; }); pool = pool.filter(function(x){ return !x.ok; }).slice(0, 14).concat(good, good, good); game.ask("Scoppia quelle che fanno " + r + "!", "Scoppia solo le bolle che fanno " + r + "!"); }
+    G.$("cnt").textContent = "0 / " + NEED;
+    spawnT = setInterval(spawn, [1100, 950, 1000][L]); moveT = setInterval(move, 30); spawn();
+  }
+  function spawn(){
+    if (game.busy) return; var forceGood = alive.filter(function(b){ return b.d.ok; }).length === 0 && Math.random() < 0.6;
+    var d = forceGood ? G.pick(pool.filter(function(x){ return x.ok; })) : G.pick(pool), el = document.createElement("button"), sz = 70 + G.rnd(30);
+    el.className = "bub"; el.style.width = el.style.height = sz + "px"; el.style.left = (8 + Math.random() * (innerWidth - sz - 16)) + "px"; el.style.top = innerHeight + "px";
+    if (d.col) el.style.background = "radial-gradient(circle at 30% 30%,#fff9," + d.col + ")"; el.textContent = d.html;
+    var b = { el: el, d: d, y: innerHeight, v: 1.2 + Math.random() * 1.4, x0: parseFloat(el.style.left), ph: Math.random() * 6 };
+    el.onpointerdown = function(){ pop(b); }; G.$("sky").appendChild(el); alive.push(b);
+  }
+  function move(){ alive.forEach(function(b){ b.y -= b.v; b.ph += 0.05; b.el.style.top = b.y + "px"; b.el.style.left = (b.x0 + Math.sin(b.ph) * 14) + "px"; }); alive = alive.filter(function(b){ if (b.y < -120) { b.el.remove(); return false; } return true; }); }
+  function pop(b){
+    if (game.busy) return;
+    if (b.d.ok) { b.el.textContent = "💥"; b.el.classList.add("pp"); G.tone(900 + got * 80, 0.1, "triangle", 0, 0.2); got++; G.$("cnt").textContent = got + " / " + NEED; alive = alive.filter(function(x){ return x !== b; }); setTimeout(function(){ b.el.remove(); }, 250);
+      if (got >= NEED) { clear(); game.win(G.bravo() + "Hai scoppiato tutte le bolle giuste!", "L" + game.level()); } }
+    else { G.again(b.el, "shake"); G.boo(); G.log("bolle", false, "L" + game.level()); }
+  }
+  G.start({ emoji: "🫧", title: "Acchiappa le bolle", text: "Scoppia solo le bolle giuste prima che volino via!", bg: "rgba(2,136,209,.97)", go: function(){ game.next(); } });
+
+})();
+</script>
+</body></html>

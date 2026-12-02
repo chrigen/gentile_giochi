@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#2e7d32">
+<title>Gioco dell'oca</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#aed581,#fff59d)}
+  .board{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;width:min(94vw,440px)}
+  .board .c{aspect-ratio:1;background:#fff;border-radius:10px;position:relative;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+  .board .c small{position:absolute;top:1px;left:4px;font:800 .65rem system-ui;color:#558b2f}
+  .board .c i{font-style:normal;font-size:min(5vw,24px);opacity:.85}
+  .board .c b{position:absolute;bottom:0;right:2px;font-size:min(4.5vw,20px);letter-spacing:-6px}
+  .board .sp{background:#fff9c4}.board .st{background:#c8e6c9}.board .fin{background:#ffd54f}
+  #pl{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
+  #pl span{background:rgba(255,255,255,.5);border-radius:12px;padding:3px 8px;font:800 .9rem system-ui}#pl span.on{background:#fff;box-shadow:0 0 0 3px #43a047}
+  #dice{font-size:4.2rem;line-height:1;border:0;background:#fff;border-radius:20px;padding:4px 14px;box-shadow:0 6px 0 rgba(0,0,0,.15)}
+  #dice.go{animation:bounce .6s infinite alternate}
+  #qz{display:none;background:rgba(27,94,32,.97)}#qz .t{color:#fff;font:900 1.5rem system-ui;text-align:center}#qz .v{font-size:3rem;color:#fff}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div id="pl"></div><div class="area"><div id="vis"></div></div><div style="display:flex;gap:10px;align-items:center"><button id="dice">🎲</button><button class="play" id="done" style="display:none">✔️ Fatto!</button><button class="play" id="again" style="display:none">▶ ANCORA</button></div></div><div class="overlay" id="qz"><div class="v"></div><div class="t"></div><div class="ans"></div></div>
+<script>
+(function(){
+
+  var END = 30, P = [], turn = 0, busy = false, over = false, PAWN = ["🔴", "🔵", "🟢", "🟡"];
+  // caselle speciali
+  var SP = { 3: ["⭐", "tira", "Casella stella: tira di nuovo il dado!"], 5: ["🪜", "su", "Una scala! Vai avanti di 3 caselle!"], 7: ["🤸", "fai", "Fai tre salti!"], 9: ["❓", "dom"], 12: ["💤", "ferma", "Che sonno! Stai fermo un giro."], 14: ["🛝", "giu", "Uno scivolo! Torna indietro di 3 caselle."],
+    16: ["❓", "dom"], 18: ["🤸", "fai", "Gira su te stesso due volte!"], 20: ["⭐", "tira", "Casella stella: tira di nuovo il dado!"], 22: ["🪜", "su", "Una scala! Vai avanti di 3 caselle!"], 24: ["❓", "dom"], 26: ["🛝", "giu", "Uno scivolo! Torna indietro di 3 caselle."], 28: ["🤸", "fai", "Fai il verso del tuo animale preferito!"] };
+  var DICE = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+  function cellPos(i){ var row = Math.floor(i / 6), col = i % 6; if (row % 2) col = 5 - col; return [col, 5 - row]; }
+  function draw(){
+    var h = '<div class="board">';
+    for (var y = 0; y < 6; y++) for (var x = 0; x < 6; x++) { var i = -1; for (var k = 0; k <= END; k++) { var p = cellPos(k); if (p[0] === x && p[1] === y) i = k; }
+      if (i < 0) { h += "<div></div>"; continue; } var sp = SP[i], here = P.filter(function(pl){ return pl.pos === i; }).map(function(pl){ return PAWN[P.indexOf(pl)]; }).join("");
+      h += '<div class="c' + (i === 0 ? " st" : i === END ? " fin" : sp ? " sp" : "") + '"><small>' + (i === 0 ? "VIA" : i === END ? "🏆" : i) + "</small>" + (sp ? '<i>' + sp[0] + "</i>" : "") + '<b>' + here + "</b></div>"; }
+    G.$("vis").innerHTML = h + "</div>";
+    G.$("pl").innerHTML = P.map(function(p, i){ return '<span class="' + (i === turn ? "on" : "") + '">' + PAWN[i] + " " + p.name + (p.skip ? " 💤" : "") + "</span>"; }).join("");
+  }
+  function say(t, cb){ G.$("q").textContent = t.length < 40 ? t : G.$("q").textContent; G.say(t, cb); }
+  function next(){ if (over) return; turn = (turn + 1) % P.length; ask(); }
+  function ask(){
+    var p = P[turn]; draw();
+    if (p.skip) { p.skip = false; say(p.name + " sta fermo questo giro.", function(){ setTimeout(next, 400); }); return; }
+    G.$("q").textContent = PAWN[turn] + " Tocca a " + p.name; G.$("dice").disabled = false; G.$("dice").classList.add("go");
+    if (p.cpu) setTimeout(roll, 1200); else G.say("Tocca a " + p.name + "! Tira il dado!");
+  }
+  function roll(){
+    if (busy || over) return; busy = true; G.$("dice").disabled = true; G.$("dice").classList.remove("go"); var n = 1 + G.rnd(6), k = 0;
+    var iv = setInterval(function(){ G.$("dice").textContent = DICE[G.rnd(6)]; G.tone(800 + G.rnd(400), 0.04, "square", 0, 0.08); if (++k > 10) { clearInterval(iv); G.$("dice").textContent = DICE[n - 1]; G.say(G.NUM[n] + "!", function(){ walk(n); }); } }, 70);
+  }
+  function walk(n){ var p = P[turn], s = 0; (function st(){ if (s >= n || p.pos >= END) return land(); p.pos++; s++; draw(); G.blip(s); setTimeout(st, 330); })(); }
+  function land(){
+    var p = P[turn]; busy = false;
+    if (p.pos >= END) { p.pos = END; draw(); over = true; G.yay(); G.confetti(); G.confetti(); G.log("oca", !p.cpu, p.name); G.say(p.cpu ? "Il Robottino è arrivato per primo! Rivincita?" : "Ha vinto " + p.name + "! " + (p.g === "f" ? "Campionessa!" : "Campione!")); G.$("again").style.display = ""; if (!p.cpu) G.awardToast(); return; }
+    var sp = SP[p.pos]; if (!sp) return setTimeout(next, 500);
+    if (sp[1] === "tira") say(sp[2], ask);
+    else if (sp[1] === "su") say(sp[2], function(){ walk(3); });
+    else if (sp[1] === "giu") say(sp[2], function(){ p.pos = Math.max(0, p.pos - 3); draw(); setTimeout(next, 600); });
+    else if (sp[1] === "ferma") { p.skip = true; say(sp[2], function(){ setTimeout(next, 400); }); }
+    else if (sp[1] === "fai") { if (p.cpu) return say("Il Robottino fa: bip bip!", next); say(sp[2], function(){ G.$("done").style.display = ""; }); }
+    else if (sp[1] === "dom") quiz(p);
+  }
+  G.$("done").onclick = function(){ G.$("done").style.display = "none"; G.yay(); setTimeout(next, 500); };
+  function quiz(p){
+    if (p.cpu) { var ok = Math.random() < 0.6; return say("Domanda per il Robottino... " + (ok ? "risposta giusta! Avanti di 2." : "risposta sbagliata!"), function(){ if (ok) walk(2); else next(); }); }
+    var q = G.ageQ(p.age), o = G.$("qz"); o.style.display = "flex"; o.querySelector(".v").innerHTML = q.vis; o.querySelector(".t").textContent = q.text; var box = o.querySelector(".ans"); box.innerHTML = ""; var tries = 0;
+    q.items.forEach(function(it, i){ var b = document.createElement("button"); b.className = "a" + (it.emo ? " emo" : ""); b.style.background = G.COLS[i % 4]; if (it.col) { b.innerHTML = '<span style="display:inline-block;width:60%;height:60%;border-radius:50%;background:' + it.col + '"></span>'; b.style.background = "#fff"; } else b.textContent = it.label;
+      b.onclick = function(){ if (it.value === q.ok) { o.style.display = "none"; G.yay(); G.log("oca", true, "domanda"); say(G.pick(["Giusto!", "Esatto!", "Bravissim" + (p.g === "f" ? "a!" : "o!")]) + " Avanti di 2 caselle!", function(){ walk(2); }); }
+        else { b.classList.add("no"); G.boo(); if (++tries >= 2) { o.style.display = "none"; say("Peccato! " + q.okMsg, next); } else G.say("Riprova!"); } }; box.appendChild(b); });
+    G.say("Casella domanda! " + p.name + ", " + q.text);
+  }
+  G.$("dice").onclick = function(){ if (!P[turn].cpu) roll(); };
+  G.$("again").onclick = function(){ P.forEach(function(p){ p.pos = 0; p.skip = false; }); over = false; G.$("again").style.display = "none"; turn = 0; ask(); };
+  G.$("rep").onclick = function(){ G.say("Tira il dado e avanza. Attenzione alle caselle speciali! Vince chi arriva per primo alla coppa."); }; G.$("stars").style.display = "none";
+  G.pickPlayers({ title: "Chi gioca al gioco dell'oca?", emoji: "🎲", min: 2, max: 4, cpu: true }, function(ps){ P = ps.map(function(p){ p.pos = 0; return p; }); turn = 0; ask(); });
+
+})();
+</script>
+</body></html>

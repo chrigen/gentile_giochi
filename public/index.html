@@ -72,6 +72,10 @@
 <a class="card" href="/manca"><div class="ico">🙈</div><div class="t">Cosa manca?</div></a>
 <a class="card" href="/tangram"><div class="ico">🔺</div><div class="t">Forme e figure</div></a>
 <a class="card" href="/labirinto"><div class="ico">🌀</div><div class="t">Labirinti</div></a>
+<a class="card" href="/posizioni"><div class="ico">📦</div><div class="t">Sopra, sotto, dentro</div></a>
+<a class="card" href="/destra"><div class="ico">🤚</div><div class="t">Destra e sinistra</div></a>
+<a class="card" href="/primadopo"><div class="ico">🐣</div><div class="t">Prima e dopo</div></a>
+<a class="card" href="/bolle"><div class="ico">🫧</div><div class="t">Acchiappa le bolle</div></a>
 </div></div>
 <div class="sec" data-sec="scuola"><h3>&#x1F392; A scuola</h3><div class="grid">
 <a class="card" href="/scuola"><div class="ico">&#x1F392;</div><div class="t">Italiano e matematica</div></a>
@@ -89,6 +93,19 @@
 <a class="card" href="/negozio"><div class="ico">🛍️</div><div class="t">Il negozio</div></a>
 <a class="card" href="/intruso"><div class="ico">🕵️</div><div class="t">Detective delle parole</div></a>
 <a class="card" href="/robot"><div class="ico">🤖</div><div class="t">Il robot</div></a>
+<a class="card" href="/puntini"><div class="ico">✏️</div><div class="t">Unisci i puntini</div></a>
+<a class="card" href="/sillabe"><div class="ico">👏</div><div class="t">Batti le sillabe</div></a>
+<a class="card" href="/frazioni"><div class="ico">🍕</div><div class="t">La pizza delle frazioni</div></a>
+<a class="card" href="/simmetria"><div class="ico">🦋</div><div class="t">Lo specchio magico</div></a>
+<a class="card" href="/bilancia"><div class="ico">⚖️</div><div class="t">La bilancia</div></a>
+<a class="card" href="/rigori"><div class="ico">⚽</div><div class="t">Rigori di matematica</div></a>
+</div></div>
+<div class="sec" data-sec="tavolo"><h3>🎲 Giochi da tavolo</h3><div class="grid">
+<a class="card" href="/oca"><div class="ico">🎲</div><div class="t">Gioco dell&#39;oca</div></a>
+<a class="card" href="/tris"><div class="ico">❌</div><div class="t">Tris</div></a>
+<a class="card" href="/forza4"><div class="ico">🔴</div><div class="t">Forza 4</div></a>
+<a class="card" href="/tombola"><div class="ico">🎟️</div><div class="t">Tombola</div></a>
+<a class="card" href="/rubamazzetto"><div class="ico">🃏</div><div class="t">Rubamazzetto</div></a>
 </div></div>
 <div class="sec" data-sec="auto"><h3>🚗 Macchine</h3><div class="grid">
 <a class="card" href="/officina"><div class="ico">🔧</div><div class="t">Officina</div></a>
@@ -113,11 +130,15 @@
 <a class="card" href="/mestieri"><div class="ico">👷</div><div class="t">I mestieri</div></a>
 <a class="card" href="/mondo"><div class="ico">🌍</div><div class="t">Il giro del mondo</div></a>
 <a class="card" href="/emozioni"><div class="ico">🪞</div><div class="t">Lo specchio delle emozioni</div></a>
+<a class="card" href="/dinosauri"><div class="ico">🦖</div><div class="t">Dinosauri</div></a>
+<a class="card" href="/pianeti"><div class="ico">🪐</div><div class="t">Il sistema solare</div></a>
+<a class="card" href="/italia"><div class="ico">🇮🇹</div><div class="t">L&#39;Italia</div></a>
 </div></div>
 <div class="sec" data-sec="crea"><h3>🎨 Creatività</h3><div class="grid">
 <a class="card" href="/inventa"><div class="ico">🪄</div><div class="t">Inventa la storia</div></a>
 <a class="card" href="/musica"><div class="ico">🎛️</div><div class="t">Fai la tua musica</div></a>
 <a class="card" href="/mostro"><div class="ico">👾</div><div class="t">Il mio mostriciattolo</div></a>
+<a class="card" href="/ritmo"><div class="ico">🥁</div><div class="t">Il ritmo</div></a>
 </div></div>
 <div class="sec" data-sec="extra"><h3>&#x2728; Extra</h3><div class="grid">
 <a class="card" href="/album"><div class="ico">&#x1F4D2;</div><div class="t">Album degli adesivi</div></a>
@@ -129,6 +150,7 @@
 <a class="card" href="/routine"><div class="ico">⭐</div><div class="t">Le mie stelline</div></a>
 <a class="card" href="/diario"><div class="ico">📔</div><div class="t">Il diario della giornata</div></a>
 <a class="card" href="/ninna"><div class="ico">🌙</div><div class="t">Ninna nanna</div></a>
+<a class="card" href="/cucciolo"><div class="ico">🐶</div><div class="t">Il mio cucciolo</div></a>
 </div></div>
 </div>
 <a id="parents" href="/genitori">&#x1F468;&#x200D;&#x1F469;&#x200D;&#x1F467; Area genitori</a>
@@ -330,7 +352,7 @@
   var TIPS = { piccoli: ["/lettere","/versi","/colori","/ombre"], medi: ["/conta","/ombre","/puzzle","/piano"], scuola: ["/scuola","/leggi","/scrivi","/problemi"] };
   var TIPNAME = { "/lettere": "le lettere", "/conta": "conta con me", "/scuola": "a scuola", "/versi": "chi fa questo verso", "/memory": "il memory", "/leggi": "leggi ad alta voce", "/colori": "colori e forme", "/concetti": "grande e piccolo", "/dettato": "il dettato", "/spesa": "la spesa", "/ombre": "indovina l'ombra", "/puzzle": "il puzzle", "/piano": "il piano degli animali", "/scrivi": "scrivi col dito", "/problemi": "i problemi a voce" };
   function group(p){ return !p || !p.age ? "" : p.age >= 6 ? "scuola" : p.age === 5 ? "medi" : "piccoli"; }
-  function tipFor(p){ var g = group(p); return g ? TIPS[g][0] : ""; }
+  function tipFor(p){ var g = group(p); if (!g) return ""; var l = TIPS[g].filter(function(h){ return !window.G || !G.gameOn || G.gameOn(h.slice(1)); }); return l[0] || ""; }
   function choose(p, isNew){
     try { if (rec) rec.abort(); } catch (e) {}
     if (!p.g) { $("who").style.display = "flex"; askSex(p, !!isNew); return; }
@@ -342,6 +364,7 @@
     var n = current(), p = n ? find(n) : null;
     $("hello").style.display = p ? "flex" : "none";
     if (p) $("helloName").textContent = p.name;
+    if (window.G && G.filterCards) G.filterCards(p);
     var g = group(p), list = g ? TIPS[g] : [];
     Array.prototype.forEach.call(document.querySelectorAll(".card"), function(c){ c.classList.toggle("tip", list.indexOf(c.getAttribute("href")) >= 0); });
     Array.prototype.forEach.call(document.querySelectorAll(".sec"), function(c){ c.classList.toggle("first", (g === "scuola" ? "scuola" : g ? "piccoli" : "") === c.getAttribute("data-sec")); });

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#4e342e">
+<title>Rubamazzetto</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#a5d6a7,#2e7d32)}
+  .wrap{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 64px) 8px calc(env(safe-area-inset-bottom) + 12px);gap:8px}
+  #q{font-size:1.15rem!important;min-height:2.6em;max-width:94vw}
+  .row{display:flex;gap:8px;align-items:center;justify-content:center}
+  .lbl{color:#fff;font:800 .95rem system-ui;text-align:center}
+  #tbl{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:96vw;min-height:120px;align-items:center;background:rgba(0,0,0,.12);border-radius:18px;padding:8px}
+  .cd{width:70px;height:100px;background:#fff;border-radius:10px;box-shadow:0 3px 0 rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:2px solid #ffe082}
+  .cd b{font:900 1.8rem system-ui;color:#4e342e;line-height:1}.cd i{font-style:normal;font-size:.8rem;text-align:center;line-height:1.1;max-width:62px;word-break:break-all}
+  .cd.sm{width:50px;height:72px}.cd.sm b{font-size:1.3rem}
+  .cd.back{background:#5d4037;color:#fff;font-size:2.4rem;border-color:#3e2723}
+  #mine button{border:0;background:transparent;padding:0}#mine button .cd{width:84px;height:120px}
+  .pile{margin-left:10px;opacity:.95}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="wrap"><div id="opp"></div><div id="q"></div><div id="tbl"></div><div id="mine"></div><button class="play" id="again" style="display:none">▶ ANCORA</button></div>
+<script>
+(function(){
+
+  var SU = ["☀️", "🌙", "⭐", "❤️"], deck = [], table = [], hand = [[], []], pile = [[], []], turn = 0, me = null, busy = false, over = false;
+  function card(c, small){ var d = ""; if (c.n <= 6) for (var i = 0; i < c.n; i++) d += c.s; return '<div class="cd' + (small ? " sm" : "") + '"><b>' + c.n + "</b><i>" + (c.n <= 6 ? d : c.s + "×" + c.n) + "</i></div>"; }
+  function deal(){ for (var p = 0; p < 2; p++) while (hand[p].length < 3 && deck.length) hand[p].push(deck.pop()); }
+  function draw(){
+    G.$("opp").innerHTML = '<div class="lbl">🤖 Robottino — mazzetto: ' + pile[1].length + "</div>" + '<div class="row">' + hand[1].map(function(){ return '<div class="cd back">🂠</div>'; }).join("") + (pile[1].length ? '<div class="pile">' + card(pile[1][pile[1].length - 1], true) + "</div>" : "") + "</div>";
+    G.$("tbl").innerHTML = table.map(function(c){ return card(c); }).join("") || '<span class="lbl">Tavolo vuoto</span>';
+    G.$("mine").innerHTML = '<div class="row">' + hand[0].map(function(c, i){ return '<button data-i="' + i + '">' + card(c) + "</button>"; }).join("") + (pile[0].length ? '<div class="pile">' + card(pile[0][pile[0].length - 1], true) + "</div>" : "") + '</div><div class="lbl">' + me.name + " — mazzetto: " + pile[0].length + " · nel mazzo: " + deck.length + "</div>";
+    G.$("mine").querySelectorAll("button").forEach(function(b){ b.onclick = function(){ if (!busy && turn === 0 && !over) play(0, +b.dataset.i); }; });
+  }
+  function play(p, i){
+    busy = true; var c = hand[p].splice(i, 1)[0], o = 1 - p, who = p ? "Il Robottino" : me.name, top = pile[o][pile[o].length - 1], k = -1;
+    table.forEach(function(t, j){ if (t.n === c.n && k < 0) k = j; });
+    var msg;
+    if (top && top.n === c.n) { pile[p] = pile[p].concat(pile[o], [c]); pile[o] = []; msg = who + " ha giocato il " + c.n + " e ruba il mazzetto!"; G.yay(); }
+    else if (k >= 0) { pile[p].push(table.splice(k, 1)[0], c); msg = who + " prende il " + c.n + " con il " + c.n + "!"; G.blip(5); }
+    else { table.push(c); msg = who + " mette il " + c.n + " sul tavolo."; G.blip(1); }
+    G.log("rubamazzetto", true, String(c.n)); draw(); G.$("q").textContent = msg;
+    G.say(msg, function(){ setTimeout(function(){ deal(); busy = false; if (!hand[0].length && !hand[1].length) return end(); turn = o; draw(); if (turn === 1) cpu(); else { G.$("q").textContent = "Tocca a te! Scegli una carta"; } }, 400); });
+  }
+  function cpu(){ G.$("q").textContent = "🤖 Il Robottino pensa..."; setTimeout(function(){ var h = hand[1], top = pile[0][pile[0].length - 1], pick = -1;
+    if (top) h.forEach(function(c, i){ if (c.n === top.n) pick = i; });
+    if (pick < 0) h.forEach(function(c, i){ if (pick < 0 && table.some(function(t){ return t.n === c.n; })) pick = i; });
+    if (pick < 0) { pick = 0; h.forEach(function(c, i){ if (c.n < h[pick].n) pick = i; }); }
+    play(1, pick); }, 1200); }
+  function end(){ over = true; var a = pile[0].length + table.length * 0, b = pile[1].length, msg = a > b ? "Hai vinto tu, " + me.name + "! Hai " + a + " carte contro " + b + "!" : a < b ? "Ha vinto il Robottino con " + b + " carte. Tu ne hai " + a + ". Rivincita?" : "Pareggio! " + a + " carte a testa!";
+    G.$("q").textContent = msg; if (a > b) { G.yay(); G.confetti(); G.awardToast(); } G.say(msg); G.$("again").style.display = ""; }
+  function start(){ deck = []; SU.forEach(function(s){ for (var n = 1; n <= 10; n++) deck.push({ n: n, s: s }); }); G.shuffle(deck); table = deck.splice(0, 4); hand = [[], []]; pile = [[], []]; deal(); over = false; busy = false; turn = 0; G.$("again").style.display = "none"; draw();
+    G.$("q").textContent = "Tocca a te! Scegli una carta"; G.say("Gioca una carta: se c'è lo stesso numero sul tavolo lo prendi. Se è uguale alla carta in cima al mazzetto del Robottino, gli rubi tutto il mazzetto!"); }
+  G.$("again").onclick = start; G.$("rep").onclick = function(){ G.say("Gioca una carta uguale a una del tavolo per prenderla, oppure uguale alla carta in cima al mazzetto dell'altro per rubarlo!"); }; G.$("stars").style.display = "none";
+  me = { name: G.name() || "Tu" }; start();
+
+})();
+</script>
+</body></html>

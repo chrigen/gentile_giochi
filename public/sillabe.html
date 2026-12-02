@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#00897b">
+<title>Batti le sillabe</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#80cbc4,#fff59d)}
+  .emo2{font-size:min(24vw,110px);line-height:1.1}.word{font:900 clamp(2rem,10vw,3rem) system-ui;color:#004d40;background:#fff;border-radius:18px;padding:4px 18px;letter-spacing:3px}.word i{color:#90a4ae;font-style:normal;margin:0 4px}
+  #cl{font-size:2rem;min-height:1.3em;margin-top:6px}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var EXTRA = [["FARFALLA",["FAR","FAL","LA"],[0x1F98B]],["TARTARUGA",["TAR","TA","RU","GA"],[0x1F422]],["ELEFANTE",["E","LE","FAN","TE"],[0x1F418]],["BICICLETTA",["BI","CI","CLET","TA"],[0x1F6B2]],["POMODORO",["PO","MO","DO","RO"],[0x1F345]],["BANANA",["BA","NA","NA"],[0x1F34C]],["PATATA",["PA","TA","TA"],[0x1F954]],["GELATO",["GE","LA","TO"],[0x1F366]],["CAVALLO",["CA","VAL","LO"],[0x1F434]],["OMBRELLO",["OM","BREL","LO"],[0x2602]],["CIOCCOLATO",["CIOC","CO","LA","TO"],[0x1F36B]],["COCCODRILLO",["COC","CO","DRIL","LO"],[0x1F40A]],["PANINO",["PA","NI","NO"],[0x1F96A]],["TELEFONO",["TE","LE","FO","NO"],[0x1F4F1]],["GIRAFFA",["GI","RAF","FA"],[0x1F992]],["PINGUINO",["PIN","GUI","NO"],[0x1F427]]];
+  var ALL = G.WORDS.concat(EXTRA), game = new G.Game({ key: "sillabe", levels: 3, round: round }), w = null, claps = 0, last = "";
+  function round(L){
+    var pool = ALL.filter(function(x){ var n = x[1].length; return L === 0 ? n === 2 : L === 1 ? n >= 2 && n <= 3 : n >= 3; });
+    do { w = G.pick(pool); } while (w[0] === last); last = w[0]; claps = 0;
+    G.$("vis").innerHTML = '<div class="emo2">' + G.wemo(w) + '</div><div class="word">' + w[0] + '</div><div id="cl"></div>';
+    G.$("ans").innerHTML = '<button class="a" id="clap" style="background:#ff7043;min-width:46vw">👏</button><button class="a word" id="ok" style="background:#43a047">✔️ Fatto</button><button class="a word" id="zero" style="background:#90a4ae">↺</button>';
+    G.$("clap").onpointerdown = function(e){ e.preventDefault(); if (game.busy) return; claps++; G.$("cl").textContent = "👏".repeat(claps); clapSnd(); G.again(G.$("clap")); };
+    G.$("zero").onclick = function(){ claps = 0; G.$("cl").textContent = ""; };
+    G.$("ok").onclick = function(){ if (game.busy || !claps) return; var n = w[1].length;
+      if (claps === n) { show(); game.win(G.bravo() + w[0].toLowerCase() + " ha " + G.NUM[n] + " sillabe: " + w[1].join(", ").toLowerCase() + "!", "n" + n); }
+      else { game.wrong("Hai battuto " + claps + " volte. Riprova: dilla piano piano, " + w[1].map(function(s){ return s.toLowerCase(); }).join(" ... ") + ".".replace("", ""), "n" + n); claps = 0; G.$("cl").textContent = ""; } };
+    game.ask("Batti le mani per ogni sillaba!", "Di' la parola " + w[0].toLowerCase() + " e batti le mani per ogni pezzetto!");
+  }
+  function show(){ G.$("vis").querySelector(".word").innerHTML = w[1].map(function(s, i){ return '<span style="color:' + G.COLS[i % 8] + '">' + s + "</span>"; }).join("<i>-</i>"); }
+  function clapSnd(){ var ac = G.audio(); if (!ac) return; var len = ac.sampleRate * 0.12, b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0); for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 5); var s = ac.createBufferSource(); s.buffer = b; var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1800; s.connect(f); f.connect(ac.destination); s.start(); }
+  G.start({ emoji: "👏", title: "Batti le sillabe", text: "Dividi le parole in pezzetti battendo le mani!", bg: "rgba(0,137,123,.97)", go: function(){ game.next(); } });
+
+})();
+</script>
+</body></html>

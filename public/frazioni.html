@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#d84315">
+<title>La pizza delle frazioni</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#ffcc80,#fff3e0)}
+  .fr{display:inline-flex;flex-direction:column;align-items:center;line-height:1}.fr b{font-size:min(9vw,40px)}.fr i{display:block;width:44px;height:5px;background:#fff;border-radius:3px;margin:4px 0}
+  path{cursor:pointer}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var NM = { 2: "mezzi", 3: "terzi", 4: "quarti", 6: "sesti", 8: "ottavi" }, ONE = { 2: "metà", 3: "un terzo", 4: "un quarto", 6: "un sesto", 8: "un ottavo" };
+  var game = new G.Game({ key: "frazioni", levels: 3, round: round }), sel = {}, cur = null;
+  function words(k, n){ if (k === n) return "tutta la pizza"; if (k === 1) return ONE[n]; if (n === 2) return "metà"; return G.NUM[k] + " " + NM[n]; }
+  function pizza(n, colored, clickable){
+    var R = 46, h = '<svg viewBox="0 0 100 100" width="' + Math.min(innerWidth * 0.7, 300) + '"><circle cx="50" cy="50" r="49" fill="#e0a75e"/>';
+    for (var i = 0; i < n; i++) { var a0 = -Math.PI / 2 + i / n * 2 * Math.PI, a1 = -Math.PI / 2 + (i + 1) / n * 2 * Math.PI, on = colored[i];
+      h += '<path data-i="' + i + '" d="M50 50 L' + (50 + R * Math.cos(a0)) + " " + (50 + R * Math.sin(a0)) + " A" + R + " " + R + " 0 0 1 " + (50 + R * Math.cos(a1)) + " " + (50 + R * Math.sin(a1)) + ' Z" fill="' + (on ? "#e53935" : "#fff3c4") + '" stroke="#8d6e63" stroke-width="1.2"/>';
+      if (on) { var am = (a0 + a1) / 2; h += '<circle cx="' + (50 + 28 * Math.cos(am)) + '" cy="' + (50 + 28 * Math.sin(am)) + '" r="4" fill="#b71c1c" pointer-events="none"/>'; } }
+    return h + "</svg>";
+  }
+  function round(L){
+    var mode = L === 0 ? "dimmi" : L === 1 ? G.pick(["dimmi", "dimmi", "colora"]) : G.pick(["dimmi", "colora", "colora"]);
+    var ns = L === 0 ? [2, 4] : L === 1 ? [2, 3, 4] : [3, 4, 6, 8], n = G.pick(ns), k = L === 0 ? (n === 2 ? 1 : G.pick([1, 2, 4])) : 1 + G.rnd(n - 1);
+    cur = { n: n, k: k }; sel = {};
+    if (mode === "dimmi") {
+      var col = {}; G.shuffle(Array.from({ length: n }, function(_, i){ return i; })).slice(0, k).forEach(function(i){ col[i] = 1; });
+      // per i piccoli i pezzi colorati stanno vicini
+      if (L === 0) { col = {}; for (var i = 0; i < k; i++) col[i] = 1; }
+      G.$("vis").innerHTML = pizza(n, col);
+      var right = k + "/" + n, opts = L === 0 ? ["1/2", "1/4", "2/4", "4/4"].filter(function(x){ return x !== right; }).slice(0, 2).concat([right]) : [right, (k + 1 <= n ? (k + 1) + "/" + n : (k - 1) + "/" + n), k + "/" + (n === 8 ? 6 : n + 1 === 5 ? 6 : n + 1)];
+      function val(x){ var p = x.split("/"); return p[0] / p[1]; } opts = G.shuffle(opts.filter(function(x, i, a){ return a.indexOf(x) === i && (x === right || Math.abs(val(x) - k / n) > 1e-6); }));
+      game.choice(G.$("ans"), opts.map(function(x){ var p = x.split("/"); return { label: "", html: '<span class="fr"><b>' + p[0] + "</b><i></i><b>" + p[1] + "</b></span>", value: x }; }), right,
+        function(){ return G.bravo() + "La parte con il salame è " + words(k, n) + "!"; }, function(){ return "No! Conta i pezzi: in tutto sono " + n + ", quelli col salame sono " + k + "."; }, n + "");
+      game.ask("Quanta pizza ha il salame?", "La pizza è tagliata in " + n + " pezzi. Quanta pizza ha il salame?");
+    } else {
+      G.$("vis").innerHTML = pizza(n, sel); bind(); G.$("ans").innerHTML = '<button class="a word" id="okb" style="background:#43a047">✔️ Fatto</button>';
+      G.$("okb").onclick = function(){ if (game.busy) return; var c = Object.keys(sel).length; if (c === k) game.win(G.bravo() + "Hai messo il salame su " + words(k, n) + " della pizza!", n + ""); else game.wrong("Hai colorato " + c + " pezzi. Ne servono " + k + " su " + n + ".", n + ""); };
+      game.ask("Metti il salame su " + k + "/" + n, "Metti il salame su " + words(k, n) + " della pizza: tocca i pezzi!");
+    }
+  }
+  function bind(){ G.$("vis").querySelectorAll("path").forEach(function(p){ p.onclick = function(){ if (game.busy) return; var i = +p.dataset.i; if (sel[i]) delete sel[i]; else sel[i] = 1; G.blip(Object.keys(sel).length); G.$("vis").innerHTML = pizza(cur.n, sel); bind(); }; }); }
+  G.start({ emoji: "🍕", title: "La pizza delle frazioni", text: "Metà, un terzo, un quarto: impara le frazioni con la pizza!", bg: "rgba(216,67,21,.97)", go: function(){ game.next(); } });
+
+})();
+</script>
+</body></html>
