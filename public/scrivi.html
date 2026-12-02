@@ -51,21 +51,61 @@
     t: [[[45,28],[45,102],[56,110],[68,106]], [[30,60],[64,60]]], u: [cat([[28,60],[28,90]], arc(50,90,22,20,180,0)), [[72,60],[72,110]]], v: [[[25,60],[50,110],[75,60]]], z: [[[27,60],[73,60],[27,110],[73,110]]]
   };
   Object.keys(f2).forEach(function(k){ F[k] = f2[k]; });
+
+  // ---- corsivo: tratti scritti come percorsi (M, L, C) ----
+  function P(d){ var t = d.match(/[MLC]|-?[\d.]+/g), out = [], st = null, cx0 = 0, cy0 = 0, i = 0;
+    while (i < t.length) { var c = t[i++];
+      if (c === "M") { if (st && st.length) out.push(st); cx0 = +t[i++]; cy0 = +t[i++]; st = [[cx0, cy0]]; }
+      else if (c === "L") { cx0 = +t[i++]; cy0 = +t[i++]; st.push([cx0, cy0]); }
+      else if (c === "C") { var x1 = +t[i++], y1 = +t[i++], x2 = +t[i++], y2 = +t[i++], x3 = +t[i++], y3 = +t[i++];
+        for (var k = 1; k <= 14; k++) { var u = k / 14, v = 1 - u; st.push([v*v*v*cx0 + 3*v*v*u*x1 + 3*v*u*u*x2 + u*u*u*x3, v*v*v*cy0 + 3*v*v*u*y1 + 3*v*u*u*y2 + u*u*u*y3]); } cx0 = x3; cy0 = y3; } }
+    if (st && st.length) out.push(st); return out; }
+  var OV = "M8 106 C22 100 50 70 70 64 C52 54 24 62 24 88 C24 114 60 114 70 86 ";
+  var CL = {
+    a: OV + "M71 62 L72 98 C73 110 84 112 96 102", b: "M8 106 C24 98 40 70 42 38 C43 16 28 12 28 34 L30 104 C34 114 62 112 66 90 C70 70 52 62 42 72 C58 68 78 62 96 62",
+    c: "M8 106 C22 100 44 72 66 68 C70 62 60 56 50 58 C30 62 22 80 26 96 C30 112 56 114 72 102 C80 96 88 96 96 100", d: OV + "M72 15 L72 98 C73 110 84 112 96 102",
+    e: "M8 106 C30 102 66 92 68 76 C70 60 50 56 40 66 C28 80 26 104 44 110 C60 114 80 106 96 98", f: "M8 106 C26 98 52 66 56 36 C60 16 48 8 42 18 C34 30 38 80 40 110 L40 134 C40 142 30 140 32 128 C36 112 60 108 96 104",
+    g: OV + "M71 62 L70 126 C70 140 50 142 48 132 C46 120 70 110 96 104", h: "M8 106 C26 98 46 66 50 38 C52 16 38 10 32 24 C28 40 30 80 30 110 C34 86 46 64 58 64 C70 64 70 80 70 96 C70 110 84 112 96 102",
+    i: "M8 106 C22 100 34 82 40 62 L42 98 C43 110 56 112 80 102 M42 44 L42 47", l: "M8 106 C28 98 52 64 54 36 C56 14 40 12 38 30 C36 50 38 80 40 100 C42 112 60 112 96 100",
+    m: "M8 106 C14 96 18 74 22 62 L22 110 M22 76 C26 66 34 62 40 64 C48 66 48 80 48 110 M48 76 C52 66 60 62 66 64 C74 66 74 80 74 98 C74 110 86 112 96 102",
+    n: "M8 106 C16 96 24 74 28 62 L28 110 M28 78 C34 66 44 62 52 64 C64 66 64 80 64 98 C64 110 80 112 96 102",
+    o: "M8 106 C22 100 40 74 50 64 C30 60 24 84 30 100 C38 116 66 110 68 86 C70 66 56 58 50 64 C64 66 80 64 96 62",
+    p: "M8 106 C18 96 26 76 30 60 L30 138 M30 80 C36 64 60 58 66 76 C72 96 56 114 38 108 C56 106 80 104 96 102", q: OV + "M71 62 L70 134 C70 141 63 140 64 132 C66 120 80 108 96 102",
+    r: "M8 106 C18 96 26 78 30 60 C34 66 40 66 46 62 C48 72 46 90 46 104 C48 112 70 112 96 102", s: "M8 106 C20 100 34 80 42 60 C50 74 64 86 60 100 C56 114 36 112 30 104 M60 100 C68 106 82 106 96 100",
+    t: "M8 106 C22 100 36 70 42 30 L44 98 C45 110 60 112 96 100 M28 62 L62 62", u: "M8 106 C16 96 22 76 26 62 L26 94 C26 112 54 112 62 92 L64 62 L64 98 C65 110 80 112 96 102",
+    v: "M8 106 C16 96 22 76 26 62 C30 72 32 84 42 104 C48 112 54 104 60 88 C64 76 66 66 68 62 C76 64 86 64 96 62", z: "M8 106 C20 98 26 70 30 64 C40 60 56 60 64 64 C56 76 46 86 36 96 C52 96 66 100 66 116 C66 132 54 140 46 132 C42 124 60 110 96 104"
+  };
+  var CU = {
+    A: "M12 128 C30 100 46 60 60 14 C64 40 70 90 78 128 M30 86 C44 80 60 80 74 84", B: "M30 22 C28 60 28 100 30 128 M30 20 C60 6 84 26 70 50 C64 60 46 66 36 66 C70 64 88 84 80 108 C72 130 44 132 30 122",
+    C: "M80 34 C70 10 34 12 22 46 C10 82 26 126 56 128 C72 128 82 118 86 110", D: "M28 20 C28 60 28 100 30 128 M14 30 C40 6 90 16 88 70 C86 120 50 132 20 124",
+    E: "M78 30 C70 8 30 14 34 42 C36 60 60 64 66 64 C30 60 14 84 22 108 C30 130 64 132 84 112", F: "M20 20 C40 26 70 18 88 12 M54 16 C52 50 52 90 46 116 C42 130 26 132 22 120 M32 74 L70 70",
+    G: "M80 36 C72 10 32 12 22 46 C12 84 28 128 58 126 C78 124 86 104 84 84 L62 84", H: "M24 18 C26 60 24 100 22 128 M76 18 C76 60 76 100 78 128 M10 74 C30 66 60 66 92 72",
+    I: "M30 24 C46 16 62 14 78 18 M60 16 C56 50 54 90 50 112 C46 130 26 132 22 118", L: "M58 24 C70 8 56 6 48 18 C40 34 44 80 40 110 C36 128 18 130 20 118 C26 108 50 120 66 126 C76 130 86 126 92 118",
+    M: "M14 128 C20 90 24 50 28 16 C36 50 44 80 50 98 C56 80 64 50 72 16 C76 50 80 90 86 128", N: "M18 128 C22 90 24 50 26 16 C40 50 60 96 74 128 C76 90 78 50 82 14",
+    O: "M54 14 C20 14 16 70 22 98 C28 124 54 132 70 120 C90 104 88 40 72 22 C64 12 50 12 44 24", P: "M28 20 C28 60 28 100 28 128 M28 18 C62 6 88 26 80 52 C74 72 48 76 30 70",
+    Q: "M54 14 C20 14 16 70 22 98 C28 124 54 132 70 120 C90 104 88 40 72 22 C64 12 50 12 44 24 M54 104 C64 116 76 126 92 132", R: "M28 20 C28 60 28 100 28 128 M28 18 C62 6 88 26 80 52 C74 70 50 74 32 70 C50 80 66 110 90 128",
+    S: "M80 30 C72 10 34 10 30 36 C26 60 74 64 76 94 C78 122 40 134 22 116", T: "M14 22 C40 26 70 18 90 14 M56 18 C54 50 54 90 50 112 C46 128 28 130 24 118",
+    U: "M18 18 C22 60 20 100 36 120 C52 134 74 120 78 90 C80 60 80 40 80 18 L82 128", V: "M14 16 C26 50 36 90 50 128 C60 90 72 50 88 14", Z: "M18 22 C40 20 66 20 84 18 C64 50 40 90 18 126 C44 124 66 124 88 126 M30 72 L70 70"
+  };
+  Object.keys(CL).forEach(function(k){ F["c:" + k] = P(CL[k]); }); Object.keys(CU).forEach(function(k){ F["c:" + k] = P(CU[k]); });
   var MODES = {
     maiuscolo: { t: "MAIUSCOLO", lv: [["I","L","T","E","F","H","O"], ["A","M","N","V","Z","C","U","P","D"], ["B","R","S","G","Q"]] },
     minuscolo: { t: "minuscolo", lv: [["l","i","o","c","v","u","t"], ["a","e","n","m","r","s","z"], ["b","d","p","q","g","h","f"]] },
     parole: { t: "parole", lv: null },
+    corsivo: { t: "corsivo", lv: [["l","i","e","u","t","c","o"], ["a","n","m","r","s","v","z"], ["b","d","p","q","g","h","f"]], cur: true },
+    CORSIVO: { t: "CORSIVO", lv: [["I","L","O","C","U","V"], ["A","M","N","E","S","T","Z"], ["B","D","P","R","F","G","H","Q"]], cur: true },
     numeri: { t: "numeri", lv: [["1","7","0","4"], ["2","3","5"], ["6","8","9"]] }
   };
   var NUMS = { "0": "zero", "1": "uno", "2": "due", "3": "tre", "4": "quattro", "5": "cinque", "6": "sei", "7": "sette", "8": "otto", "9": "nove" };
   var cv = G.$("cv"), x = cv.getContext("2d"), sc = 1, GW = 100, cur = "", guide = [], strokes = [], drawing = false, last = "", lvl = 0, glyphs = [], fixed = null, upper = true;
   var cfg = G.load("scrivi-modo", { m: "maiuscolo", up: true }), mode = cfg.m; upper = cfg.up;
   var game = new G.Game({ key: "scrivi", levels: 3, round: round });
+  function isCur(){ return !!MODES[mode].cur || (mode === "parole" && upper === "c"); }
   function lname(ch){ var L = ch.toUpperCase(); return G.LETTER[L] || ch; }
-  function name(ch){ if (NUMS[ch]) return "il numero " + NUMS[ch]; if (ch.length > 1) return "la parola " + ch.toLowerCase(); return "la " + lname(ch) + (ch === ch.toLowerCase() ? " minuscola" : " maiuscola"); }
+  function name(ch){ if (NUMS[ch]) return "il numero " + NUMS[ch]; if (ch.length > 1) return "la parola " + ch.toLowerCase() + (isCur() ? " in corsivo" : ""); return "la " + lname(ch) + (ch === ch.toLowerCase() ? " minuscola" : " maiuscola") + (isCur() ? " in corsivo" : ""); }
   function size(){ var maxW = innerWidth * 0.92, maxH = innerHeight * 0.48, w = Math.min(maxW, maxH * GW / 140), dpr = devicePixelRatio || 1; cv.style.width = w + "px"; cv.style.height = w * 140 / GW + "px"; cv.width = w * dpr; cv.height = w * 140 / GW * dpr; sc = w * dpr / GW; }
   function resample(pts){ var out = [pts[0]]; for (var i = 1; i < pts.length; i++) { var a = pts[i - 1], b = pts[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(d / 4); for (var k = 1; k <= n; k++) out.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } return out; }
-  function lines(){ var lower = mode === "minuscolo" || (mode === "parole" && !upper); x.lineWidth = 1; x.setLineDash([]);
+  function lines(){ var lower = mode === "minuscolo" || mode === "corsivo" || (mode === "parole" && upper !== true); x.lineWidth = 1; x.setLineDash([]);
     (lower ? [[15, "#e3f2fd"], [60, "#90caf9"], [110, "#1e88e5"], [138, "#e3f2fd"]] : [[10, "#e3f2fd"], [130, "#90caf9"]]).forEach(function(l){ x.strokeStyle = l[1]; x.beginPath(); x.moveTo(0, l[0]); x.lineTo(GW, l[0]); x.stroke(); }); }
   function draw(){
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); x.setTransform(sc, 0, 0, sc, 0, 0); lines();
@@ -98,29 +138,29 @@
   var WORDS = ["MELA","CANE","GATTO","SOLE","LUNA","CASA","PERA","UVA","TOPO","NAVE","RANA","PANE","MARE","DADO","LUPO","NASO","VASO","ORSO","FATA","ZAINO","NONNA","MAMMA","PAPA"];
   function round(L){
     lvl = L; var m = MODES[mode];
-    if (mode === "parole") { var pool = WORDS.filter(function(w){ return w.length <= [3, 4, 5][L] + (L === 0 ? 1 : 0); }); do { cur = fixed || G.pick(pool); } while (!fixed && cur === last); cur = upper ? cur : cur.toLowerCase(); }
+    if (mode === "parole") { var pool = WORDS.filter(function(w){ return w.length <= [3, 4, 5][L] + (L === 0 ? 1 : 0); }); do { cur = fixed || G.pick(pool); } while (!fixed && cur === last); cur = upper === true ? cur : cur.toLowerCase(); }
     else { do { cur = fixed || G.pick(m.lv[L]); } while (!fixed && cur === last); }
     last = cur; var chars = cur.split(""), n = chars.length; GW = 100 * n;
-    var sx = n > 1 ? 0.82 : 1; glyphs = chars.map(function(ch, i){ return (F[ch] || []).map(function(s){ return s.map(function(p){ return [i * 100 + 50 + (p[0] - 50) * sx, p[1]]; }); }); });
+    var sx = n > 1 && !isCur() ? 0.82 : 1; var cu = isCur(); glyphs = chars.map(function(ch, i){ return (F[(cu ? "c:" : "") + ch] || []).map(function(s){ return s.map(function(p){ return [i * 100 + 50 + (p[0] - 50) * sx, p[1]]; }); }); });
     guide = []; glyphs.forEach(function(g){ g.forEach(function(s){ guide = guide.concat(resample(s)); }); });
     strokes = []; size(); draw();
     var ns = glyphs[0] ? glyphs[0].length : 1;
     G.$("hint").textContent = n > 1 ? "Scrivi una lettera dopo l'altra, partendo dai pallini verdi" : ns > 1 ? "Parti dal pallino 1, poi fai il 2" + (ns > 2 ? " e il 3" : "") : "Parti dal pallino verde";
-    var shown = n > 1 ? cur : NUMS[cur] ? cur : cur === cur.toLowerCase() ? cur + " minuscola" : cur + " maiuscola";
+    var shown = (n > 1 ? cur : NUMS[cur] ? cur : cur === cur.toLowerCase() ? cur + " minuscola" : cur + " maiuscola") + (isCur() && !NUMS[cur] ? " in corsivo" : "");
     game.ask("Scrivi " + shown, "Scrivi " + name(cur) + "." + (n > 1 ? "" : " Parti dal pallino verde!"));
   }
-  function bar(){ G.$("modes").innerHTML = Object.keys(MODES).map(function(k){ return '<button data-m="' + k + '" class="' + (k === mode ? "on" : "") + '">' + { maiuscolo: "A B C", minuscolo: "a b c", parole: "📝 Parole", numeri: "1 2 3" }[k] + "</button>"; }).join("") + (mode === "parole" ? '<button id="case">' + (upper ? "→ minuscolo" : "→ MAIUSCOLO") + "</button>" : "") + '<button id="pickB">' + (fixed ? "✖ " + fixed : "🎯 Scegli") + "</button>";
+  function bar(){ G.$("modes").innerHTML = Object.keys(MODES).map(function(k){ return '<button data-m="' + k + '" class="' + (k === mode ? "on" : "") + '">' + { maiuscolo: "A B C", minuscolo: "a b c", corsivo: "𝒶 𝒷 𝒸", CORSIVO: "𝒜 ℬ 𝒞", parole: "📝 Parole", numeri: "1 2 3" }[k] + "</button>"; }).join("") + (mode === "parole" ? '<button id="case">' + (upper === true ? "→ minuscolo" : upper === "c" ? "→ MAIUSCOLO" : "→ corsivo") + "</button>" : "") + '<button id="pickB">' + (fixed ? "✖ " + fixed : "🎯 Scegli") + "</button>";
     G.$("modes").querySelectorAll("[data-m]").forEach(function(b){ b.onclick = function(){ mode = b.dataset.m; fixed = null; G.save("scrivi-modo", { m: mode, up: upper }); bar(); game.next(); }; });
-    if (G.$("case")) G.$("case").onclick = function(){ upper = !upper; G.save("scrivi-modo", { m: mode, up: upper }); bar(); game.next(); };
+    if (G.$("case")) G.$("case").onclick = function(){ upper = upper === true ? false : upper === false ? "c" : true; G.save("scrivi-modo", { m: mode, up: upper }); bar(); game.next(); };
     G.$("pickB").onclick = function(){ if (fixed) { fixed = null; bar(); game.next(); return; } picker(); }; }
   function picker(){
-    var m = MODES[mode], all = mode === "parole" ? WORDS.map(function(w){ return upper ? w : w.toLowerCase(); }) : [].concat(m.lv[0], m.lv[1], m.lv[2]).sort();
+    var m = MODES[mode], all = mode === "parole" ? WORDS.map(function(w){ return upper === true ? w : w.toLowerCase(); }) : [].concat(m.lv[0], m.lv[1], m.lv[2]).sort();
     var o = G.$("pick"); o.style.display = "flex"; o.querySelector(".g").innerHTML = all.map(function(c){ return '<button data-c="' + c + '">' + c + "</button>"; }).join("");
     o.querySelectorAll(".g button").forEach(function(b){ b.onclick = function(){ fixed = mode === "parole" ? b.dataset.c.toUpperCase() : b.dataset.c; o.style.display = "none"; bar(); game.next(); G.say("Esercitiamoci con " + name(b.dataset.c) + "!"); }; });
   }
   G.$("pickX").onclick = function(){ G.$("pick").style.display = "none"; };
   window.addEventListener("resize", function(){ if (cur) { size(); draw(); } });
-  window.__score = function(){ return score(); }; window.__guide = function(){ return glyphs; }; window.__mode = function(m, u){ mode = m; upper = u !== false; bar(); game.next(); };
+  window.__score = function(){ return score(); }; window.__guide = function(){ return glyphs; }; window.__mode = function(m, u){ mode = m; upper = u === undefined ? true : u; bar(); game.next(); };
   bar();
   G.start({ emoji: "✍️", title: "Scrivi col dito", text: "Ripassa le lettere maiuscole e minuscole, le parole e i numeri, proprio come a scuola!", bg: "rgba(57,73,171,.97)", go: function(){ game.next(); } });
 })();
