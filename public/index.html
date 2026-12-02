@@ -58,6 +58,7 @@
 <a class="card" href="/versi"><div class="ico">&#x1F42E;</div><div class="t">Chi fa questo verso?</div></a>
 <a class="card" href="/memory"><div class="ico">&#x1F0CF;</div><div class="t">Memory</div></a>
 <a class="card" href="/concetti"><div class="ico">&#x1F418;</div><div class="t">Grande e piccolo</div></a>
+<a class="card" href="/ombre"><div class="ico">&#x1F575;&#xFE0F;</div><div class="t">Indovina l'ombra</div></a>
 </div></div>
 <div class="sec" data-sec="scuola"><h3>&#x1F392; A scuola</h3><div class="grid">
 <a class="card" href="/scuola"><div class="ico">&#x1F392;</div><div class="t">Italiano e matematica</div></a>
@@ -98,6 +99,10 @@
     <h2 id="ageTxt">Quanti anni hai?</h2>
     <div class="row" id="ages"></div>
     <button class="small" id="ageSkip">Salta</button>
+  </div>
+  <div class="step" id="stSex">
+    <h2 id="sexTxt">Sei un bambino o una bambina?</h2>
+    <div class="row"><button class="big" id="boy" style="background:#1e88e5">&#x1F466; Bambino</button><button class="big" id="girl" style="background:#ec407a">&#x1F467; Bambina</button></div>
   </div>
 </div>
 
@@ -176,7 +181,7 @@
     return "Non ho sentito bene. Tocca il microfono e riprova!";
   }
 
-  function step(id){ ["stAsk","stConfirm","stType","stAge"].forEach(function(s){ $(s).classList.toggle("on", s === id); }); }
+  function step(id){ ["stAsk","stConfirm","stType","stAge","stSex"].forEach(function(s){ $(s).classList.toggle("on", s === id); }); }
   function drawChips(){
     var c = $("chips"); c.innerHTML = "";
     players.forEach(function(p, i){
@@ -249,18 +254,30 @@
       }, function(){});
     });
   }
-  $("ageSkip").onclick = function(){ try { if (rec) rec.abort(); } catch (e) {} if (lastNew) choose(lastNew, true); };
-  function setAge(p, n){ try { if (rec) rec.abort(); } catch (e) {} p.age = n; savePlayers(); choose(p, true); }
+  $("ageSkip").onclick = function(){ try { if (rec) rec.abort(); } catch (e) {} if (lastNew) askSex(lastNew); };
+  function setAge(p, n){ try { if (rec) rec.abort(); } catch (e) {} p.age = n; savePlayers(); askSex(p); }
+  function setSex(p, g){ try { if (rec) rec.abort(); } catch (e) {} p.g = g; savePlayers(); choose(p, true); }
+  function askSex(p){
+    step("stSex"); $("sexTxt").textContent = p.name + ", sei un bambino o una bambina?";
+    $("boy").onclick = function(){ setSex(p, "m"); }; $("girl").onclick = function(){ setSex(p, "f"); };
+    say("Sei un bambino o una bambina?", function(){
+      if (!$("stSex").classList.contains("on")) return;
+      listen(function(alts){
+        var t = norm(alts.join(" "));
+        if (/bambina|femmina|ragazza/.test(t)) setSex(p, "f"); else if (/bambino|maschio|ragazzo/.test(t)) setSex(p, "m"); else say("Tocca il bambino o la bambina!");
+      }, function(){});
+    });
+  }
 
-  var TIPS = { piccoli: ["/lettere","/versi","/colori","/conta"], medi: ["/conta","/memory","/concetti","/lettere"], scuola: ["/scuola","/leggi","/dettato","/spesa"] };
-  var TIPNAME = { "/lettere": "le lettere", "/conta": "conta con me", "/scuola": "a scuola", "/versi": "chi fa questo verso", "/memory": "il memory", "/leggi": "leggi ad alta voce", "/colori": "colori e forme", "/concetti": "grande e piccolo", "/dettato": "il dettato", "/spesa": "la spesa" };
+  var TIPS = { piccoli: ["/lettere","/versi","/colori","/ombre"], medi: ["/conta","/ombre","/memory","/concetti"], scuola: ["/scuola","/leggi","/dettato","/spesa"] };
+  var TIPNAME = { "/lettere": "le lettere", "/conta": "conta con me", "/scuola": "a scuola", "/versi": "chi fa questo verso", "/memory": "il memory", "/leggi": "leggi ad alta voce", "/colori": "colori e forme", "/concetti": "grande e piccolo", "/dettato": "il dettato", "/spesa": "la spesa", "/ombre": "indovina l'ombra" };
   function group(p){ return !p || !p.age ? "" : p.age >= 6 ? "scuola" : p.age === 5 ? "medi" : "piccoli"; }
   function tipFor(p){ var g = group(p); return g ? TIPS[g][0] : ""; }
   function choose(p, isNew){
     try { if (rec) rec.abort(); } catch (e) {}
     setCurrent(p.name); $("who").style.display = "none"; render();
     var tip = tipFor(p);
-    say((isNew ? "Benvenuto " : "Ciao ") + p.name + "! " + (tip ? "Ti consiglio " + TIPNAME[tip] + "!" : "A cosa vuoi giocare?"));
+    say((isNew ? (p.g === "f" ? "Benvenuta " : "Benvenuto ") : "Ciao ") + p.name + "! " + (tip ? "Ti consiglio " + TIPNAME[tip] + "!" : "A cosa vuoi giocare?"));
   }
   function render(){
     var n = current(), p = n ? find(n) : null;

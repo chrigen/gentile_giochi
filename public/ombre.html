@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#5d4037">
+<title>Indovina l'ombra</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#ffcc80,#a1887f)}
+  #cats{display:flex;flex-direction:column;gap:14px;align-items:center}
+  #cats .play{min-width:260px}
+  #shadow{font-size:min(46vw,30vh);line-height:1;filter:brightness(0);transition:filter .8s, transform .8s;cursor:pointer}
+  #shadow.show{filter:none;transform:scale(1.1)}
+  #spot{width:min(70vw,300px);height:min(70vw,300px);border-radius:50%;background:radial-gradient(circle,#fffde7 0 55%,rgba(255,253,231,0) 72%);display:flex;align-items:center;justify-content:center}
+  #name{font-size:min(10vw,46px);font-weight:900;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.25);min-height:1.2em;letter-spacing:.05em}
+  #mic{border:0;border-radius:999px;background:#fff;font-family:inherit;font-weight:800;font-size:1.1rem;padding:10px 18px;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+  #mic.on{background:#ff5252;color:#fff}
+  #heard{color:#fff;font-size:1.05rem;min-height:1.3em;text-align:center}
+  .game{display:none;flex-direction:column;align-items:center;width:100%;flex:1}
+  .game.on{display:flex}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage">
+  <div id="q">Di chi è quest'ombra?</div>
+  <div id="cats" class="area">
+    <div class="big">🕵️</div>
+    <button class="play" data-c="frutta">🍎 FRUTTA</button>
+    <button class="play alt" data-c="verdura">🥕 VERDURA</button>
+    <button class="play" style="background:#8d6e63;box-shadow:0 8px 0 #4e342e" data-c="animali">🐘 ANIMALI</button>
+    <button class="play" style="background:#7e57c2;box-shadow:0 8px 0 #4527a0" data-c="tutto">🎲 TUTTO MISCHIATO</button>
+  </div>
+  <div class="game" id="game">
+    <div class="area"><div id="spot"><div id="shadow"></div></div><div id="name"></div>
+      <button id="mic">🎤 Dillo a voce</button><div id="heard"></div></div>
+    <div class="ans" id="ans"></div>
+  </div>
+</div>
+<script>
+(function(){
+  // nome, articolo, emoji, altri modi di dirlo
+  var DATA = {
+    frutta: [["mela","la",[0x1F34E]],["pera","la",[0x1F350]],["banana","la",[0x1F34C]],["fragola","la",[0x1F353]],["uva","l'",[0x1F347]],["ciliegie","le",[0x1F352],"ciliegia"],
+      ["arancia","l'",[0x1F34A],"mandarino"],["limone","il",[0x1F34B]],["ananas","l'",[0x1F34D]],["anguria","l'",[0x1F349],"cocomero"],["pesca","la",[0x1F351]],["kiwi","il",[0x1F95D]],
+      ["cocco","il",[0x1F965],"noce di cocco"],["mango","il",[0x1F96D]],["mirtilli","i",[0x1FAD0],"mirtillo"]],
+    verdura: [["carota","la",[0x1F955]],["broccolo","il",[0x1F966],"broccoli"],["pomodoro","il",[0x1F345]],["melanzana","la",[0x1F346]],["peperoncino","il",[0x1F336,0xFE0F]],
+      ["pannocchia","la",[0x1F33D],"mais"],["patata","la",[0x1F954]],["cetriolo","il",[0x1F952],"zucchina"],["fungo","il",[0x1F344],"funghi"],["aglio","l'",[0x1F9C4]],
+      ["cipolla","la",[0x1F9C5]],["insalata","l'",[0x1F96C],"lattuga"],["peperone","il",[0x1FAD1]],["piselli","i",[0x1FADB],"pisello"],["avocado","l'",[0x1F951]]],
+    animali: [["cane","il",[0x1F415]],["gatto","il",[0x1F408]],["cavallo","il",[0x1F40E]],["mucca","la",[0x1F404]],["maiale","il",[0x1F416]],["elefante","l'",[0x1F418]],
+      ["giraffa","la",[0x1F992]],["coniglio","il",[0x1F407]],["tartaruga","la",[0x1F422]],["lumaca","la",[0x1F40C]],["farfalla","la",[0x1F98B]],["granchio","il",[0x1F980]],
+      ["polpo","il",[0x1F419],"polipo"],["delfino","il",[0x1F42C]],["balena","la",[0x1F40B]],["dinosauro","il",[0x1F995]],["coccodrillo","il",[0x1F40A]],["gallo","il",[0x1F413],"gallina"],
+      ["pinguino","il",[0x1F427]],["cammello","il",[0x1F42B],"dromedario"],["scoiattolo","lo",[0x1F43F,0xFE0F]],["topo","il",[0x1F401]],["serpente","il",[0x1F40D]],["aquila","l'",[0x1F985]],["squalo","lo",[0x1F988]]]
+  };
+  DATA.tutto = DATA.frutta.concat(DATA.verdura, DATA.animali);
+  var cat = "frutta", cur = null, last = "", tries = 0, revealed = false;
+  var game = new G.Game({ key: "ombre", levels: 3, round: round });
+  function art(x){ return /'$/.test(x[1]) ? x[1] + x[0] : x[1] + " " + x[0]; }
+  function emo(x){ return G.E.apply(null, x[2]); }
+  function reveal(){ revealed = true; G.$("heard").textContent = ""; G.$("shadow").classList.add("show"); G.$("name").textContent = cur[0].toUpperCase(); }
+  function win(){ if (game.busy) return; G.stopListen(); reveal(); game.win(G.bravo() + "È " + art(cur) + "!", cur[0]); }
+  function round(L){
+    var pool = DATA[cat], n = L === 0 ? 3 : 4; tries = 0; revealed = false;
+    do { cur = G.pick(pool); } while (cur[0] === last); last = cur[0];
+    var sh = G.$("shadow"); sh.classList.remove("show"); sh.textContent = emo(cur); G.again(sh);
+    G.$("name").textContent = ""; G.$("heard").textContent = "";
+    // al livello 3 le risposte sono parole da leggere
+    var opts = [cur]; while (opts.length < n) { var o = G.pick(pool); if (opts.indexOf(o) < 0) opts.push(o); }
+    var words = L === 2;
+    game.ask("Di chi è quest'ombra?", "Di chi è quest'ombra? Guarda bene la forma!");
+    game.choice(G.$("ans"), G.shuffle(opts).map(function(x){ return { label: words ? x[0].toUpperCase() : emo(x), value: x[0], emo: !words, x: x }; }), cur[0],
+      function(){ return G.bravo() + "È " + art(cur) + "!"; },
+      function(it){ return "No, questo è " + art(it.x) + ". Guarda bene la forma e riprova!"; }, cur[0], reveal);
+    if (words) Array.prototype.forEach.call(G.$("ans").children, function(b){ b.style.fontSize = "min(7vw,34px)"; });
+    G.$("mic").style.display = G.SR ? "" : "none";
+  }
+  function heardOk(alts){
+    var want = [cur[0]].concat(cur.slice(3)).map(G.norm);
+    return alts.some(function(a){ var t = " " + G.norm(a) + " "; return want.some(function(w){ return t.indexOf(" " + w + " ") >= 0 || t.indexOf(" " + w + "s ") >= 0; }); });
+  }
+  G.$("mic").onclick = function(){
+    if (game.busy) return; G.hush();
+    G.listen(function(alts){
+      if (heardOk(alts)) { G.$("heard").textContent = "Ho sentito: “" + alts[0] + "” ✔️"; win(); return; }
+      tries++;
+      var h = (alts[0] || "").toLowerCase();
+      G.$("heard").textContent = "Ho sentito: “" + h.toUpperCase() + "” — non è giusto!";
+      game.wrong("Ho sentito " + h + ". Non è giusto! Guarda bene la forma e riprova." + (tries >= 2 ? " Aiutino: tocca uno dei disegni qui sotto!" : ""), cur[0]);
+    }, function(err){ G.$("heard").textContent = err === "network" ? "Serve internet per ascoltarti." : err === "not-allowed" ? "Microfono non permesso: tocca il disegno." : "Non ho sentito, riprova!"; },
+    function(on){ G.$("mic").classList.toggle("on", !!on); G.$("mic").textContent = on ? "🎙️ Ti ascolto…" : "🎤 Dillo a voce"; });
+  };
+  Array.prototype.forEach.call(document.querySelectorAll("#cats .play"), function(b){
+    b.onclick = function(){ G.audio(); cat = b.getAttribute("data-c"); G.$("cats").style.display = "none"; G.$("game").classList.add("on"); game.next(); };
+  });
+  G.say("Scegli: frutta, verdura o animali?");
+})();
+</script>
+</body></html>

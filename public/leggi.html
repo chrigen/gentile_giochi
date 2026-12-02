@@ -41,7 +41,7 @@
     if (L < 2) {
       var pool = G.WORDS.filter(function(w){ return L === 0 ? w[1].length === 2 : w[1].length >= 2; });
       var w; do { w = G.pick(pool); } while (w[0] === last); last = w[0];
-      cur = { t: w[0], e: G.wemo(w) };
+      cur = { t: w[0], e: G.wemo(w), s: w[1] };
     } else {
       var p; do { p = G.pick(PHRASES); } while (p[0] === last); last = p[0];
       cur = { t: p[0], e: G.E(p[1]) };
@@ -78,7 +78,14 @@
       G.$("heard").textContent = "Ho sentito: “" + r.said + "”";
       if (r.ok) { G.$("pic").className = ""; G.again(G.$("pic")); game.win(G.bravo() + "Hai letto " + cur.t.toLowerCase() + "!", cur.t); }
       else {
-        tries++; game.wrong(tries >= 2 ? "Ascolta come si legge: " + cur.t.toLowerCase() + ". Ora prova tu!" : "Mmm, non ho capito bene. Leggi piano piano e riprova!", cur.t);
+        tries++;
+        var heard = r.said.trim().toLowerCase();
+        G.$("heard").textContent = "Ho sentito: \u201C" + heard.toUpperCase() + "\u201D \u2014 non \u00E8 giusto!";
+        var msg = "Ho sentito " + heard + ". Non \u00E8 la parola giusta!";
+        if (tries === 1) msg += " Concentrati, guarda bene le lettere una per una, e riprova!";
+        else if (tries === 2) msg += " Leggila piano piano, un pezzetto alla volta: " + (cur.s || cur.t.split(" ")).join(", ").toLowerCase() + ". Prova ancora!";
+        else msg += " Ascolta come si legge: " + cur.t.toLowerCase() + ". Ora prova tu!";
+        game.wrong(msg, cur.t);
       }
     }, function(err){
       if (err === "not-allowed" || err === "service-not-allowed") { G.$("heard").textContent = "Il microfono non è permesso: gioca toccando il disegno."; noMic(); }

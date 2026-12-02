@@ -32,7 +32,26 @@
   G.key = function(k){ return window.PK ? PK(k) : k; };
   G.load = function(k, def){ try { var v = JSON.parse(localStorage.getItem(G.key(k)) || "null"); if (v) return v; } catch (e) {} return JSON.parse(JSON.stringify(def)); };
   G.save = function(k, v){ try { localStorage.setItem(G.key(k), JSON.stringify(v)); } catch (e) {} };
-  G.bravo = function(){ return window.BR ? BR() : "Bravo! "; };
+  // maschio/femmina: dal profilo, altrimenti dal nome
+  G.sex = function(){
+    var n = G.name(); if (!n) return "m";
+    try { var ps = JSON.parse(localStorage.getItem("giocatori") || "[]"); for (var i = 0; i < ps.length; i++) if (ps[i].name === n && ps[i].g) return ps[i].g; } catch (e) {}
+    var l = G.norm(n).split(" ")[0];
+    if (/^(luca|andrea|nicola|mattia|elia|tobia|enea|gianluca|battista|ilia|joshua|noah|zaccaria|giosua|isaia)$/.test(l)) return "m";
+    return /a$/.test(l) ? "f" : "m";
+  };
+  // complimenti grandi e sempre diversi
+  var PRAISE = {
+    m: ["Bravissimo {n}!", "Super {n}!", "Sei bravissimo, {n}!", "Fantastico {n}!", "Sei un campione, {n}!", "Wow {n}, sei un genio!", "Grandioso {n}!", "Eccezionale {n}!", "Bravo bravissimo {n}!", "Che bravo che sei, {n}!", "Sei un fenomeno, {n}!", "Evviva {n}, perfetto!"],
+    f: ["Bravissima {n}!", "Super {n}!", "Sei bravissima, {n}!", "Fantastica {n}!", "Sei una campionessa, {n}!", "Wow {n}, sei un genio!", "Grandiosa {n}!", "Eccezionale {n}!", "Brava bravissima {n}!", "Che brava che sei, {n}!", "Sei un fenomeno, {n}!", "Evviva {n}, perfetto!"]
+  };
+  var lastP = -1;
+  G.praise = function(){
+    var list = PRAISE[G.sex()], i; do { i = G.rnd(list.length); } while (i === lastP); lastP = i;
+    var n = G.name(); return list[i].replace(n ? "{n}" : /,? ?\{n\}/, n || "") + " ";
+  };
+  window.BR = G.praise;
+  G.bravo = G.praise;
 
   // ---- registro risposte (per la pagina genitori) ----
   G.log = function(game, ok, tag){
