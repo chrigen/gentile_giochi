@@ -121,10 +121,10 @@
   };
   var ORDER = ["sportiva", "supercar", "polizia", "muscle", "fuoristrada", "camion", "moto", "epoca", "futuro", "f1"];
   var MULS = [1, 2, 5, 10, 20, 40, 80, 100];
-  var set = { car: "sportiva", mul: 80, sound: true, fs: 900 };
+  var set = { car: "sportiva", mul: 80, sound: true, fs: 90 };
   try { var sv = JSON.parse(localStorage.getItem("contakm-set") || "null"); if (sv) for (var k in sv) set[k] = sv[k]; } catch (e) {}
-  if (set.fs === undefined) set.fs = 900;
-  var FS = [260, 400, 600, 900, "auto"];
+  if (set.fs === undefined || (set.fs === 900 && !set.fs90)) { set.fs = 90; set.fs90 = 1; try { localStorage.setItem("contakm-set", JSON.stringify(set)); } catch (e) {} }
+  var FS = [90, 260, 400, 900, "auto"];
   function scaleMax(){ return set.fs === "auto" ? niceMax(set.mul) : set.fs; }
   function saveSet(){ try { localStorage.setItem("contakm-set", JSON.stringify(set)); } catch (e) {} }
   var car = CARS[set.car] || CARS.sportiva;
