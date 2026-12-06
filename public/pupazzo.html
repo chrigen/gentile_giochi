@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0277bd">
+<title>Vesti il pupazzo di neve</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(180deg,#81d4fa,#ffffff)}
+  .sm{width:min(56vw,34vh)}
+  .tools{flex-direction:column;align-items:center;gap:6px!important}.tools .row{display:flex;gap:6px;align-items:center}.tools .row span{font-size:1.6rem;width:36px}
+  .tools .row button{min-width:42px;height:42px;border-radius:12px;border:3px solid rgba(0,0,0,.1);background:#fff;font:800 1rem system-ui}.tools .row button.on{border-color:#263238;transform:scale(1.1)}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var CO = [["rosso","rossa","#e53935"],["blu","blu","#1e88e5"],["verde","verde","#43a047"],["giallo","gialla","#fdd835"],["viola","viola","#8e24aa"]];
+  var game = new G.Game({ key: "pupazzo", levels: 3, round: round }), want = {}, have = {};
+  function snowman(h){ var hat = h.hat !== undefined ? CO[h.hat][2] : null, sc = h.sc !== undefined ? CO[h.sc][2] : null;
+    var s = '<svg viewBox="0 0 200 260" class="sm"><circle cx="100" cy="195" r="58" fill="#fff" stroke="#b3e5fc" stroke-width="3"/><circle cx="100" cy="110" r="42" fill="#fff" stroke="#b3e5fc" stroke-width="3"/><circle cx="100" cy="58" r="30" fill="#fff" stroke="#b3e5fc" stroke-width="3"/>';
+    s += '<circle cx="90" cy="52" r="3.5" fill="#263238"/><circle cx="110" cy="52" r="3.5" fill="#263238"/><path d="M88 68 Q100 76 112 68" stroke="#263238" stroke-width="2.5" fill="none"/>';
+    if (h.naso) s += '<path d="M100 59 L126 63 L100 66 Z" fill="#fb8c00"/>';
+    if (h.braccia) s += '<path d="M60 105 L22 80 M34 88 L26 74 M140 105 L178 80 M166 88 L174 74" stroke="#6d4c41" stroke-width="5" stroke-linecap="round"/>';
+    for (var i = 0; i < (h.bot || 0); i++) s += '<circle cx="100" cy="' + (96 + i * 18 + (i > 2 ? 30 : 0)) + '" r="5" fill="#263238"/>';
+    if (sc) s += '<path d="M66 84 Q100 98 134 84 L134 96 Q100 110 66 96 Z" fill="' + sc + '"/><rect x="112" y="94" width="13" height="36" rx="4" fill="' + sc + '"/>';
+    if (hat) s += '<rect x="62" y="30" width="76" height="9" rx="3" fill="' + hat + '"/><rect x="74" y="0" width="52" height="34" rx="4" fill="' + hat + '"/>';
+    return s + "</svg>"; }
+  function round(L){
+    want = {}; have = {}; var parts = G.shuffle(["hat", "sc", "naso", "braccia", "bot"]).slice(0, [1, 2, 3][L]); if (L === 0 && parts[0] === "bot") parts = ["hat"];
+    var txt = [];
+    parts.forEach(function(p){ if (p === "hat") { want.hat = G.rnd(5); txt.push("il cappello " + CO[want.hat][0]); } else if (p === "sc") { want.sc = G.rnd(5); txt.push("la sciarpa " + CO[want.sc][1]); } else if (p === "naso") { want.naso = 1; txt.push("il naso di carota"); } else if (p === "braccia") { want.braccia = 1; txt.push("le braccia di legno"); } else { want.bot = 2 + G.rnd(3); txt.push(G.NUM[want.bot] + " bottoni"); } });
+    var say = "Metti al pupazzo di neve " + (txt.length > 1 ? txt.slice(0, -1).join(", ") + " e " + txt[txt.length - 1] : txt[0]) + "!";
+    game.qText = say; G.$("q").textContent = "Ascolta bene! 👂"; draw(); G.say(say);
+  }
+  function draw(){ G.$("vis").innerHTML = snowman(have); var a = G.$("ans"); a.innerHTML = ""; a.className = "ans tools";
+    function row(lbl, items){ var r = document.createElement("div"); r.className = "row"; r.innerHTML = "<span>" + lbl + "</span>"; items.forEach(function(it){ var b = document.createElement("button"); b.innerHTML = it[0]; if (it[2]) b.style.background = it[2]; if (it[3]) b.className = "on"; b.onclick = it[1]; r.appendChild(b); }); a.appendChild(r); }
+    row("🎩", CO.map(function(c, i){ return ["", function(){ have.hat = have.hat === i ? undefined : i; draw(); }, c[2], have.hat === i]; }));
+    row("🧣", CO.map(function(c, i){ return ["", function(){ have.sc = have.sc === i ? undefined : i; draw(); }, c[2], have.sc === i]; }));
+    row("✨", [["🥕", function(){ have.naso = !have.naso; draw(); }, null, have.naso], ["🪵", function(){ have.braccia = !have.braccia; draw(); }, null, have.braccia], ["⚫ " + (have.bot || 0), function(){ have.bot = ((have.bot || 0) + 1) % 6; G.say(String(have.bot)); draw(); }, null, have.bot]]);
+    var ok = document.createElement("button"); ok.className = "a word"; ok.style.background = "#ffb300"; ok.textContent = "✔️ Fatto!"; ok.onclick = check; a.appendChild(ok); }
+  function check(){ if (game.busy) return; var miss = [];
+    if (want.hat !== undefined && have.hat !== want.hat) miss.push("il cappello " + CO[want.hat][0]); if (want.sc !== undefined && have.sc !== want.sc) miss.push("la sciarpa " + CO[want.sc][1]);
+    if (want.naso && !have.naso) miss.push("il naso di carota"); if (want.braccia && !have.braccia) miss.push("le braccia"); if (want.bot && have.bot !== want.bot) miss.push(G.NUM[want.bot] + " bottoni");
+    var extra = (want.hat === undefined && have.hat !== undefined) || (want.sc === undefined && have.sc !== undefined) || (!want.naso && have.naso) || (!want.braccia && have.braccia) || (!want.bot && have.bot);
+    if (!miss.length && !extra) return game.win(G.bravo() + "Il pupazzo è vestito proprio come ti ho detto!", "L" + game.level());
+    game.wrong(miss.length ? "Non ancora! Controlla: " + miss.join(" e ") + "." : "Hai messo qualcosa che non ti ho chiesto! Riascolta: " + game.qText, "L" + game.level()); }
+  G.start({ emoji: "⛄", title: "Vesti il pupazzo di neve", text: "Ascolta bene cosa ti chiedo e vesti il pupazzo di neve!", bg: "rgba(2,119,189,.97)", go: function(){ game.next(); } });
+
+})();
+</script>
+</body></html>

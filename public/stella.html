@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#ad1457">
+<title>Un, due, tre, stella!</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#f48fb1,#ffe082)}
+  .big2{font-size:min(30vw,130px);line-height:1}.cnt{font:900 1.6rem system-ui;color:#880e4f}
+  .bar{position:relative;width:min(84vw,360px);height:20px;background:rgba(255,255,255,.6);border-radius:10px;margin:26px 0 8px}.bar div{height:100%;background:#ec407a;border-radius:10px;transition:width .3s}
+  .bar span{position:absolute;top:-30px;margin-left:-16px;font-size:1.8rem;transition:left .3s}.bar b{position:absolute;right:-14px;top:-10px;font-size:1.8rem}
+  .qq{font:900 1.3rem system-ui;color:#880e4f;text-align:center;margin-bottom:6px}.qq .w{font-size:1.4rem}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var game = new G.Game({ key: "stella", levels: 3, round: round }), steps = 0, goal = 20, phase = "", lastStep = 0, moveSum = 0, timer = null, q = null, sensors = true;
+  function round(L){ goal = [20, 30, 40][L]; steps = 0; draw(); G.$("ans").innerHTML = ""; G.keepAwake();
+    G.$("q").textContent = "Arriva a " + goal + " passi!"; game.qText = "Cammina quando conto, fermati quando dico stella!";
+    G.say("Tieni il telefono in mano. Quando conto cammina, quando dico stella diventa una statua! Arriviamo a " + goal + " passi!", function(){ setTimeout(walk, 600); }); }
+  function draw(){ var p = Math.min(1, steps / goal); G.$("vis").innerHTML = '<div class="big2" id="ph">' + (phase === "walk" ? "🚶" : phase === "freeze" ? "🗿" : "⭐") + '</div><div class="cnt">' + steps + " / " + goal + ' passi</div><div class="bar"><div style="width:' + p * 100 + '%"></div><span style="left:' + p * 100 + '%">' + (G.sex() === "f" ? "👧" : "👦") + '</span><b>⭐</b></div>'; }
+  function walk(){ if (game.busy) return; phase = "walk"; draw(); G.$("ans").innerHTML = sensors ? "" : '<button class="a word" id="stepB" style="background:#ec407a">👣 Passo</button>'; if (G.$("stepB")) G.$("stepB").onclick = step;
+    var words = ["Un", "due", "tre"], sp = [0.7, 1, 1.4][game.level()] * (0.6 + Math.random() * 0.9), i = 0;
+    (function nx(){ if (i < 3) { G.say(words[i++], function(){ setTimeout(nx, 250 * sp); }, 0.9 + Math.random() * 0.4); } else freeze(); })(); }
+  function freeze(){ phase = "freeze"; moveSum = 0; draw(); G.tone(880, 0.25, "square", 0, 0.2); G.say("Stella!");
+    var L = game.level(), dur = 3000;
+    if (L > 0) { q = G.ageQ(G.age()); var a = G.$("ans"); a.innerHTML = '<div class="qq">' + q.vis + " " + q.text + "</div>"; var w = document.createElement("div"); w.className = "ans"; a.appendChild(w);
+      q.items.forEach(function(it, i){ var b = document.createElement("button"); b.className = "a" + (it.emo ? " emo" : ""); b.style.background = G.COLS[i % 4]; if (it.col) { b.innerHTML = '<span style="display:inline-block;width:60%;height:60%;border-radius:50%;background:' + it.col + '"></span>'; b.style.background = "#fff"; } else b.textContent = it.label;
+        b.onclick = function(){ if (phase !== "freeze") return; if (it.value === q.ok) { b.classList.add("ok"); steps = Math.min(goal, steps + 3); G.yay(); draw(); G.say("Giusto! Tre passi in più!"); } else { b.classList.add("no"); G.boo(); } w.querySelectorAll("button").forEach(function(x){ x.disabled = true; }); }; w.appendChild(b); });
+      dur = 5500; }
+    clearTimeout(timer); timer = setTimeout(function(){ if (phase !== "freeze") return; phase = ""; G.$("ans").innerHTML = ""; if (steps >= goal) return game.win(G.bravo() + "Sei arrivat" + (G.sex() === "f" ? "a" : "o") + " alla stella!", "L" + game.level()); walk(); }, dur);
+  }
+  function step(){ if (phase !== "walk") return; steps++; G.blip(steps % 8); draw(); if (steps >= goal) { phase = ""; clearTimeout(timer); game.win(G.bravo() + "Sei arrivat" + (G.sex() === "f" ? "a" : "o") + " alla stella!", "L" + game.level()); } }
+  function caught(){ phase = ""; clearTimeout(timer); G.$("ans").innerHTML = ""; steps = Math.max(0, steps - 5); draw(); G.boo(); if (navigator.vibrate) navigator.vibrate(300); G.log("stella", false, "mosso");
+    G.say("Ti ho visto muovere! Indietro di cinque passi!", function(){ setTimeout(walk, 700); }); }
+  G.start({ emoji: "⭐", title: "Un, due, tre, stella!", text: "Cammina quando conto, fermati come una statua quando dico stella!", bg: "rgba(173,20,87,.97)", go: function(){
+    G.sensors({ motion: function(d){ var t = Date.now(); if (phase === "walk" && d > 2.6 && t - lastStep > 330) { lastStep = t; step(); } else if (phase === "freeze") { if (d > 3.2) moveSum++; else moveSum = Math.max(0, moveSum - 0.2); if (moveSum > 4) caught(); } }, noSensors: function(){ sensors = false; } }); game.next(); } });
+
+})();
+</script>
+</body></html>

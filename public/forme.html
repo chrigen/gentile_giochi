@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#00695c">
+<title>Disegna una forma</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#a5d6a7,#fff9c4)}
+
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var SH = { cerchio: { lv: 0, s: "un cerchio", e: "⚪", info: "è tondo, non ha angoli" }, quadrato: { lv: 0, s: "un quadrato", e: "🟥", info: "ha quattro lati tutti uguali" }, triangolo: { lv: 0, s: "un triangolo", e: "🔺", info: "ha tre lati e tre angoli" },
+    rettangolo: { lv: 1, s: "un rettangolo", e: "▬", info: "ha quattro lati, due lunghi e due corti" }, rombo: { lv: 2, s: "un rombo", e: "🔷", info: "ha quattro lati uguali ma è storto, come un aquilone" }, pentagono: { lv: 2, s: "un pentagono", e: "⬟", info: "ha cinque lati" } };
+  var game = new G.Game({ key: "forme", levels: 3, round: round }), cv, cx, W = 0, strokes = [], target = "", drawing = false, last = "";
+  function round(L){
+    var pool = Object.keys(SH).filter(function(k){ return SH[k].lv <= L; }); do { target = G.pick(pool); } while (target === last && pool.length > 1); last = target; strokes = [];
+    W = Math.min(innerWidth * 0.9, innerHeight * 0.5, 420); var dpr = devicePixelRatio || 1;
+    G.$("vis").innerHTML = '<canvas id="cv" style="width:' + W + "px;height:" + W + 'px;background:#fff;border-radius:22px;touch-action:none;box-shadow:0 6px 0 rgba(0,0,0,.12)"></canvas>';
+    cv = G.$("cv"); cv.width = cv.height = W * dpr; cx = cv.getContext("2d"); cx.scale(dpr, dpr); cx.lineCap = cx.lineJoin = "round";
+    cv.onpointerdown = function(e){ if (game.busy) return; drawing = true; cv.setPointerCapture(e.pointerId); strokes.push([pt(e)]); };
+    cv.onpointermove = function(e){ if (!drawing) return; strokes[strokes.length - 1].push(pt(e)); redraw(); };
+    cv.onpointerup = cv.onpointercancel = function(){ if (!drawing) return; drawing = false; setTimeout(check, 450); };
+    G.$("ans").innerHTML = '<button class="a word" id="clr" style="background:#90a4ae">🧽 Cancella</button>'; G.$("clr").onclick = function(){ strokes = []; redraw(); };
+    var t = SH[target]; game.ask("Disegna " + t.s + "!", "Disegna col dito " + t.s + ". Ricorda: " + t.info + "!");
+  }
+  function pt(e){ var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * W]; }
+  function redraw(extra){ cx.clearRect(0, 0, W, W); if (extra) { cx.fillStyle = "rgba(76,175,80,.25)"; cx.beginPath(); extra.forEach(function(p, i){ i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]); }); cx.closePath(); cx.fill(); }
+    cx.strokeStyle = "#00695c"; cx.lineWidth = 7; strokes.forEach(function(s){ cx.beginPath(); s.forEach(function(p, i){ i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]); }); cx.stroke(); }); }
+  function rdp(p, eps){ if (p.length < 3) return p; var a = p[0], b = p[p.length - 1], dm = 0, ix = 0, L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    for (var i = 1; i < p.length - 1; i++) { var d = Math.abs((b[1] - a[1]) * p[i][0] - (b[0] - a[0]) * p[i][1] + b[0] * a[1] - b[1] * a[0]) / L; if (d > dm) { dm = d; ix = i; } }
+    if (dm > eps) { var l = rdp(p.slice(0, ix + 1), eps), r = rdp(p.slice(ix), eps); return l.slice(0, -1).concat(r); } return [a, b]; }
+  function classify(){
+    var p = []; strokes.forEach(function(s){ p = p.concat(s); }); if (p.length < 12) return null;
+    var xs = p.map(function(q){ return q[0]; }), ys = p.map(function(q){ return q[1]; }), x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), diag = Math.hypot(x1 - x0, y1 - y0);
+    if (diag < W * 0.2) return "piccolo";
+    if (Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]) > diag * 0.3) return "aperto";
+    var cxm = 0, cym = 0; p.forEach(function(q){ cxm += q[0]; cym += q[1]; }); cxm /= p.length; cym /= p.length;
+    var rs = p.map(function(q){ return Math.hypot(q[0] - cxm, q[1] - cym); }), rm = rs.reduce(function(a, b){ return a + b; }) / rs.length, sd = Math.sqrt(rs.reduce(function(a, b){ return a + (b - rm) * (b - rm); }, 0) / rs.length);
+    var far = 0, fd = 0; p.forEach(function(q, i){ var d = Math.hypot(q[0] - p[0][0], q[1] - p[0][1]); if (d > fd) { fd = d; far = i; } }); var poly = rdp(p.slice(0, far + 1), diag * 0.07).slice(0, -1).concat(rdp(p.slice(far).concat([p[0]]), diag * 0.07)); if (poly.length > 1 && Math.hypot(poly[0][0] - poly[poly.length - 1][0], poly[0][1] - poly[poly.length - 1][1]) < diag * 0.15) poly.pop();
+    // tolgo i vertici quasi piatti
+    var changed = true; while (changed && poly.length > 3) { changed = false; for (var i = 0; i < poly.length; i++) { var a = poly[(i + poly.length - 1) % poly.length], b = poly[i], c = poly[(i + 1) % poly.length], an = ang(a, b, c); if (an > 150) { poly.splice(i, 1); changed = true; break; } } }
+    var n = poly.length;
+    // quanto i punti si allontanano dai lati dritti: un cerchio è "curvo", un poligono no
+    function dseg(q, a, b){ var dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / l)); return Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dy); }
+    var dev = 0; p.forEach(function(q){ var m = 1e9; for (var i = 0; i < n; i++) m = Math.min(m, dseg(q, poly[i], poly[(i + 1) % n])); dev += m; }); dev = dev / p.length / diag;
+    if (sd / rm < 0.2 && (dev > 0.022 || n >= 7)) return "cerchio";
+    if (n === 3) return "triangolo";
+    if (n === 4) { var sides = poly.map(function(q, i){ var r = poly[(i + 1) % 4]; return Math.hypot(r[0] - q[0], r[1] - q[1]); }), ratio = Math.max.apply(null, sides) / Math.min.apply(null, sides), a90 = poly.map(function(q, i){ return Math.abs(ang(poly[(i + 3) % 4], q, poly[(i + 1) % 4]) - 90); });
+      var right = a90.every(function(d){ return d < 25; }), diagSides = poly.every(function(q, i){ var r = poly[(i + 1) % 4], a = Math.abs(Math.atan2(r[1] - q[1], r[0] - q[0]) * 180 / Math.PI) % 90; return a > 25 && a < 65; });
+      if (diagSides && ratio < 1.45) return "rombo"; if (right) return Math.max(sides[0] + sides[2], sides[1] + sides[3]) / Math.min(sides[0] + sides[2], sides[1] + sides[3]) < 1.3 ? "quadrato" : "rettangolo"; return ratio < 1.45 ? "rombo" : "quadrilatero"; }
+    if (n === 5) return "pentagono";
+    if (sd / rm < 0.2) return "cerchio";
+    return "boh";
+  }
+  function ang(a, b, c){ var v1 = [a[0] - b[0], a[1] - b[1]], v2 = [c[0] - b[0], c[1] - b[1]], d = (v1[0] * v2[0] + v1[1] * v2[1]) / ((Math.hypot(v1[0], v1[1]) * Math.hypot(v2[0], v2[1])) || 1); return Math.acos(Math.max(-1, Math.min(1, d))) * 180 / Math.PI; }
+  function check(){
+    if (drawing || game.busy || !strokes.length) return; var r = classify();
+    if (!r || r === "aperto") { if (r === "aperto") G.say("Chiudi bene la forma: la fine deve toccare l'inizio!"); return; }
+    if (r === "piccolo") { G.say("Più grande! Usa tutto il foglio."); strokes = []; redraw(); return; }
+    if (r === target) { redraw(strokes.reduce(function(a, s){ return a.concat(s); }, [])); game.win(G.bravo() + "È proprio " + SH[target].s + "! " + G.cap(SH[target].info) + ".", target); }
+    else { var msg = SH[r] ? "Questo sembra " + SH[r].s + ", ma ti avevo chiesto " + SH[target].s + ". " + G.cap(SH[target].info) + "!" : "Non ho capito bene la forma. Riprova piano piano: " + SH[target].info + "!"; game.wrong(msg, target); strokes = []; setTimeout(redraw, 1500); }
+  }
+  window.__shape = function(pts){ strokes = [pts]; return classify(); };
+  G.start({ emoji: "🔺", title: "Disegna una forma", text: "Disegna col dito cerchi, quadrati e triangoli: io ti dico se è giusto!", bg: "rgba(0,105,92,.97)", go: function(){ game.next(); } });
+
+})();
+</script>
+</body></html>

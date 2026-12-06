@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#4e342e">
+<title>Indovina il rumore</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#bcaaa4,#ffe0b2)}
+  .spk{width:150px;height:150px;border-radius:50%;border:0;background:#fff;font-size:5rem;box-shadow:0 8px 0 rgba(0,0,0,.15)}.hint{font:800 .95rem system-ui;color:#4e342e;margin-top:8px}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var ac = null, out = null, buf = {};
+  function A(){ if (!ac) { ac = G.audio(); out = ac.createGain(); out.gain.value = 0.9; out.connect(ac.destination); } return ac; }
+  function noise(sec, color){ var n = Math.floor(ac.sampleRate * sec), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0), l = 0; for (var i = 0; i < n; i++) { var w = Math.random() * 2 - 1; if (color) { l = (l + 0.02 * w) / 1.02; d[i] = l * 3.5; } else d[i] = w; } var s = ac.createBufferSource(); s.buffer = b; return s; }
+  function env(node, t, a, peak, dec){ var g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); node.connect(g); g.connect(out); return g; }
+  function osc(type, f, t, a, peak, dec){ var o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); env(o, t, a, peak, dec); o.start(t); o.stop(t + a + dec + 0.05); return o; }
+  function filt(node, type, f, q){ var x = ac.createBiquadFilter(); x.type = type; x.frequency.value = f; if (q) x.Q.value = q; node.connect(x); return x; }
+  function file(name, dur){ var t = ac.currentTime; if (buf[name]) { var s = ac.createBufferSource(); s.buffer = buf[name]; var g = ac.createGain(); g.gain.value = 0.9; s.connect(g); g.connect(out); s.start(t, 0, dur || 3); return; }
+    fetch("/suoni/" + name).then(function(r){ return r.arrayBuffer(); }).then(function(a){ ac.decodeAudioData(a, function(b){ buf[name] = b; file(name, dur); }); }); }
+  var S = {
+    pioggia: function(t){ var n = noise(3), f = filt(n, "lowpass", 1500); env(f, t, 0.3, 0.6, 2.6); n.start(t); for (var i = 0; i < 25; i++) osc("sine", 2500 + Math.random() * 2500, t + Math.random() * 2.8, 0.002, 0.06, 0.03); },
+    vento: function(t){ var n = noise(3.5), f = filt(n, "bandpass", 500, 2), l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 0.6; lg.gain.value = 350; l.connect(lg); lg.connect(f.frequency); l.start(t); l.stop(t + 3.5); env(f, t, 0.8, 0.9, 2.6); n.start(t); },
+    tuono: function(t){ var n = noise(3, true), f = filt(n, "lowpass", 300); env(f, t, 0.05, 1, 2.8); n.start(t); },
+    campanello: function(t){ [[659, 0], [523, 0.55]].forEach(function(x){ osc("sine", x[0], t + x[1], 0.005, 0.5, 1.2); osc("sine", x[0] * 2, t + x[1], 0.005, 0.12, 0.6); }); },
+    telefono: function(t){ for (var r = 0; r < 2; r++) for (var i = 0; i < 16; i++) { osc("square", i % 2 ? 1300 : 1600, t + r * 1.6 + i * 0.05, 0.002, 0.08, 0.04); } },
+    orologio: function(t){ for (var i = 0; i < 6; i++) { var n = noise(0.03), f = filt(n, "bandpass", i % 2 ? 3000 : 2200, 8); env(f, t + i * 0.5, 0.001, 0.9, 0.03); n.start(t + i * 0.5); } },
+    treno: function(t){ for (var i = 0; i < 8; i++) { var n = noise(0.25), f = filt(n, "lowpass", 900); env(f, t + i * 0.3, 0.02, i % 2 ? 0.4 : 0.8, 0.2); n.start(t + i * 0.3); } osc("triangle", 587, t + 2.4, 0.05, 0.25, 0.8); osc("triangle", 740, t + 2.4, 0.05, 0.2, 0.8); },
+    rubinetto: function(t){ var n = noise(3), f = filt(n, "bandpass", 1800, 0.8); env(f, t, 0.2, 0.5, 2.8); n.start(t); for (var i = 0; i < 18; i++) osc("sine", 600 + Math.random() * 900, t + Math.random() * 2.8, 0.005, 0.08, 0.06); },
+    porta: function(t){ [0, 0.3, 0.6].forEach(function(d){ var n = noise(0.12), f = filt(n, "lowpass", 400); env(f, t + d, 0.002, 1, 0.12); n.start(t + d); osc("sine", 120, t + d, 0.002, 0.6, 0.12); }); },
+    fuoco: function(t){ var n = noise(3, true), f = filt(n, "lowpass", 500); env(f, t, 0.3, 0.5, 2.6); n.start(t); for (var i = 0; i < 30; i++) { var c = noise(0.02), cf = filt(c, "highpass", 2000); env(cf, t + Math.random() * 2.8, 0.001, 0.4 + Math.random() * 0.4, 0.02); c.start(t + Math.random() * 2.8); } },
+    cuore: function(t){ for (var i = 0; i < 4; i++) [0, 0.25].forEach(function(d, k){ var o = osc("sine", 60 - k * 10, t + i * 0.9 + d, 0.01, k ? 0.6 : 1, 0.15); o.frequency.exponentialRampToValueAtTime(35, t + i * 0.9 + d + 0.15); }); },
+    applausi: function(t){ for (var i = 0; i < 50; i++) { var n = noise(0.05), f = filt(n, "bandpass", 1200 + Math.random() * 1500, 1.5), d = Math.random() * 2.6; env(f, t + d, 0.001, 0.5, 0.05); n.start(t + d); } },
+    campane: function(t){ [0, 0.9, 1.8].forEach(function(d, i){ var f = [392, 330, 262][i]; [1, 2.4, 3.0, 4.2].forEach(function(h, k){ osc("sine", f * h, t + d, 0.005, 0.35 / (k + 1), 2.2); }); }); },
+    clacson: function(t){ [0, 0.45].forEach(function(d){ osc("sawtooth", 415, t + d, 0.01, 0.25, 0.3); osc("sawtooth", 523, t + d, 0.01, 0.2, 0.3); }); },
+    fischietto: function(t){ var o = osc("sine", 2800, t, 0.02, 0.4, 0.6), l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 30; lg.gain.value = 120; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + 0.7); },
+    pianoforte: function(t){ [262, 330, 392, 523].forEach(function(f, i){ osc("triangle", f, t + i * 0.3, 0.005, 0.4, 1.2); osc("sine", f * 2, t + i * 0.3, 0.005, 0.1, 0.8); }); },
+    tamburo: function(t){ for (var i = 0; i < 5; i++) { var o = osc("sine", 150, t + i * 0.35, 0.002, 0.9, 0.3); o.frequency.exponentialRampToValueAtTime(55, t + i * 0.35 + 0.3); } },
+    cane: function(){ file("cane.mp3"); }, gatto: function(){ file("gatto.mp3"); }, mucca: function(){ file("mucca.mp3"); }, gallo: function(){ file("gallo.mp3"); }, pecora: function(){ file("pecora.mp3"); }, anatra: function(){ file("anatra.mp3"); },
+    macchina: function(){ file("motore_auto.wav", 2.5); }, moto: function(){ file("motore_moto.wav", 2.5); }
+  };
+  var N = { pioggia: ["la pioggia", "🌧️"], vento: ["il vento", "🌬️"], tuono: ["il tuono", "⛈️"], campanello: ["il campanello di casa", "🔔"], telefono: ["il telefono", "☎️"], orologio: ["l'orologio", "⏰"], treno: ["il treno", "🚂"], rubinetto: ["l'acqua del rubinetto", "🚰"], porta: ["qualcuno che bussa", "🚪"], fuoco: ["il fuoco del camino", "🔥"], cuore: ["il battito del cuore", "❤️"], applausi: ["gli applausi", "👏"], campane: ["le campane", "⛪"], clacson: ["il clacson", "📯"], pianoforte: ["il pianoforte", "🎹"], tamburo: ["il tamburo", "🥁"], cane: ["il cane", "🐶"], gatto: ["il gatto", "🐱"], mucca: ["la mucca", "🐄"], gallo: ["il gallo", "🐓"], pecora: ["la pecora", "🐑"], anatra: ["l'anatra", "🦆"], macchina: ["la macchina", "🚗"], moto: ["la moto", "🏍️"] };
+  var LV = [["cane","gatto","mucca","gallo","pecora","anatra","campanello","tamburo","pioggia","treno","macchina"], ["pioggia","vento","tuono","campanello","telefono","orologio","treno","rubinetto","porta","applausi","clacson","pianoforte","moto","macchina"], Object.keys(N)];
+  var game = new G.Game({ key: "rumori", levels: 3, round: round }), cur = "", last = "";
+  function play(){ A(); S[cur](ac.currentTime + 0.05); }
+  function round(L){
+    do { cur = G.pick(LV[L]); } while (cur === last); last = cur; var o = G.opts(LV[L], cur, L === 0 ? 3 : 4);
+    G.$("vis").innerHTML = '<button class="spk" id="spk">👂</button><div class="hint">Tocca l\'orecchio per riascoltare</div>'; G.$("spk").onclick = function(){ G.again(G.$("spk")); play(); };
+    game.choice(G.$("ans"), o.map(function(k){ return { label: N[k][1], value: k, emo: true }; }), cur, function(){ return G.bravo() + "Era " + N[cur][0] + "!"; }, function(it){ return "No, quello è " + N[it.value][0] + ". Ascolta ancora!"; }, cur);
+    G.$("ans").querySelectorAll(".a").forEach(function(b, i){ b.addEventListener("click", function(){ if (b.classList.contains("no")) setTimeout(play, 2200); }); });
+    game.ask("Che rumore è?", "Ascolta bene. Che rumore è?"); setTimeout(function w(){ if (window.speechSynthesis && speechSynthesis.speaking) return setTimeout(w, 200); play(); }, 600);
+  }
+  G.start({ emoji: "👂", title: "Indovina il rumore", text: "Ascolta bene e indovina che cosa fa quel rumore!", bg: "rgba(78,52,46,.97)", go: function(){ A(); game.next(); } });
+
+})();
+</script>
+</body></html>

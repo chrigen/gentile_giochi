@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#c62828">
+<title>Lettera a Babbo Natale</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#c62828,#2e7d32)}
+  .dots{display:flex;gap:8px;margin-bottom:10px}.dots i{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.35)}.dots i.on{background:#fff}
+  .inrow{display:flex;gap:8px;align-items:center}#inp{font:700 1.3rem system-ui;border:0;border-radius:14px;padding:12px;width:min(64vw,300px)}
+  .mic{width:58px;height:58px;border-radius:50%;border:0;font-size:1.8rem;background:#fff}.mic.on{background:#ffeb3b;animation:bounce .5s infinite alternate}
+  .hear{color:#fff;font:700 1rem system-ui;margin-top:8px;max-width:360px;text-align:center;min-height:1.3em}
+  .gl{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px;max-width:420px}.gl span{background:#fff;border-radius:12px;padding:4px 10px;font:800 1rem system-ui;color:#c62828}.gl b{color:#999;margin-left:4px}
+  .paper{text-align:left;background:#fffdf5;border-radius:6px;padding:18px 20px 30px;max-width:460px;width:90vw;position:relative;font:400 1.15rem "Comic Sans MS","Chalkboard SE",cursive,system-ui;color:#3e2723;box-shadow:0 8px 24px rgba(0,0,0,.3);background-image:repeating-linear-gradient(transparent 0 31px,#e3f2fd 31px 32px);max-height:52vh;overflow:auto}
+  .paper p{margin:0;line-height:32px;min-height:32px}.paper p.now{background:#fff59d}.stamp{position:absolute;right:10px;bottom:6px;font-size:2rem}
+  #ta{width:90vw;max-width:460px;height:46vh;font:1.1rem system-ui;border-radius:12px;padding:10px}
+  .ans{gap:8px!important}.a.word{font-size:1.05rem!important;min-width:0!important;padding:10px 14px}
+  @media print{body{background:#fff!important}.top,#q,.ans,#gStart{display:none!important}.paper{box-shadow:none;max-height:none;width:100%;max-width:none;font-size:16pt}}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var L = G.load("lettera", { name: G.name() || "", age: G.age(), how: "", gifts: [], msg: "", text: "" }), f = G.sex() === "f", stepN = 0;
+  if (!L.name) L.name = G.name() || "";
+  function save(){ G.save("lettera", L); }
+  var STEPS = [
+    { q: "Come ti chiami?", key: "name" },
+    { q: "Come sei stat" + (f ? "a" : "o") + " quest'anno?", choose: [["😇", "buonissim" + (f ? "a" : "o")], ["🙂", "brav" + (f ? "a" : "o")], ["😜", "un po' birichin" + (f ? "a" : "o") + ", ma tanto buon" + (f ? "a" : "o")]], key: "how" },
+    { q: "Cosa vorresti per Natale? Dimmi un regalo alla volta!", key: "gifts", list: true },
+    { q: "Vuoi dire qualcos'altro a Babbo Natale?", key: "msg" }
+  ];
+  function compose(){
+    var g = L.gifts.filter(Boolean);
+    return "Caro Babbo Natale,\nmi chiamo " + (L.name || "…") + (L.age ? " e ho " + L.age + " anni" : "") + ".\n" +
+      (L.how ? "Quest'anno sono stat" + (f ? "a" : "o") + " " + L.how + " e ho imparato tante cose nuove.\n" : "") +
+      (g.length ? "Per Natale vorrei tanto:\n" + g.map(function(x){ return "• " + x; }).join("\n") + "\n" : "") +
+      (L.msg ? L.msg.charAt(0).toUpperCase() + L.msg.slice(1) + (/[.!?]$/.test(L.msg) ? "" : ".") + "\n" : "") +
+      "Ti lascerò latte e biscotti sotto l'albero.\nUn abbraccio grande grande,\n" + (L.name || "") + " ❤️";
+  }
+  function show(){
+    var s = STEPS[stepN]; if (!s) return letter();
+    G.$("q").textContent = s.q; var a = G.$("ans"); a.innerHTML = ""; a.className = "ans";
+    var v = G.$("vis"); v.innerHTML = '<div class="dots">' + STEPS.map(function(_, i){ return "<i" + (i <= stepN ? ' class="on"' : "") + "></i>"; }).join("") + "</div>";
+    if (s.choose) { s.choose.forEach(function(c){ var b = document.createElement("button"); b.className = "a word"; b.style.background = "#fff"; b.style.color = "#c62828"; b.textContent = c[0] + " " + c[1]; b.onclick = function(){ L.how = c[1]; save(); G.say(G.cap(c[1]) + "!", next); }; a.appendChild(b); }); G.say(s.q); return; }
+    v.innerHTML += (s.list ? '<div class="gl">' + L.gifts.map(function(g, i){ return '<span>🎁 ' + esc(g) + ' <b data-i="' + i + '">✖</b></span>'; }).join("") + "</div>" : "") +
+      '<div class="inrow"><input id="inp" placeholder="' + (s.key === "name" ? "Il tuo nome" : s.list ? "Un regalo" : "Scrivi qui…") + '" value="' + (s.list ? "" : esc(L[s.key] || "")) + '"><button class="mic" id="mic">🎤</button></div><div id="hear" class="hear"></div>';
+    v.querySelectorAll(".gl b").forEach(function(x){ x.onclick = function(){ L.gifts.splice(+x.dataset.i, 1); save(); show(); }; });
+    var inp = G.$("inp"); inp.onkeydown = function(e){ if (e.key === "Enter") ok(); };
+    G.$("mic").onclick = function(){ if (!G.SR) { G.$("hear").textContent = "Su questo telefono il microfono non funziona: scrivi pure!"; return; } G.$("mic").classList.add("on"); G.$("hear").textContent = "Ti ascolto…";
+      G.listen(function(alts){ G.$("mic").classList.remove("on"); var t = (alts[0] || "").trim(); if (!t) return; inp.value = s.list || s.key === "name" ? t : (inp.value ? inp.value + " " : "") + t; G.$("hear").textContent = "Ho capito: «" + t + "». Va bene? Tocca ✔️ oppure correggi."; G.say("Ho capito: " + t); },
+        function(){ G.$("mic").classList.remove("on"); G.$("hear").textContent = "Non ho sentito bene. Riprova o scrivi."; }); };
+    var b1 = document.createElement("button"); b1.className = "a word"; b1.style.background = "#43a047"; b1.textContent = s.list ? "➕ Aggiungi" : "✔️ Avanti"; b1.onclick = ok; a.appendChild(b1);
+    if (s.list && L.gifts.length) { var b2 = document.createElement("button"); b2.className = "a word"; b2.style.background = "#ffb300"; b2.textContent = "✔️ Basta così"; b2.onclick = next; a.appendChild(b2); }
+    if (stepN > 0) { var b3 = document.createElement("button"); b3.className = "a word"; b3.style.background = "#90a4ae"; b3.textContent = "⬅️"; b3.onclick = function(){ stepN--; show(); }; a.appendChild(b3); }
+    function ok(){ var t = inp.value.trim(); if (s.list) { if (!t) return; if (L.gifts.length >= 6) { G.say("Basta così, Babbo Natale ha tanti bambini!"); return; } L.gifts.push(t); save(); G.say(t + "! Aggiunto. Ne vuoi un altro?"); show(); return; }
+      if (s.key === "name" && !t) { G.say("Scrivi o dimmi il tuo nome!"); return; } L[s.key] = t; save(); next(); }
+    G.say(s.q + " Puoi parlare col microfono o scrivere.");
+  }
+  function next(){ stepN++; L.text = ""; save(); show(); }
+  function esc(s){ return String(s).replace(/[<>&"]/g, ""); }
+  function letter(){
+    if (!L.text) { L.text = compose(); save(); } G.$("q").textContent = "La tua lettera";
+    var lines = L.text.split("\n");
+    G.$("vis").innerHTML = '<div class="paper" id="paper">' + lines.map(function(l, i){ return '<p id="l' + i + '">' + esc(l) + "</p>"; }).join("") + '<div class="stamp">🎅</div></div>';
+    var a = G.$("ans"); a.innerHTML = ""; a.className = "ans";
+    [["📖 Leggimela", "#ffb300", read], ["✏️ Modifica", "#1e88e5", edit], ["🖨️ Stampa", "#6d4c41", function(){ window.print(); }], ["📤 Invia", "#43a047", share], ["🔄 Ricomincia", "#90a4ae", function(){ L.gifts = []; L.msg = ""; L.how = ""; L.text = ""; stepN = 0; save(); show(); }]].forEach(function(x){ var b = document.createElement("button"); b.className = "a word"; b.style.background = x[1]; b.textContent = x[0]; b.onclick = x[2]; a.appendChild(b); });
+    G.yay(); G.log("letterababbo", true, "lettera"); read();
+  }
+  function read(){ var lines = L.text.split("\n"), i = 0; G.hush();
+    (function nx(){ document.querySelectorAll("#paper p").forEach(function(p){ p.classList.remove("now"); }); if (i >= lines.length) { G.say("Adesso prova a leggerla tu, insieme a mamma o papà!"); return; } var el = G.$("l" + i); if (el) el.classList.add("now"); var t = lines[i++].replace(/[•❤️]/g, ""); if (!t.trim()) return nx(); G.say(t, function(){ setTimeout(nx, 250); }, 0.9); })(); }
+  function edit(){ G.hush(); G.$("vis").innerHTML = '<textarea id="ta">' + esc(L.text) + "</textarea>"; var a = G.$("ans"); a.innerHTML = '<button class="a word" style="background:#43a047" id="sv">💾 Salva</button>'; G.$("sv").onclick = function(){ L.text = G.$("ta").value; save(); letter(); }; }
+  function share(){ var t = L.text; if (navigator.share) navigator.share({ title: "Lettera a Babbo Natale", text: t }).catch(function(){}); else if (navigator.clipboard) { navigator.clipboard.writeText(t); G.toast("Lettera copiata!", 2000); } }
+  G.$("stars").style.display = "none"; G.$("rep").onclick = function(){ if (stepN >= STEPS.length) read(); else G.say(STEPS[stepN].q); };
+  G.start({ emoji: "🎅", title: "Lettera a Babbo Natale", text: "Scriviamo insieme la letterina! Puoi parlare col microfono o scrivere.", bg: "rgba(198,40,40,.97)", go: function(){ stepN = L.text ? STEPS.length : 0; show(); } });
+
+})();
+</script>
+</body></html>

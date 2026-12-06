@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#5e35b1">
+<title>Memory delle lettere</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#b39ddb,#80deea)}
+  .mg{display:grid;gap:8px;width:min(94vw,440px)}
+  .cd{position:relative;aspect-ratio:3/4;border:0;border-radius:14px;background:transparent;padding:0;perspective:600px}
+  .cd span{position:absolute;inset:0;border-radius:14px;display:flex;align-items:center;justify-content:center;backface-visibility:hidden;transition:transform .35s;font:900 min(10vw,46px) system-ui}
+  .cd .b{background:linear-gradient(135deg,#7e57c2,#5e35b1);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+  .cd .f{background:#fff;transform:rotateY(180deg);color:#4527a0;box-shadow:0 4px 0 rgba(0,0,0,.12)}.cd .f.lo{color:#d81b60}.cd .f.em{font-size:min(11vw,50px)}
+  .cd.open .f{transform:rotateY(0)}.cd.open .b{transform:rotateY(-180deg)}.cd.done .f{background:#c8e6c9}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+  var EXTRA = [["GATTO",[0x1F431]],["PALLA",[0x26BD]],["TORTA",[0x1F382]],["FIORE",[0x1F33C]],["STELLA",[0x2B50]],["TRENO",[0x1F682]],["PESCE",[0x1F41F]],["BANANA",[0x1F34C]],["GELATO",[0x1F366]],["CAVALLO",[0x1F434]],["FARFALLA",[0x1F98B]],["LIBRO",[0x1F4D5]],["SCARPA",[0x1F45F]],["CAROTA",[0x1F955]],["PIZZA",[0x1F355]],["MUCCA",[0x1F404]],["ZEBRA",[0x1F993]],["LEONE",[0x1F981]],["NUVOLA",[0x2601]],["OMBRELLO",[0x2602]],["ELEFANTE",[0x1F418]],["TARTARUGA",[0x1F422]],["BICICLETTA",[0x1F6B2]],["CASTELLO",[0x1F3F0]],["REGALO",[0x1F381]],["CANDELA",[0x1F56F]],["PUPAZZO",[0x26C4]],["SLITTA",[0x1F6F7]],["RENNA",[0x1F98C]],["ALBERO",[0x1F332]]];
+  var ALLW = G.WORDS.map(function(w){ return [w[0], w[2]]; }).concat(EXTRA);
+  function emo(w){ return G.E.apply(null, w[1]); }
+
+  var game = new G.Game({ key: "memoryabc", levels: 3, round: round }), open = [], done = 0, pairs = 0, lock = false;
+  var ABC = "ABCDEFGHILMNOPQRSTUVZ".split("");
+  function round(L){
+    pairs = [4, 6, 8][L]; done = 0; open = []; lock = false;
+    var ls = G.shuffle(ABC.slice()).slice(0, pairs), cards = [];
+    ls.forEach(function(l){
+      if (L < 2) { cards.push({ k: l, t: l, cls: "up" }); cards.push({ k: l, t: l.toLowerCase(), cls: "lo" }); }
+      else { var ws = ALLW.filter(function(x){ return x[0][0] === l; }); if (!ws.length) ws = [["?", [0x2753]]]; var ww = G.pick(ws); cards.push({ k: l, t: l + l.toLowerCase(), cls: "up" }); cards.push({ k: l, t: emo(ww), cls: "em", w: ww[0] }); }
+    });
+    G.shuffle(cards); var g = G.$("vis"); g.innerHTML = '<div class="mg" style="grid-template-columns:repeat(' + (pairs <= 4 ? 4 : 4) + ',1fr)"></div>'; var box = g.firstChild;
+    cards.forEach(function(c){ var b = document.createElement("button"); b.className = "cd"; b.innerHTML = '<span class="f ' + c.cls + '">' + c.t + '</span><span class="b">?</span>'; b.onclick = function(){ flip(b, c); }; box.appendChild(b); });
+    G.$("ans").innerHTML = "";
+    game.ask(L < 2 ? "Trova le coppie: A e a!" : "Lettera e figura!", L < 2 ? "Trova le coppie: la lettera maiuscola con la sua minuscola!" : "Trova le coppie: la lettera con la figura che comincia con quella lettera!");
+  }
+  function flip(b, c){
+    if (lock || game.busy || b.classList.contains("open")) return; b.classList.add("open"); G.blip(2); open.push([b, c]);
+    if (c.cls === "em") G.say(c.w.toLowerCase()); else G.say((G.LETTER[c.k] || c.k) + (c.cls === "lo" ? " minuscola" : c.cls === "up" && c.t.length === 1 ? " maiuscola" : ""));
+    if (open.length < 2) return; lock = true; var a = open[0], z = open[1]; open = [];
+    if (a[1].k === z[1].k && a[0] !== z[0]) { setTimeout(function(){ a[0].classList.add("done"); z[0].classList.add("done"); lock = false; done++; G.yay();
+      if (done === pairs) game.win(G.bravo() + "Hai trovato tutte le coppie!", "L" + game.level()); }, 500); }
+    else setTimeout(function(){ a[0].classList.remove("open"); z[0].classList.remove("open"); lock = false; G.log("memoryabc", false, a[1].k + z[1].k); }, 1100);
+  }
+  G.start({ emoji: "🃏", title: "Memory delle lettere", text: "Gira le carte e trova le coppie: maiuscola e minuscola!", bg: "rgba(94,53,177,.97)", go: function(){ game.next(); } });
+
+})();
+</script>
+</body></html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#b71c1c">
+<title>Calendario dell'Avvento</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#b71c1c,#1b5e20)}
+  .cal{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(94vw,440px)}
+  .door{aspect-ratio:1;border:3px dashed rgba(255,255,255,.4);border-radius:14px;background:rgba(0,0,0,.25);color:#fff;font:900 1.4rem system-ui;position:relative;padding:0}
+  .door.can{background:#ffca28;color:#b71c1c;border-style:solid;border-color:#fff;animation:bounce 1s infinite alternate}.door.open{background:#fff;color:#2e7d32;border-style:solid}
+  .door span{position:absolute;top:4px;right:6px;font-size:1rem}
+  .snow{position:fixed;top:-20px;color:#fff;opacity:.8;pointer-events:none;animation:fall linear infinite;z-index:0}@keyframes fall{to{transform:translateY(110vh)}}
+  #door{display:none;background:rgba(27,94,32,.97)}#door .box{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;color:#fff;max-width:420px}
+  #door .num{font:900 1.2rem system-ui;background:#c62828;border-radius:12px;padding:4px 12px}#door .qt{font:900 1.4rem system-ui}#door .qt.small{font-size:1.1rem;font-weight:700}#door .qv{font-size:2rem}.big3{font-size:5rem}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div></div><div class="overlay" id="door"><div class="box"></div></div>
+<script>
+(function(){
+
+  var NQ = [["Chi porta i regali la notte di Natale?", ["🎅", "🐰", "🧚"], 0, "Babbo Natale"], ["Chi tira la slitta di Babbo Natale?", ["🦌", "🐴", "🐶"], 0, "le renne"], ["Che albero si addobba a Natale?", ["🌲", "🌴", "🌵"], 0, "l'abete"],
+    ["Quando è Natale?", ["25 dicembre", "1 gennaio", "15 agosto"], 0, "il 25 dicembre"], ["Chi porta le calze il 6 gennaio?", ["🧹 La Befana", "🎅 Babbo Natale", "🐣 Il pulcino"], 0, "la Befana"], ["Di che colore è il vestito di Babbo Natale?", ["🔴 Rosso", "🟢 Verde", "🔵 Blu"], 0, "rosso"],
+    ["Dove vive Babbo Natale?", ["❄️ Al Polo Nord", "🏝️ Su un'isola", "🌋 Su un vulcano"], 0, "al Polo Nord"], ["Con cosa si fa il pupazzo di neve?", ["❄️ Neve", "🏖️ Sabbia", "🍦 Gelato"], 0, "la neve"], ["Cosa si mette in cima all'albero?", ["⭐ La stella", "🥕 La carota", "🧦 La calza"], 0, "la stella"],
+    ["Da dove scende Babbo Natale?", ["🏠 Dal camino", "🪟 Dalla finestra", "🚪 Dalla cantina"], 0, "dal camino"], ["Quale renna ha il naso rosso?", ["Rudolph", "Bambi", "Dumbo"], 0, "Rudolph"], ["Cosa si lascia a Babbo Natale?", ["🥛🍪 Latte e biscotti", "🥦 Broccoli", "🧂 Sale"], 0, "latte e biscotti"],
+    ["Il panettone è un dolce di...", ["🎄 Natale", "🎃 Halloween", "🐣 Pasqua"], 0, "Natale"], ["Quanti giorni ha dicembre?", ["31", "30", "28"], 0, "trentuno"], ["Chi aiuta Babbo Natale a fare i giocattoli?", ["🧝 Gli elfi", "🦖 I dinosauri", "🧜 Le sirene"], 0, "gli elfi"]];
+  var CH = ["Canta una canzone di Natale!", "Fai un abbraccio forte a qualcuno di casa!", "Disegna un albero di Natale su un foglio!", "Conta le luci dell'albero di casa!", "Aiuta ad apparecchiare la tavola!", "Di' grazie a tre persone oggi!", "Fai cinque salti come una renna!", "Racconta qual è il tuo regalo preferito di sempre!"];
+  var now = new Date(), dec = now.getMonth() === 11, today = dec ? now.getDate() : (now.getMonth() === 0 && now.getDate() <= 6 ? 31 : 0);
+  var S = G.load("avvento", { open: {} }), ORDER = [7,15,2,21,11,4,18,24,9,1,13,20,6,17,3,23,10,14,5,19,12,22,8,16];
+  function draw(){
+    G.$("q").textContent = dec && today <= 24 ? "Mancano " + (25 - today) + " giorni a Natale!" : dec ? "Buon Natale! 🎄" : "Il calendario si apre a dicembre";
+    G.$("vis").innerHTML = '<div class="cal">' + ORDER.map(function(d){ var o = S.open[d], can = d <= today; return '<button class="door' + (o ? " open" : can ? " can" : "") + '" data-d="' + d + '">' + (o ? "<span>" + (o === 2 ? "⭐" : "🎁") + "</span>" : "") + "<b>" + d + "</b></button>"; }).join("") + "</div>";
+    G.$("vis").querySelectorAll(".door").forEach(function(b){ b.onclick = function(){ var d = +b.dataset.d; if (d > today) { G.again(b, "shake"); G.say("Questa casella si apre il " + d + " dicembre. Mancano " + (d - today) + " giorni!"); return; } door(d); }; });
+  }
+  function door(d){
+    var o = G.$("door"); o.style.display = "flex"; var qs = [], rnd = function(n){ return (d * 9301 + n * 49297) % 233280 / 233280; };
+    var nq = NQ[(d * 7) % NQ.length]; qs.push({ t: nq[0], o: nq[1], ok: nq[1][nq[2]], msg: "È " + nq[3] + "!" });
+    var e = ["🎁", "⭐", "🔔", "🍪", "🎄"][d % 5], n = 3 + Math.floor(rnd(1) * (G.age() <= 4 ? 4 : 8)), vis = ""; for (var i = 0; i < n; i++) vis += e;
+    qs.push({ t: "Quanti sono? " + vis, o: G.shuffle([n, n + 1, Math.max(1, n - 1)].filter(function(x, i, a){ return a.indexOf(x) === i; })).map(String), ok: String(n), msg: "Sono " + n + "!" });
+    var aq = G.ageQ(G.age()); if (aq.items.every(function(it){ return !it.col; })) qs.push({ t: aq.text, v: aq.vis, o: aq.items.map(function(it){ return it.label; }), ok: (aq.items.filter(function(it){ return it.value === aq.ok; })[0] || {}).label, msg: aq.okMsg });
+    var k = 0, good = 0;
+    function ask(){ if (k >= qs.length) return finish(); var q = qs[k], box = o.querySelector(".box"); box.innerHTML = '<div class="num">' + d + ' dicembre</div><div class="qt">' + (q.v ? '<div class="qv">' + q.v + "</div>" : "") + q.t + '</div><div class="ans"></div>';
+      var a = box.querySelector(".ans"), tries = 0; G.shuffle(q.o.slice()).forEach(function(t, i){ var b = document.createElement("button"); b.className = "a" + (/^\p{Extended_Pictographic}+$/u.test(t) ? " emo" : " word"); b.style.background = G.COLS[i % 4]; b.textContent = t;
+        b.onclick = function(){ if (t === q.ok) { b.classList.add("ok"); if (!tries) good++; G.yay(); G.say(G.pick(["Giusto! ", "Bravissim" + (G.sex() === "f" ? "a! " : "o! "), "Esatto! "]) + q.msg, function(){ k++; ask(); }); } else { tries++; b.classList.add("no"); G.boo(); G.say("No, riprova!"); } }; a.appendChild(b); });
+      G.say(q.t.replace(/[\u{1F300}-\u{1FAFF}⭐]/gu, "")); }
+    function finish(){ var c = CH[d % CH.length], box = o.querySelector(".box"); S.open[d] = good === qs.length ? 2 : 1; G.save("avvento", S); G.award(); G.confetti(); G.log("avvento", true, "giorno " + d);
+      box.innerHTML = '<div class="num">' + d + ' dicembre</div><div class="big3">🎁</div><div class="qt">Hai vinto un adesivo nuovo!' + (good === qs.length ? " E una stella d'oro ⭐" : "") + '</div><div class="qt small">🎯 Sfida di oggi: ' + c + '</div><button class="play" id="dclose">Chiudi</button>';
+      G.$("dclose").onclick = function(){ o.style.display = "none"; draw(); }; G.say("Bravissim" + (G.sex() === "f" ? "a" : "o") + "! Hai vinto un adesivo! La sfida di oggi è: " + c); }
+    ask();
+  }
+  G.$("stars").style.display = "none"; G.$("rep").onclick = function(){ G.say(G.$("q").textContent); };
+  for (var i = 0; i < 40; i++) { var s = document.createElement("i"); s.className = "snow"; s.textContent = "❄"; s.style.left = Math.random() * 100 + "%"; s.style.animationDuration = 6 + Math.random() * 8 + "s"; s.style.animationDelay = -Math.random() * 10 + "s"; s.style.fontSize = 8 + Math.random() * 12 + "px"; document.body.appendChild(s); }
+  draw(); setTimeout(function(){ G.say(dec && today <= 24 ? (S.open[today] ? "Hai già aperto la casella di oggi. Torna domani!" : "Apri la casella numero " + today + "!") : G.$("q").textContent); }, 500);
+
+})();
+</script>
+</body></html>

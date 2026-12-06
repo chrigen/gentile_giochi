@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#283593">
+<title>La slitta dei regali</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(180deg,#1a237e 0%,#3949ab 60%,#e8eaf6 60%)}
+  .sky{font-size:2.6rem;transition:transform 1.2s ease-in}.sky.fly{transform:translateX(120vw)}
+  .town{display:flex;gap:10px;justify-content:center;margin-top:20px}
+  .hs{border:0;border-radius:18px;background:rgba(255,255,255,.85);padding:8px;width:min(29vw,130px);display:flex;flex-direction:column;align-items:center;gap:2px}.hs.sel{background:#fff;box-shadow:0 0 0 4px #ffca28}
+  .req{font:900 1.4rem system-ui;color:#c62828;min-height:1.6em;word-break:break-all;line-height:1.1}.ho{font-size:3rem;line-height:1}.got{font:800 1rem system-ui;color:#2e7d32}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var game = new G.Game({ key: "slitta", levels: 3, round: round }), houses = [], sel = 0;
+  function label(h, L){ return L === 0 ? "🎁".repeat(h.n) : L === 1 ? String(h.n) : h.a + (h.op === "+" ? " + " : " − ") + h.b; }
+  function round(L){
+    var n = [2, 3, 3][L]; houses = [];
+    for (var i = 0; i < n; i++) { var h = { got: 0 }; if (L < 2) h.n = 1 + G.rnd(L === 0 ? 4 : 9); else { h.op = Math.random() < 0.6 ? "+" : "-"; h.a = 2 + G.rnd(6); h.b = 1 + G.rnd(h.op === "+" ? 4 : h.a - 1); h.n = h.op === "+" ? h.a + h.b : h.a - h.b; } houses.push(h); }
+    sel = 0; draw();
+    game.ask("Porta i regali giusti!", L === 0 ? "Ogni casetta vuole tanti regali quanti ne vedi disegnati. Tocca una casa e mettici i regali!" : L === 1 ? "Ogni casetta ha un numero: mettici quel numero di regali!" : "Ogni casetta ha un conto: fai il conto e mettici quel numero di regali!");
+  }
+  function draw(){ var L = game.level();
+    G.$("vis").innerHTML = '<div class="sky">🛷🦌🦌</div><div class="town">' + houses.map(function(h, i){ return '<button class="hs' + (i === sel ? " sel" : "") + '" data-i="' + i + '"><div class="req">' + label(h, L) + '</div><div class="ho">🏠</div><div class="got">' + (h.got ? "🎁×" + h.got : "—") + "</div></button>"; }).join("") + "</div>";
+    G.$("vis").querySelectorAll(".hs").forEach(function(b){ b.onclick = function(){ sel = +b.dataset.i; draw(); }; });
+    G.$("ans").innerHTML = '<button class="a" id="minus" style="background:#90a4ae">➖</button><button class="a" id="plus" style="background:#e53935">🎁</button><button class="a word" id="go" style="background:#ffb300">🛷 Via!</button>';
+    G.$("plus").onclick = function(){ houses[sel].got = Math.min(15, houses[sel].got + 1); G.blip(houses[sel].got % 8); G.say(String(houses[sel].got)); draw(); };
+    G.$("minus").onclick = function(){ houses[sel].got = Math.max(0, houses[sel].got - 1); draw(); };
+    G.$("go").onclick = deliver;
+  }
+  function deliver(){ if (game.busy) return; var L = game.level(), bad = houses.map(function(h, i){ return h.got !== h.n ? i : -1; }).filter(function(i){ return i >= 0; });
+    var sk = G.$("vis").querySelector(".sky"); sk.classList.add("fly"); G.tone(1568, 0.2, "sine", 0, 0.1); G.tone(2093, 0.3, "sine", 0.15, 0.1);
+    setTimeout(function(){ if (!bad.length) return game.win(G.bravo() + "Hai consegnato tutti i regali giusti! Oh oh oh!", "L" + L);
+      var h = houses[bad[0]]; sel = bad[0]; draw(); game.wrong("La casetta numero " + (bad[0] + 1) + " voleva " + (L === 2 ? (h.a + (h.op === "+" ? " più " : " meno ") + h.b + ", cioè ") : "") + (h.n === 1 ? "un regalo" : h.n + " regali") + ", ma " + (h.got === 0 ? "non ne hai messo nessuno" : h.got === 1 ? "ne hai messo uno" : "ne hai messi " + h.got) + ". Sistemala!", "L" + L); }, 1300); }
+  G.start({ emoji: "🛷", title: "La slitta dei regali", text: "Aiuta Babbo Natale: porta a ogni casetta il numero giusto di regali!", bg: "rgba(40,53,147,.97)", go: function(){ game.next(); } });
+
+})();
+</script>
+</body></html>

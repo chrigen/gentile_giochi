@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#00897b">
+<title>Completa la parola</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(160deg,#80cbc4,#fff59d)}
+  .em{font-size:min(24vw,110px);line-height:1.1}
+  .wd{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.wd span{font:900 min(12vw,54px) system-ui;color:#004d40;background:#fff;border-radius:12px;min-width:min(12vw,54px);text-align:center;padding:2px 4px;box-shadow:0 4px 0 rgba(0,0,0,.1)}
+  .wd .hole{color:#bbb;background:#fffde7;box-shadow:inset 0 0 0 3px #ffca28}.wd .hole.cur{animation:bounce .6s infinite alternate}.wd .ok2{color:#2e7d32}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+  var EXTRA = [["GATTO",[0x1F431]],["PALLA",[0x26BD]],["TORTA",[0x1F382]],["FIORE",[0x1F33C]],["STELLA",[0x2B50]],["TRENO",[0x1F682]],["PESCE",[0x1F41F]],["BANANA",[0x1F34C]],["GELATO",[0x1F366]],["CAVALLO",[0x1F434]],["FARFALLA",[0x1F98B]],["LIBRO",[0x1F4D5]],["SCARPA",[0x1F45F]],["CAROTA",[0x1F955]],["PIZZA",[0x1F355]],["MUCCA",[0x1F404]],["ZEBRA",[0x1F993]],["LEONE",[0x1F981]],["NUVOLA",[0x2601]],["OMBRELLO",[0x2602]],["ELEFANTE",[0x1F418]],["TARTARUGA",[0x1F422]],["BICICLETTA",[0x1F6B2]],["CASTELLO",[0x1F3F0]],["REGALO",[0x1F381]],["CANDELA",[0x1F56F]],["PUPAZZO",[0x26C4]],["SLITTA",[0x1F6F7]],["RENNA",[0x1F98C]],["ALBERO",[0x1F332]]];
+  var ALLW = G.WORDS.map(function(w){ return [w[0], w[2]]; }).concat(EXTRA);
+  function emo(w){ return G.E.apply(null, w[1]); }
+
+  var game = new G.Game({ key: "completa", levels: 3, round: round }), w = null, holes = [], hi = 0, last = "";
+  var VOW = "AEIOU".split(""), CON = "BCDFGLMNPRSTVZ".split("");
+  function round(L){
+    var pool = ALLW.filter(function(x){ return L === 0 ? x[0].length <= 4 : L === 1 ? x[0].length <= 6 : x[0].length >= 5; });
+    do { w = G.pick(pool); } while (w[0] === last); last = w[0]; var s = w[0];
+    if (L === 0) holes = [0]; else if (L === 1) holes = [1 + G.rnd(s.length - 1)]; else { var a = G.rnd(s.length), b; do { b = G.rnd(s.length); } while (b === a); holes = [a, b].sort(function(x, y){ return x - y; }); }
+    hi = 0; draw(); opts();
+    game.ask("Che lettera manca?", "Che lettera manca nella parola " + s.toLowerCase() + "? Ascolta bene: " + s.toLowerCase() + "!");
+  }
+  function draw(){ var s = w[0]; G.$("vis").innerHTML = '<div class="em">' + emo(w) + '</div><div class="wd">' + s.split("").map(function(c, i){ var k = holes.indexOf(i); return k < 0 ? "<span>" + c + "</span>" : k < hi ? '<span class="ok2">' + c + "</span>" : '<span class="hole' + (k === hi ? " cur" : "") + '">_</span>'; }).join("") + "</div>"; }
+  function opts(){
+    var right = w[0][holes[hi]], pool = VOW.indexOf(right) >= 0 ? VOW : CON, o = G.opts(pool.concat(VOW.indexOf(right) >= 0 ? ["L","R"] : ["A","E"]), right, 4);
+    var a = G.$("ans"); a.innerHTML = ""; a.className = "ans four";
+    o.forEach(function(c, k){ var b = document.createElement("button"); b.className = "a"; b.style.background = G.COLS[k % 4]; b.textContent = c; b.onclick = function(){
+      if (game.busy || b.classList.contains("no")) return;
+      if (c === right) { b.classList.add("ok"); hi++; draw(); if (hi < holes.length) { G.blip(4); G.say("Bene! Ne manca ancora una."); setTimeout(opts, 500); } else game.win(G.bravo() + "Si scrive " + w[0].toLowerCase() + "!", "L" + game.level()); }
+      else { b.classList.add("no"); var t = w[0].split(""); t[holes[hi]] = c; game.wrong("No! Con la " + (G.LETTER[c] || c) + " si leggerebbe " + t.join("").toLowerCase() + ". Ascolta: " + w[0].toLowerCase() + "!", "L" + game.level()); } }; a.appendChild(b); });
+  }
+  G.start({ emoji: "🔤", title: "Completa la parola", text: "Guarda la figura e trova la lettera che manca!", bg: "rgba(0,137,123,.97)", go: function(){ game.next(); } });
+
+})();
+</script>
+</body></html>

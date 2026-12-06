@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1b5e20">
+<title>Addobba l'albero</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(180deg,#0d47a1,#1a237e)}
+  .tree{width:min(84vw,48vh)}.tree circle{cursor:pointer}.tw{animation:twk 1s infinite alternate}@keyframes twk{to{opacity:.4}}
+  .pal{display:flex;gap:8px;justify-content:center;margin-bottom:8px}.pal button{width:46px;height:46px;border-radius:50%;border:4px solid rgba(255,255,255,.4)}.pal button.on{border-color:#fff;transform:scale(1.15)}
+  .ans{flex-direction:column;align-items:center}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var COL = [["rosse","rossa","#e53935"],["blu","blu","#1e88e5"],["gialle","gialla","#fdd835"],["verdi","verde","#43a047"],["viola","viola","#8e24aa"],["rosa","rosa","#f06292"]];
+  var SLOTS = [[50,22],[42,34],[58,34],[35,46],[50,44],[65,46],[28,58],[43,57],[57,57],[72,58],[22,70],[36,69],[50,70],[64,69],[78,70],[30,80],[46,81],[62,81]];
+  var game = new G.Game({ key: "albero2", levels: 3, round: round }), put = {}, cur = 0, need = {}, total = 0, lit = null;
+  function round(L){
+    put = {}; need = {}; cur = 0; clearInterval(lit); var c1 = G.rnd(COL.length), c2; do { c2 = G.rnd(COL.length); } while (c2 === c1);
+    if (L === 0) { need[c1] = 2 + G.rnd(3); }
+    else if (L === 1) { need[c1] = 1 + G.rnd(4); need[c2] = 1 + G.rnd(3); }
+    else { var a = 1 + G.rnd(4), b = 1 + G.rnd(3); need[c1] = a + b; need[c2] = Math.max(1, b); need.__sum = [a, b, c1]; }
+    var t = Object.keys(need).filter(function(k){ return k !== "__sum"; }).map(function(k){ var n = need[k]; return (n === 1 ? "una pallina " + COL[k][1] : n + " palline " + COL[k][0]); });
+    var txt = L === 2 ? "Metti tante palline " + COL[c1][0] + " quanto fa " + need.__sum[0] + " più " + need.__sum[1] + ", e " + (need[c2] === 1 ? "una pallina " + COL[c2][1] : need[c2] + " palline " + COL[c2][0]) : "Metti " + t.join(" e ");
+    draw(); pal(); game.qText = txt + "!"; G.$("q").textContent = L === 2 ? "🔴 = " + need.__sum[0] + " + " + need.__sum[1] + " ..." : txt + "!"; G.say(txt + "!");
+    if (L === 2) G.$("q").textContent = "Palline " + COL[c1][0] + ": " + need.__sum[0] + " + " + need.__sum[1] + " · " + COL[c2][0] + ": " + need[c2];
+  }
+  function draw(on){ var h = '<svg viewBox="0 0 100 100" class="tree"><polygon points="50,8 88,88 12,88" fill="#2e7d32"/><polygon points="50,8 76,60 24,60" fill="#388e3c"/><rect x="44" y="88" width="12" height="9" fill="#6d4c41"/><text x="50" y="13" font-size="12" text-anchor="middle">' + (on ? "⭐" : "☆") + "</text>";
+    SLOTS.forEach(function(s, i){ var c = put[i]; h += '<circle data-i="' + i + '" cx="' + s[0] + '" cy="' + s[1] + '" r="4.2" fill="' + (c !== undefined ? COL[c][2] : "rgba(255,255,255,.18)") + '" stroke="' + (c !== undefined ? "#fff" : "rgba(255,255,255,.5)") + '" stroke-width=".6" stroke-dasharray="' + (c !== undefined ? "" : "1 1") + '"' + (on && c !== undefined ? ' class="tw" style="animation-delay:' + (i * 0.13) + 's"' : "") + "/>"; });
+    G.$("vis").innerHTML = h + "</svg>"; G.$("vis").querySelectorAll("circle").forEach(function(c){ c.onclick = function(){ var i = +c.dataset.i; if (put[i] !== undefined) delete put[i]; else put[i] = cur; G.blip(Object.keys(put).length % 8); draw(); }; }); }
+  function pal(){ var a = G.$("ans"); a.innerHTML = '<div class="pal"></div><button class="a word" id="ok" style="background:#ffb300">✔️ Fatto!</button>'; var p = a.querySelector(".pal");
+    COL.forEach(function(c, i){ var b = document.createElement("button"); b.style.background = c[2]; b.className = i === cur ? "on" : ""; b.onclick = function(){ cur = i; pal(); G.say("Palline " + c[0]); }; p.appendChild(b); });
+    G.$("ok").onclick = check; }
+  function check(){ if (game.busy) return; var cnt = {}; Object.keys(put).forEach(function(k){ cnt[put[k]] = (cnt[put[k]] || 0) + 1; });
+    var wrong = null; Object.keys(cnt).concat(Object.keys(need)).forEach(function(k){ if (k === "__sum") return; var want = need[k] || 0, have = cnt[k] || 0; if (want !== have && !wrong) wrong = [k, want, have]; });
+    if (!wrong) { draw(true); G.tone(1047, 0.3, "sine", 0, 0.2); game.win(G.bravo() + "Che albero bellissimo! Si accendono le luci!", "L" + game.level(), 1800); return; }
+    var c = COL[wrong[0]]; game.wrong(wrong[1] === 0 ? "Le palline " + c[0] + " non servono: toglile!" : "Conta le palline " + c[0] + ": ne hai messe " + wrong[2] + ", ne servono " + wrong[1] + "!", "L" + game.level()); }
+  G.start({ emoji: "🎄", title: "Addobba l'albero", text: "Ascolta bene e metti sull'albero le palline giuste!", bg: "rgba(27,94,32,.97)", go: function(){ game.next(); } });
+
+})();
+</script>
+</body></html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0277bd">
+<title>Salva il pupazzo di neve</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(180deg,#b3e5fc,#ffffff)}
+  .sn{position:relative;height:110px;display:flex;align-items:flex-end;justify-content:center}.sun{position:absolute;right:20%;top:0;font-size:2.4rem;transition:opacity .5s}
+  .man{font-size:90px;line-height:1;transform-origin:50% 100%;transition:transform .5s}.drops{position:absolute;bottom:-6px;font-size:1rem}
+  .hint{font-size:3rem;line-height:1.1}.wd{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-top:4px}
+  .wd span{width:min(9vw,40px);height:min(11vw,48px);border-bottom:4px solid #0277bd;font:900 min(8vw,36px) system-ui;color:#01579b;display:flex;align-items:center;justify-content:center}
+  .lives{font:800 .95rem system-ui;color:#01579b;margin-top:6px}
+  .kb{display:grid!important;grid-template-columns:repeat(7,1fr);gap:5px!important;width:min(96vw,460px)}
+  .kb button{border:0;border-radius:10px;height:46px;font:900 1.3rem system-ui;background:#fff;color:#0277bd;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+  .kb button.y{background:#66bb6a;color:#fff}.kb button.n{background:#cfd8dc;color:#90a4ae}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+  var EXTRA = [["GATTO",[0x1F431]],["PALLA",[0x26BD]],["TORTA",[0x1F382]],["FIORE",[0x1F33C]],["STELLA",[0x2B50]],["TRENO",[0x1F682]],["PESCE",[0x1F41F]],["BANANA",[0x1F34C]],["GELATO",[0x1F366]],["CAVALLO",[0x1F434]],["FARFALLA",[0x1F98B]],["LIBRO",[0x1F4D5]],["SCARPA",[0x1F45F]],["CAROTA",[0x1F955]],["PIZZA",[0x1F355]],["MUCCA",[0x1F404]],["ZEBRA",[0x1F993]],["LEONE",[0x1F981]],["NUVOLA",[0x2601]],["OMBRELLO",[0x2602]],["ELEFANTE",[0x1F418]],["TARTARUGA",[0x1F422]],["BICICLETTA",[0x1F6B2]],["CASTELLO",[0x1F3F0]],["REGALO",[0x1F381]],["CANDELA",[0x1F56F]],["PUPAZZO",[0x26C4]],["SLITTA",[0x1F6F7]],["RENNA",[0x1F98C]],["ALBERO",[0x1F332]]];
+  var ALLW = G.WORDS.map(function(w){ return [w[0], w[2]]; }).concat(EXTRA);
+  function emo(w){ return G.E.apply(null, w[1]); }
+
+  var game = new G.Game({ key: "pupazzoparola", levels: 3, round: round }), w = null, found = {}, errs = 0, MAXE = 6, last = "";
+  var KB = "ABCDEFGHILMNOPQRSTUVZ".split("");
+  function snow(){ var lvl = Math.min(errs, MAXE), sc = 1 - lvl * 0.11, sun = lvl > 0;
+    return '<div class="sn"><div class="sun" style="opacity:' + (lvl / MAXE) + '">☀️</div><div class="man" style="transform:scaleY(' + sc + ')">' + (lvl >= MAXE ? "💧" : "⛄") + '</div><div class="drops">' + "💧".repeat(lvl) + "</div></div>"; }
+  function round(L){
+    var pool = ALLW.filter(function(x){ return L === 0 ? x[0].length <= 4 : L === 1 ? x[0].length >= 4 && x[0].length <= 6 : x[0].length >= 6; });
+    do { w = G.pick(pool); } while (w[0] === last); last = w[0]; found = {}; errs = 0; MAXE = [8, 7, 6][L]; draw(L); kb();
+    game.ask("Indovina la parola!", "Indovina la parola, una lettera alla volta! Se sbagli troppo, il pupazzo di neve si scioglie!" + (L < 2 ? " Guarda la figura!" : ""));
+  }
+  function draw(L){ var s = w[0], hint = (L === undefined ? game.level() : L) < 2 || errs >= 3;
+    G.$("vis").innerHTML = snow() + '<div class="hint">' + (hint ? emo(w) : "❔") + '</div><div class="wd">' + s.split("").map(function(c){ return "<span>" + (found[c] ? c : "") + "</span>"; }).join("") + '</div><div class="lives">Errori: ' + errs + " / " + MAXE + "</div>"; }
+  function kb(){ var a = G.$("ans"); a.innerHTML = ""; a.className = "ans kb"; KB.forEach(function(c){ var b = document.createElement("button"); b.textContent = c; b.onclick = function(){ guess(c, b); }; a.appendChild(b); }); }
+  function guess(c, b){
+    if (game.busy || b.disabled) return; b.disabled = true;
+    if (w[0].indexOf(c) >= 0) { found[c] = 1; b.className = "y"; G.blip(Object.keys(found).length); draw(); var n = w[0].split("").filter(function(x){ return x === c; }).length;
+      if (w[0].split("").every(function(x){ return found[x]; })) game.win(G.bravo() + "La parola era " + w[0].toLowerCase() + "! Hai salvato il pupazzo di neve!", "L" + game.level());
+      else G.say("Sì! La " + (G.LETTER[c] || c) + (n > 1 ? " c'è " + G.NUM[n] + " volte!" : " c'è!")); }
+    else { errs++; b.className = "n"; G.boo(); G.log("pupazzoparola", false, c); draw();
+      if (errs >= MAXE) { found = {}; w[0].split("").forEach(function(x){ found[x] = 1; }); draw(); game.wrong("Oh no, il pupazzo si è sciolto! La parola era " + w[0].toLowerCase() + ". Riproviamo!", "L" + game.level()); setTimeout(function(){ game.next(); }, 3500); }
+      else G.say("La " + (G.LETTER[c] || c) + " non c'è!"); }
+  }
+  G.start({ emoji: "⛄", title: "Salva il pupazzo di neve", text: "Indovina la parola una lettera alla volta prima che il pupazzo si sciolga!", bg: "rgba(2,119,189,.97)", go: function(){ game.next(); } });
+
+})();
+</script>
+</body></html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#558b2f">
+<title>Il mio orto</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(180deg,#b3e5fc 45%,#8d6e63 45%)}
+  .garden{display:flex;gap:10px;justify-content:center;margin-top:20px}
+  .pot{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;width:min(30vw,130px);padding:6px;border-radius:18px}.pot.sel{background:rgba(255,255,255,.35)}
+  .pot .pl{font-size:min(14vw,60px);line-height:1;height:1.1em}.pot .vs{font-size:min(14vw,60px);line-height:1;margin-top:-10px}.pot small{font:800 .8rem system-ui;color:#fff;text-shadow:0 1px 2px #000;min-height:2.2em}
+  .pot .empty{font-size:.6em;opacity:.7}
+  .basket{margin-top:14px;background:rgba(255,255,255,.85);border-radius:16px;padding:6px 14px;font:800 1.1rem system-ui;color:#4e342e}
+  .crop{font-size:min(13vw,56px);display:flex;flex-wrap:wrap;justify-content:center;max-width:90vw;gap:4px;margin-top:20px}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"></div></div><div class="ans" id="ans"></div></div>
+<script>
+(function(){
+
+  var PL = { pomodoro: ["🍅", "il pomodoro", "pomodori", 5], carota: ["🥕", "la carota", "carote", 4], girasole: ["🌻", "il girasole", "semi di girasole", 4], fragola: ["🍓", "la fragola", "fragole", 4], insalata: ["🥬", "l'insalata", "cespi di insalata", 3], zucca: ["🎃", "la zucca", "zucche", 5] };
+  var STAGE = ["🟤", "🌱", "🌿", "🪴", "🌼"];
+  var FACTS = [["Cosa serve a una pianta per crescere?", ["💧☀️ Acqua e sole", "🍬 Caramelle", "📺 La televisione"], 0], ["Dove nascono le carote?", ["⬇️ Sotto terra", "🌳 Sugli alberi", "☁️ Sulle nuvole"], 0], ["Chi aiuta i fiori a fare i frutti?", ["🐝 Le api", "🐟 I pesci", "🐈 I gatti"], 0],
+    ["Cosa beve la pianta?", ["💧 Acqua", "🥛 Latte", "🧃 Succo"], 0], ["Da dove entra l'acqua nella pianta?", ["🌱 Dalle radici", "🌸 Dai petali", "🍃 Dalla punta delle foglie"], 0], ["Il girasole si gira verso...", ["☀️ Il sole", "🌙 La luna", "🏠 La casa"], 0],
+    ["Quale di questi è una verdura?", ["🥦 Il broccolo", "🍫 Il cioccolato", "🍕 La pizza"], 0], ["Il pomodoro è di colore...", ["🔴 Rosso", "🔵 Blu", "🟣 Viola"], 0], ["Cosa c'è dentro una mela?", ["🌰 I semi", "🪨 I sassi", "🧊 Il ghiaccio"], 0], ["Un seme piantato diventa...", ["🌱 Una piantina", "🐣 Un pulcino", "🚗 Una macchina"], 0],
+    ["In che stagione sbocciano i fiori?", ["🌷 Primavera", "❄️ Inverno"], 0], ["Il lombrico nella terra fa bene alle piante?", ["✅ Sì, la rende morbida", "❌ No"], 0]];
+  var today = new Date().toISOString().slice(0, 10), O = G.load("orto", { pots: [null, null, null], basket: {}, quiz: "" }), sel = 0;
+  function days(a, b){ return Math.round((new Date(b) - new Date(a)) / 864e5); }
+  function stage(p){ return Math.min(4, p.grow); }
+  function thirsty(p){ return !p.water || days(p.water, today) >= 1; }
+  function wilted(p){ return p.water && days(p.water, today) >= 3; }
+  function save(){ G.save("orto", O); }
+  function draw(){
+    var h = '<div class="garden">' + O.pots.map(function(p, i){ var e, st = "";
+      if (!p) { e = '<span class="empty">➕</span>'; st = "Vaso vuoto"; }
+      else { var s = stage(p); e = p.ready ? PL[p.k][0] : (wilted(p) ? "🥀" : STAGE[s]); st = p.ready ? "Pronto da raccogliere!" : wilted(p) ? "Ha tanta sete!" : thirsty(p) ? "Vuole l'acqua 💧" : "Bevuto oggi ✔️"; }
+      return '<button class="pot' + (i === sel ? " sel" : "") + '" data-i="' + i + '"><span class="pl">' + e + '</span><span class="vs">🪴</span><small>' + st + "</small></button>"; }).join("") + "</div>";
+    var b = Object.keys(O.basket).map(function(k){ return PL[k][0] + "×" + O.basket[k]; }).join("  "); h += '<div class="basket">🧺 ' + (b || "Il cestino è vuoto") + "</div>";
+    G.$("vis").innerHTML = h; G.$("vis").querySelectorAll(".pot").forEach(function(x){ x.onclick = function(){ sel = +x.dataset.i; draw(); act(); }; }); act(true);
+  }
+  function act(silent){
+    var p = O.pots[sel], a = G.$("ans"); a.innerHTML = ""; a.className = "ans";
+    function btn(t, c, fn){ var b = document.createElement("button"); b.className = "a word"; b.style.background = c; b.textContent = t; b.onclick = fn; a.appendChild(b); }
+    if (!p) { G.$("q").textContent = "Cosa piantiamo?"; Object.keys(PL).forEach(function(k){ var b = document.createElement("button"); b.className = "a emo"; b.style.background = "#fff"; b.textContent = PL[k][0]; b.onclick = function(){ plant(k); }; a.appendChild(b); }); if (!silent) G.say("Cosa vuoi piantare in questo vaso?"); return; }
+    if (p.ready) { G.$("q").textContent = "Raccogli!"; btn("🧺 Raccogli", "#ff8f00", harvest); if (!silent) G.say("È pronto! Raccogliamo!"); return; }
+    G.$("q").textContent = PL[p.k][1].replace(/^(il |la |l')/, "").toUpperCase() + " · giorno " + (p.grow + 1);
+    btn(thirsty(p) ? "💧 Annaffia" : "💧 Ha già bevuto", thirsty(p) ? "#29b6f6" : "#90a4ae", water);
+    btn(O.quiz === today ? "🧠 Domanda fatta" : "🧠 Domanda dell'orto", O.quiz === today ? "#90a4ae" : "#7cb342", quiz);
+    if (!silent) G.say(wilted(p) ? "Povera piantina, ha tanta sete! Annaffiala!" : thirsty(p) ? "La piantina ha sete. Annaffiala!" : "Oggi ha già bevuto. Torna domani per vederla crescere!");
+  }
+  function plant(k){ O.pots[sel] = { k: k, planted: today, water: null, grow: 0, ready: false }; save(); G.yay(); G.log("orto", true, "semina " + k);
+    G.say("Hai piantato un seme! Ogni giorno devi dargli l'acqua. Con l'acqua e il sole crescerà piano piano."); draw(); }
+  function water(){ var p = O.pots[sel]; if (!thirsty(p)) { G.say("Oggi ha già bevuto! Troppa acqua fa male alle radici. Torna domani!"); return; }
+    var was = p.water; p.water = today; if (was && !wilted({ water: was })) p.grow++; else if (!was) p.grow = 0; if (p.grow >= 4) p.ready = true;
+    save(); for (var i = 0; i < 10; i++) (function(i){ setTimeout(function(){ G.tone(1200 + Math.random() * 800, 0.05, "sine", 0, 0.08); }, i * 60); })(i);
+    G.log("orto", true, "acqua"); G.say(p.ready ? "Guarda! La pianta ha fatto i frutti!" : p.grow === 0 ? "Glu glu! Il seme ha bevuto. Domani spunterà qualcosa!" : "Glu glu! È cresciuta! Torna domani per un'altra goccia."); draw(); }
+  function quiz(){ if (O.quiz === today) { G.say("La domanda di oggi l'hai già fatta! Torna domani."); return; }
+    var f = G.pick(FACTS), a = G.$("ans"), opts = f[1].map(function(t, i){ return [t, i === f[2]]; }); G.shuffle(opts); a.innerHTML = ""; G.$("q").textContent = f[0]; G.say(f[0]);
+    opts.forEach(function(o){ var b = document.createElement("button"); b.className = "a word"; b.style.background = "#fff"; b.style.color = "#33691e"; b.textContent = o[0]; b.onclick = function(){
+      if (o[1]) { O.quiz = today; var p = O.pots[sel]; if (p && !p.ready && p.water === today) { p.grow++; if (p.grow >= 4) p.ready = true; } save(); G.yay(); G.log("orto", true, "quiz"); G.say(G.bravo() + "Giusto! Ecco il concime magico: la piantina cresce un po' di più!", function(){ draw(); }); }
+      else { b.style.opacity = 0.4; G.boo(); G.say("No, riprova!"); } }; a.appendChild(b); }); }
+  function harvest(){ var p = O.pots[sel], n = PL[p.k][3] + G.rnd(4), i = 0; G.$("vis").innerHTML = '<div class="crop" id="crop"></div>'; G.$("ans").innerHTML = "";
+    G.say("Contiamo insieme quanti " + PL[p.k][2] + " hai raccolto!", function nx(){ if (i >= n) { O.basket[p.k] = (O.basket[p.k] || 0) + n; O.pots[sel] = null; save(); G.yay(); G.confetti(); G.awardToast(); G.log("orto", true, "raccolto"); G.say("Sono " + G.NUM[n] + "! " + G.bravo() + "Che bravo contadino!".replace("bravo contadino", G.sex() === "f" ? "brava contadina" : "bravo contadino"), draw); return; }
+      var s = document.createElement("span"); s.className = "pop"; s.textContent = PL[p.k][0]; G.$("crop").appendChild(s); i++; G.say(G.NUM[i], function(){ setTimeout(nx, 150); }, 1.1); }); }
+  G.$("stars").style.display = "none"; G.$("rep").onclick = function(){ act(); };
+  draw(); setTimeout(function(){ var t = O.pots.filter(function(p){ return p && !p.ready && thirsty(p); }).length; G.say(O.pots.every(function(p){ return !p; }) ? "Benvenuto nel tuo orto! Tocca un vaso e pianta un seme." : t ? "Ci sono " + (t === 1 ? "una piantina" : G.NUM[t] + " piantine") + " con sete. Annaffiale!" : "Le piantine stanno bene!"); }, 500);
+
+})();
+</script>
+</body></html>
