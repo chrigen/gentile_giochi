@@ -22,9 +22,12 @@
   .ico{font-size:2.8rem;line-height:1}
   .t{font-size:1.08rem;font-weight:800;line-height:1.15}
   .sec.first{order:-1}
+  #novita{order:-2}
   #whoBar{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:0;right:0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 10px}
   .copy{text-align:center;font-size:.8rem;opacity:.75;margin:10px 0}.copy a{color:inherit}
   #who .copy{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 10px);left:0;right:0;color:#fff;margin:0}
+  .card.isnew::before{content:"NUOVO";position:absolute;top:8px;left:8px;background:#e53935;color:#fff;font:900 .62rem system-ui;letter-spacing:.05em;padding:3px 7px;border-radius:8px;z-index:2}
+  #novita h3{background:linear-gradient(90deg,#ffeb3b,#ff9800);color:#4e342e;border-radius:14px;padding:4px 12px;display:inline-block}
   #homeBar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0 4px}
   .hb{border:0;border-radius:16px;padding:8px 14px;font:800 .95rem system-ui;background:rgba(255,255,255,.9);color:#37474f;text-decoration:none;box-shadow:0 3px 0 rgba(0,0,0,.12)}
   #famO{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);padding:16px}
@@ -68,6 +71,7 @@
   <div id="famJoinBox"><div class="fs">Hai il codice dell'altro telefono? Scrivilo qui:</div><input id="famIn2" maxlength="9" autocomplete="off" placeholder="ABCD-1234"><button class="hb2" id="famGo">Collega</button></div>
   <div id="famMsg2" class="fs"></div><button class="hb2 alt" id="famNew">&#x2728; Non ho un codice: creane uno</button><button class="hb2 alt" id="famClose">Chiudi</button></div></div>
 <div id="games">
+<div class="sec" data-sec="novita" id="novita" style="display:none"><h3>✨ Novità</h3><div class="grid" id="novGrid"></div></div>
 <div class="sec" data-sec="natale"><h3>🎄 Natale</h3><div class="grid">
 <a class="card" href="/avvento"><div class="ico">📅</div><div class="t">Calendario dell&#39;Avvento</div></a>
 <a class="card" href="/letterababbo"><div class="ico">🎅</div><div class="t">Lettera a Babbo Natale</div></a>
@@ -395,6 +399,11 @@
   $("famNew").onclick = function(){ G.parents(function(){ $("famMsg2").textContent = "Creo il codice..."; G.famCreate().then(function(){ famOpen(); }, function(){ $("famMsg2").textContent = "Non riesco a collegarmi. Riprova."; }); }); };
   function famLabel(){ var c = G.famCode(), t = c ? "&#x2601;&#xFE0F; Famiglia " + c : "&#x2601;&#xFE0F; Codice famiglia"; $("famHome").innerHTML = t; if ($("famWho")) $("famWho").innerHTML = t; }
   famLabel();
+  // sezione Novità: i giochi usciti negli ultimi 7 giorni, con l'etichetta NUOVO
+  (function(){ var g = $("novGrid"), n = 0; if (!g || !G.isNew) return;
+    document.querySelectorAll('.sec:not(#novita) .card').forEach(function(c){ var k = (c.getAttribute("href") || "").slice(1); if (!G.isNew(k)) return; c.classList.add("isnew");
+      if (!g.querySelector('[href="/' + k + '"]')) { g.appendChild(c.cloneNode(true)); n++; } });
+    if (n) $("novita").style.display = ""; })();
   (function(){ var t = "Versione " + (window.APPV || "") + " \u00B7 \u00A9 " + new Date().getFullYear() + " by "; ["ver", "whoCopy"].forEach(function(id){ var e = $(id); if (e) e.innerHTML = t + '<a href="https://gentilelabs.it" target="_blank" rel="noopener">Gentilelabs.it</a>'; }); })();
   window.addEventListener("gsync", function(e){ if (e.detail.some(function(k){ return k === "giocatori" || k === "giochiCfg"; }) && $("who").style.display !== "flex") location.reload(); });
 
