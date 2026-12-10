@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#ffd54f">
+<title>Super Gentile</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:linear-gradient(#ffe082,#fff8e1)}
+
+  #vis{font-size:1rem;width:100%;max-width:460px}
+  #city{position:relative;width:100%;height:250px;border-radius:22px;overflow:hidden;background:linear-gradient(#7fd3ff,#d6f2ff 70%);box-shadow:0 6px 18px rgba(0,0,0,.15)}
+  #city .sky{position:absolute;inset:0;transition:transform .8s}
+  .bg{position:absolute;bottom:0;background:#a9c7da;border-radius:4px 4px 0 0}
+  .roof{position:absolute;bottom:0;border-radius:6px 6px 0 0;background:#5c6bc0 repeating-linear-gradient(90deg,transparent 0 12px,rgba(255,255,255,.0) 12px 14px);transition:left .8s}
+  .roof .win{position:absolute;inset:16px 10px 0;background:repeating-linear-gradient(90deg,transparent 0 8px,#fff59d 8px 20px,transparent 20px 28px),repeating-linear-gradient(transparent 0 10px,rgba(0,0,0,0) 10px 26px);opacity:.75;-webkit-mask:repeating-linear-gradient(transparent 0 8px,#000 8px 22px);mask:repeating-linear-gradient(transparent 0 8px,#000 8px 22px)}
+  .roof .top{position:absolute;left:-6px;right:-6px;top:-8px;height:10px;border-radius:5px;background:#37474f}
+  #hero{position:absolute;width:74px;height:104px;z-index:5;filter:drop-shadow(0 4px 3px rgba(0,0,0,.25))}
+  #hero .fire{opacity:0;transition:opacity .2s}
+  #hero.fly .fire{opacity:1}
+  #hero .cape{transform-origin:37px 34px;animation:cape 1.2s ease-in-out infinite alternate}
+  @keyframes cape{to{transform:skewX(-8deg) scaleX(1.06)}}
+  #hero.wob{animation:wob .5s}
+  @keyframes wob{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+  #friend{position:absolute;font-size:46px;z-index:4;animation:help 1s ease-in-out infinite alternate}
+  @keyframes help{to{transform:translateY(-8px) rotate(6deg)}}
+  #saved{position:absolute;left:8px;top:8px;background:rgba(255,255,255,.85);border-radius:14px;padding:3px 10px;font:800 1rem system-ui;color:#37474f;z-index:6}
+  #nameTag{position:absolute;right:8px;top:8px;background:rgba(255,255,255,.85);border-radius:14px;padding:3px 10px;font:900 .95rem system-ui;color:#37474f;z-index:6}
+  #qv{margin-top:8px;font-size:min(12vw,64px);line-height:1.15;text-align:center}
+  #cfg{gap:12px}
+  #cfg input{font:800 1.3rem system-ui;border:0;border-radius:16px;padding:10px 14px;text-align:center;width:min(80vw,320px)}
+  #cfg .sw{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  #cfg .sw button{width:64px;height:64px;border-radius:18px;border:4px solid transparent;cursor:pointer}
+  #cfg .sw button.on{border-color:#fff;box-shadow:0 0 0 3px #37474f}
+  #cfg .sw button.hb{width:auto;height:auto;border:0}
+  #cfg .hb{white-space:nowrap;font:800 1rem system-ui;padding:10px 16px;border-radius:16px;border:0;background:#fff;color:#37474f}
+  #cfg .hb.on{background:#37474f;color:#fff}
+  #prev{width:90px;height:126px}
+  #edit{position:absolute;right:8px;bottom:8px;z-index:6;border:0;border-radius:16px;padding:8px 12px;font:800 .9rem system-ui;background:rgba(255,255,255,.9);color:#37474f}
+
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage"><div id="q"></div><div class="area"><div id="vis"><div id="city"><div class="sky"></div><div id="saved">⭐ 0</div><div id="nameTag"></div><div id="friend"></div><svg id="hero" viewBox="0 0 100 140"></svg><button id="edit">🎨 Il mio eroe</button></div><div id="qv"></div></div></div><div class="ans" id="ans"></div></div>
+<div class="overlay" id="cfg" style="display:none;background:rgba(255,236,179,.98)"><h2>Crea il tuo supereroe!</h2><svg id="prev" viewBox="0 0 100 140"></svg><input id="hn" maxlength="22"><div style="font-weight:800;color:#5d4037">Colore del costume</div><div class="sw" id="cols"></div><div class="sw" id="hair"></div><button class="play" id="ok">✔ PRONTO!</button></div>
+<script>
+(function(){
+
+  var COLS = [["verde", "#43a047", "#fdd835"], ["viola", "#8e24aa", "#ffb300"], ["arancione", "#fb8c00", "#00897b"], ["rosa", "#ec407a", "#7e57c2"], ["azzurro", "#29b6f6", "#fdd835"]];
+  var FRIENDS = [["🐱", "il gattino"], ["🐶", "il cagnolino"], ["🐥", "il pulcino"], ["🪁", "l'aquilone"], ["🎈", "il palloncino"], ["🧸", "l'orsetto"], ["🐰", "il coniglietto"], ["🐢", "la tartarughina"], ["🦜", "il pappagallo"], ["🐹", "il criceto"]];
+  var me = G.load("eroe", { n: "Super Gentile", c: 0, h: 0 }), saved = G.load("eroe-salvati", { n: 0 }).n, friend = null, age = G.age();
+  function heroSVG(o){
+    var c = COLS[o.c] || COLS[0], suit = c[1], cape = c[2], s = "";
+    s += '<path class="cape" d="M28 36 Q14 80 10 118 Q50 128 90 118 Q86 80 72 36 Z" fill="' + cape + '" stroke="rgba(0,0,0,.18)" stroke-width="2"/>';
+    s += '<g class="fire"><path d="M34 122 Q38 140 42 122 Z" fill="#ff7043"/><path d="M36 122 Q38 134 40 122 Z" fill="#ffee58"/><path d="M58 122 Q62 140 66 122 Z" fill="#ff7043"/><path d="M60 122 Q62 134 64 122 Z" fill="#ffee58"/></g>';
+    s += '<rect x="33" y="84" width="12" height="28" rx="5" fill="' + suit + '"/><rect x="55" y="84" width="12" height="28" rx="5" fill="' + suit + '"/>';
+    s += '<rect x="30" y="106" width="17" height="16" rx="6" fill="#78909c"/><rect x="53" y="106" width="17" height="16" rx="6" fill="#78909c"/><rect x="30" y="117" width="17" height="5" rx="2" fill="#455a64"/><rect x="53" y="117" width="17" height="5" rx="2" fill="#455a64"/>';
+    s += '<rect x="30" y="42" width="40" height="46" rx="14" fill="' + suit + '" stroke="rgba(0,0,0,.15)" stroke-width="2"/>';
+    s += '<rect x="30" y="78" width="40" height="7" rx="3" fill="' + cape + '"/>';
+    s += '<circle cx="50" cy="60" r="11" fill="#fff"/><path d="M50 52 L52.4 57.6 L58.5 58 L53.8 61.8 L55.3 67.8 L50 64.5 L44.7 67.8 L46.2 61.8 L41.5 58 L47.6 57.6 Z" fill="' + cape + '" stroke="rgba(0,0,0,.2)" stroke-width="1"/>';
+    s += '<path d="M31 48 Q16 40 14 24" stroke="' + suit + '" stroke-width="10" stroke-linecap="round" fill="none"/><circle cx="14" cy="22" r="6" fill="#ffcc80"/>';
+    s += '<path d="M69 50 Q80 62 82 74" stroke="' + suit + '" stroke-width="10" stroke-linecap="round" fill="none"/><circle cx="82" cy="76" r="6" fill="#ffcc80"/>';
+    if (o.h === 1) s += '<path d="M30 22 Q26 44 32 50 L38 30 Z M70 22 Q74 44 68 50 L62 30 Z" fill="#6d4c41"/>';
+    s += '<circle cx="50" cy="24" r="17" fill="#ffcc80"/>';
+    s += '<path d="M33 22 Q34 6 50 6 Q66 6 67 22 Q58 14 50 15 Q42 14 33 22 Z" fill="#6d4c41"/>';
+    s += '<circle cx="44" cy="24" r="2.6" fill="#37474f"/><circle cx="56" cy="24" r="2.6" fill="#37474f"/><path d="M43 31 Q50 37 57 31" stroke="#c62828" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="39" cy="30" r="2.5" fill="#ff8a80" opacity=".6"/><circle cx="61" cy="30" r="2.5" fill="#ff8a80" opacity=".6"/>';
+    return s;
+  }
+  function drawHero(){ G.$("hero").innerHTML = heroSVG(me); G.$("prev").innerHTML = heroSVG(me); G.$("nameTag").textContent = "🦸 " + me.n; }
+  var city = G.$("city"), hero = G.$("hero"), roofs = [], jumpEnd = 0;
+  function bgCity(){ var sky = city.querySelector(".sky"); sky.innerHTML = ""; for (var i = 0; i < 9; i++) { var d = document.createElement("div"); d.className = "bg"; d.style.left = (i * 12 - 4) + "%"; d.style.width = (8 + G.rnd(6)) + "%"; d.style.height = (90 + G.rnd(80)) + "px"; sky.appendChild(d); } var sun = document.createElement("div"); sun.style.cssText = "position:absolute;right:16%;top:16px;width:40px;height:40px;border-radius:50%;background:#ffee58;box-shadow:0 0 24px #fff59d"; sky.appendChild(sun); }
+  var RC = ["#5c6bc0", "#8d6e63", "#26a69a", "#ef6c00", "#7e57c2", "#546e7a"];
+  function roof(left, w, h){ var r = document.createElement("div"); r.className = "roof"; r.style.left = left + "%"; r.style.width = w + "%"; r.style.height = h + "px"; r.style.backgroundColor = G.pick(RC); r.innerHTML = '<div class="top"></div><div class="win"></div>'; city.appendChild(r); return { el: r, left: left, w: w, h: h }; }
+  function place(el, r, dx, ew, eh){ var W = city.clientWidth; el.style.left = (W * (r.left + r.w / 2) / 100 - ew / 2 + (dx || 0)) + "px"; el.style.top = (city.clientHeight - r.h - eh - 6) + "px"; }
+  function newScene(){
+    roofs.forEach(function(r){ r.el.remove(); }); roofs = [];
+    var a = roof(2, 30, 70 + G.rnd(40)), b = roof(64, 32, 60 + G.rnd(70)); roofs = [a, b];
+    place(hero, a, 0, 74, 104); hero.style.transform = "";
+    friend = G.pick(FRIENDS.filter(function(f){ return f !== friend; })); var fe = G.$("friend"); fe.textContent = friend[0]; fe.style.display = ""; place(fe, b, 6, 46, 52);
+  }
+  function jump(){
+    var b = roofs[1], W = city.clientWidth, x0 = parseFloat(hero.style.left), y0 = parseFloat(hero.style.top), x1 = W * (b.left + b.w / 2) / 100 - 37 - 22, y1 = city.clientHeight - b.h - 110, top = Math.min(y0, y1) - 70;
+    jumpEnd = Date.now() + 1900; saved++; G.save("eroe-salvati", { n: saved }); hero.classList.add("fly"); G.tone(300, 0.5, "sawtooth", 600, 0.12);
+    hero.animate([{ left: x0 + "px", top: y0 + "px", transform: "rotate(0)" }, { left: (x0 + x1) / 2 + "px", top: top + "px", transform: "rotate(18deg)" }, { left: x1 + "px", top: y1 + "px", transform: "rotate(0)" }], { duration: 1100, easing: "ease-in-out", fill: "forwards" }).onfinish = function(){
+      hero.classList.remove("fly"); var fe = G.$("friend"); fe.animate([{ transform: "scale(1)" }, { transform: "scale(1.6)" }, { transform: "scale(0)" }], { duration: 700, fill: "forwards" });
+      G.$("saved").textContent = "⭐ " + saved; G.tone(1046, 0.2, "triangle", 0, 0.15); };
+  }
+  var game = new G.Game({ key: "supereroe", levels: 3, round: function(){ var w = jumpEnd - Date.now(); if (w > 0) return setTimeout(game.opt.round, w); 
+    newScene(); G.$("friend").getAnimations().forEach(function(a){ if (a.effect.getKeyframes().length === 3) a.cancel(); });
+    hero.getAnimations().forEach(function(a){ a.cancel(); });
+    var r = G.ageQ(age); G.$("qv").innerHTML = r.vis || "";
+    game.choice(G.$("ans"), r.items, r.ok, function(){ return G.bravo() + r.okMsg + " " + me.n + " ha salvato " + friend[1] + "!"; }, function(){ hero.classList.remove("wob"); void hero.offsetWidth; hero.classList.add("wob"); return "Oh no, il razzo non parte! Riprova!"; }, "salva", jump);
+    var intro = (Math.random() < 0.5 ? "Aiuto! " : "Presto, " + me.n + "! ") + G.cap(friend[1]) + " è sul tetto e ha bisogno di te! Per volare rispondi: ";
+    game.ask(r.text, intro + r.text);
+  } });
+  function openCfg(first){
+    G.$("hn").value = me.n; G.$("cfg").style.display = "flex"; drawHero();
+    G.$("cols").innerHTML = COLS.map(function(c, i){ return '<button data-i="' + i + '" class="' + (i === me.c ? "on" : "") + '" style="background:linear-gradient(135deg,' + c[1] + ' 55%,' + c[2] + ' 55%)"></button>'; }).join("");
+    G.$("hair").innerHTML = '<button class="hb ' + (me.h === 0 ? "on" : "") + '" data-h="0">💇 Capelli corti</button><button class="hb ' + (me.h === 1 ? "on" : "") + '" data-h="1">💁 Capelli lunghi</button>';
+    G.$("cols").querySelectorAll("button").forEach(function(b){ b.onclick = function(){ me.c = +b.dataset.i; openCfg(first); G.tone(700, 0.08); }; });
+    G.$("hair").querySelectorAll("button").forEach(function(b){ b.onclick = function(){ me.h = +b.dataset.h; openCfg(first); G.tone(700, 0.08); }; });
+    G.$("ok").onclick = function(){ me.n = (G.$("hn").value.trim() || "Super Gentile").slice(0, 22); G.save("eroe", me); G.$("cfg").style.display = "none"; drawHero(); G.audio(); G.say("Ecco " + me.n + "! Pronto a salvare la città!", function(){ if (first) game.next(); }); };
+  }
+  G.$("hn").oninput = function(){ me.n = G.$("hn").value; };
+  G.$("edit").onclick = function(){ openCfg(false); };
+  bgCity(); drawHero(); G.$("saved").textContent = "⭐ " + saved;
+  window.addEventListener("resize", function(){ if (roofs.length && !hero.classList.contains("fly")) { place(hero, roofs[0], 0, 74, 104); place(G.$("friend"), roofs[1], 6, 46, 52); } });
+  G.start({ emoji: "🦸", title: "Super Gentile", text: "Rispondi alle domande per volare di tetto in tetto e salvare gli amici della città!", bg: "rgba(255,213,79,.97)", go: function(){ if (!G.load("eroe", null)) openCfg(true); else game.next(); } });
+
+})();
+</script>
+</body></html>
