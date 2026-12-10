@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>Il dottore delle ecografie</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:#0b0f14}
+  .wrap{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 64px) 8px 16px;color:#cfe;font-family:system-ui;overflow:auto}
+  #modes{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}#modes button{border:0;border-radius:14px;padding:7px 10px;font:800 .9rem system-ui;background:#1c2630;color:#9fe}#modes button.on{background:#9fe;color:#0b0f14}
+  #q{color:#fff!important;font-size:1.3rem!important}
+  .screen{position:relative;border-radius:18px;overflow:hidden;background:#000;border:3px solid #263238}
+  #heart{position:absolute;right:10px;bottom:8px;font-size:1.8rem;opacity:.85}#heart.pump{animation:pump .3s}@keyframes pump{50%{transform:scale(1.35)}}
+  .pb{width:min(80vw,360px);height:8px;background:#1c2630;border-radius:4px;overflow:hidden}#bar{height:100%;width:0;background:#9fe;transition:width .1s}
+  #res{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:120px}.qt{font:900 1.3rem system-ui;color:#fff;text-align:center}
+  .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.opt{width:84px;height:84px;border:0;border-radius:20px;background:#fff;font-size:2.8rem}.opt.num{font:900 2rem system-ui;color:#0b0f14}
+  .opt.ok{background:#66bb6a}.opt.no{opacity:.35}.btn2{border:0;border-radius:14px;padding:10px 14px;font:800 1rem system-ui;background:#9fe;color:#0b0f14}
+  video{display:none}
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="wrap"><div id="modes"></div><div id="q"></div><div class="screen"><canvas id="eco"></canvas><div id="heart">💓</div></div><div class="pb"><div id="bar"></div></div><div id="res"></div></div><video id="vid" playsinline muted autoplay></video>
+<script>
+(function(){
+
+  var MODES = {
+    bebe: { t: "👶 Il pancione", say: "Appoggia il telefono sul pancione e muovilo piano piano: vediamo il bebè!", items: [["👶", "il bebè", 140]] },
+    peluche: { t: "🧸 Cosa ha mangiato il peluche?", say: "Appoggia il telefono sulla pancia del peluche e scopri cosa ha mangiato!", items: [["🍎", "una mela"], ["🍌", "una banana"], ["🍕", "una pizza"], ["🦴", "un osso"], ["🍪", "un biscotto"], ["🥕", "una carota"], ["⭐", "una stella"], ["🔑", "una chiave"], ["🐟", "un pesciolino"], ["🍩", "una ciambella"]] },
+    corpo: { t: "🫀 Dentro il corpo", say: "Appoggia il telefono sul corpo e scopri cosa c'è dentro!", items: [["🫀", "il cuore", "batte e manda il sangue in tutto il corpo"], ["🫁", "i polmoni", "si riempiono d'aria quando respiri"], ["🧠", "il cervello", "serve per pensare e ricordare"], ["🦴", "le ossa", "tengono dritto il corpo"], ["🦷", "i denti", "servono per masticare"]] }
+  };
+  var mode = "bebe", video = G.$("vid"), cv = G.$("eco"), cx = cv.getContext("2d"), off = document.createElement("canvas"), ox = off.getContext("2d", { willReadFrequently: true });
+  var stream = null, raf = null, found = null, reveal = 0, scan = 0, beatT = 0, bpm = 0, lastBeat = 0, moved = 0, hb = null, cam = true, busy = false;
+  function size(){ var w = Math.min(innerWidth * 0.96, 520), h = Math.min(innerHeight * 0.52, w * 0.85), dpr = devicePixelRatio || 1; cv.style.width = w + "px"; cv.style.height = h + "px"; cv.width = w * dpr; cv.height = h * dpr; off.width = 160; off.height = Math.round(160 * h / w); }
+  function beat(){ var ac = G.audio(); if (!ac) return; var t = ac.currentTime; [0, 0.16].forEach(function(d, k){ var o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(k ? 70 : 90, t + d); o.frequency.exponentialRampToValueAtTime(40, t + d + 0.12); g.gain.setValueAtTime(k ? 0.35 : 0.6, t + d); g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.14); o.connect(g); g.connect(ac.destination); o.start(t + d); o.stop(t + d + 0.16); }); }
+  function frame(){
+    raf = requestAnimationFrame(frame); var W = cv.width, H = cv.height, ow = off.width, oh = off.height;
+    // immagine della fotocamera trasformata in "ecografia": bianco e nero, contrasto, granuli
+    if (cam && video.videoWidth) { ox.drawImage(video, 0, 0, ow, oh); } else { ox.fillStyle = "#333"; ox.fillRect(0, 0, ow, oh); }
+    var id = ox.getImageData(0, 0, ow, oh), d = id.data, t = performance.now() / 1000;
+    for (var i = 0; i < d.length; i += 4) { var y = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255; y = Math.pow(1 - y, 1.6) * 0.55 + Math.random() * 0.35 * (Math.random() < 0.5 ? 1 : 0.3); var v = Math.max(0, Math.min(255, y * 255)); d[i] = d[i + 1] = d[i + 2] = v; }
+    ox.putImageData(id, 0, 0);
+    if (found && reveal > 0) { ox.save(); ox.globalAlpha = Math.min(0.9, reveal); ox.filter = "grayscale(1) brightness(1.7) contrast(1.2) blur(1.2px)"; var fs = oh * (mode === "bebe" ? 0.62 : 0.5), wob = Math.sin(t * 1.5) * 2; ox.font = fs + "px system-ui"; ox.textAlign = "center"; ox.textBaseline = "middle"; ox.fillText(found[0], ow / 2 + wob, oh * 0.58); ox.restore(); }
+    cx.clearRect(0, 0, W, H); cx.save(); cx.beginPath(); cx.moveTo(W / 2, H * 0.04); cx.arc(W / 2, H * 0.04, H * 0.98, Math.PI * 0.27, Math.PI * 0.73); cx.closePath(); cx.clip();
+    cx.imageSmoothingEnabled = true; cx.filter = "blur(.6px)"; cx.drawImage(off, 0, 0, W, H); cx.filter = "none";
+    var g = cx.createRadialGradient(W / 2, 0, H * 0.1, W / 2, 0, H); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.55)"); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    scan = (scan + 0.012) % 1; var sa = Math.PI * (0.27 + 0.46 * scan); cx.strokeStyle = "rgba(255,255,255,.12)"; cx.lineWidth = 6; cx.beginPath(); cx.moveTo(W / 2, H * 0.04); cx.lineTo(W / 2 + Math.cos(sa) * H, H * 0.04 + Math.sin(sa) * H); cx.stroke(); cx.restore();
+    cx.fillStyle = "#9fe"; cx.font = (W / 34) + "px monospace"; cx.fillText("GENTILE ECO 4D", W * 0.03, H * 0.06); cx.fillText(new Date().toLocaleTimeString("it-IT"), W * 0.03, H * 0.11);
+    if (bpm) { cx.fillStyle = "#f66"; cx.fillText("♥ " + bpm + " bpm", W * 0.75, H * 0.06); }
+    for (var k = 0; k < 5; k++) { cx.fillStyle = "rgba(160,255,240,.5)"; cx.fillRect(W * 0.95, H * (0.25 + k * 0.12), W * 0.02, 2); }
+    if (found && reveal < 1) reveal += 0.01; if (bpm && t - lastBeat > 60 / bpm) { lastBeat = t; beat(); G.$("heart").classList.remove("pump"); void G.$("heart").offsetWidth; G.$("heart").classList.add("pump"); }
+  }
+  function startScan(){
+    if (busy) return; busy = true; found = null; reveal = 0; bpm = 0; var m = MODES[mode]; G.$("res").innerHTML = ""; G.$("q").textContent = "Cerco... muovi piano piano 🔍"; G.say(m.say);
+    var t0 = Date.now(); G.$("bar").style.width = "0%";
+    var iv = setInterval(function(){ var p = Math.min(1, (Date.now() - t0) / 5500 + moved * 0.004); G.$("bar").style.width = p * 100 + "%"; if (p >= 1) { clearInterval(iv); show(); } }, 100);
+  }
+  function show(){
+    var m = MODES[mode]; found = G.pick(m.items); reveal = 0.05; G.tone(880, 0.15, "sine", 0, 0.15);
+    if (mode === "bebe") { bpm = 130 + G.rnd(25); G.$("q").textContent = "Eccolo! Senti il cuoricino?"; G.say("Eccolo! Guarda, è il bebè! Senti il suo cuoricino che batte veloce veloce?", quizBeats); }
+    else if (mode === "peluche") { bpm = 0; G.$("q").textContent = "Cosa vedi nella pancia? 🤔"; setTimeout(function(){ ask("Cosa ha mangiato il peluche?", m.items, function(){ return "Ha mangiato " + found[1] + "! Che golos" + "o!"; }); }, 2500); }
+    else { bpm = found[0] === "🫀" ? 75 : 0; G.$("q").textContent = "Che cosa vediamo? 🤔"; setTimeout(function(){ ask("Che cosa vediamo dentro il corpo?", m.items, function(){ var pl = /^(i|le|gli) /.test(found[1]); return (pl ? "Sono " : "È ") + found[1] + "! " + G.cap(found[1]) + " " + found[2] + "."; }); }, 2500); }
+  }
+  function ask(qt, items, okf){
+    var opts = G.opts(items, found, Math.min(3, items.length)), a = G.$("res"); a.innerHTML = '<div class="qt">' + qt + '</div><div class="row"></div>'; var r = a.querySelector(".row"); G.say(qt);
+    opts.forEach(function(it){ var b = document.createElement("button"); b.className = "opt"; b.textContent = it[0]; b.onclick = function(){ if (it === found) { b.classList.add("ok"); G.yay(); G.log("ecografia", true, mode); G.say(G.bravo() + okf(), function(){ busy = false; done(); }); } else { b.classList.add("no"); G.boo(); G.log("ecografia", false, mode); G.say("No, guarda meglio! Non è " + it[1] + "."); } }; r.appendChild(b); });
+  }
+  function quizBeats(){
+    var n = 3 + G.rnd(4), k = 0, saved = bpm; bpm = 0; G.say("Contiamo i battiti insieme! Ascolta bene.", function(){ (function b(){ if (k >= n) { bpm = saved;
+      var a = G.$("res"); a.innerHTML = '<div class="qt">Quanti battiti hai sentito?</div><div class="row"></div>'; var r = a.querySelector(".row"); G.say("Quanti battiti hai sentito?");
+      G.opts([n - 1, n + 1, n + 2].filter(function(x){ return x > 0; }), n, 3).forEach(function(v){ var x = document.createElement("button"); x.className = "opt num"; x.textContent = v; x.onclick = function(){ if (v === n) { x.classList.add("ok"); G.yay(); G.log("ecografia", true, "battiti"); G.say(G.bravo() + "Erano " + G.NUM[n] + " battiti! Il cuore del bebè batte più veloce del nostro.", function(){ busy = false; done(); }); } else { x.classList.add("no"); G.boo(); G.say("No, riprova!"); } }; r.appendChild(x); });
+      return; } k++; beat(); G.$("heart").classList.remove("pump"); void G.$("heart").offsetWidth; G.$("heart").classList.add("pump"); setTimeout(b, 900); })(); }); }
+  function done(){ G.$("res").innerHTML = '<div class="row"><button class="btn2" id="again">🔄 Un\'altra</button><button class="btn2" id="snap">📸 Stampa l\'ecografia</button></div>'; G.$("again").onclick = startScan;
+    G.$("snap").onclick = function(){ cv.toBlob(function(b){ var f = new File([b], "ecografia.png", { type: "image/png" }); if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: "La mia ecografia" }).catch(function(){}); else { var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "ecografia.png"; a.click(); } }); G.tone(1600, 0.05, "square", 0, 0.2); }; }
+  G.$("modes").innerHTML = Object.keys(MODES).map(function(k){ return '<button data-m="' + k + '" class="' + (k === mode ? "on" : "") + '">' + MODES[k].t + "</button>"; }).join("");
+  G.$("modes").querySelectorAll("button").forEach(function(b){ b.onclick = function(){ if (busy) return; mode = b.dataset.m; G.$("modes").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x === b); }); startScan(); }; });
+  G.$("stars").style.display = "none"; G.$("rep").onclick = function(){ G.say(MODES[mode].say); };
+  window.addEventListener("resize", size); size();
+  G.start({ emoji: "🩺", title: "Il dottore delle ecografie", text: "Fai il dottore! Appoggia il telefono sul pancione, sul peluche o sul corpo e guarda cosa c'è dentro.", bg: "rgba(11,15,20,.97)", go: function(){
+    G.keepAwake(); G.sensors({ motion: function(dv){ if (dv > 0.6 && dv < 6) moved++; } });
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false }).then(function(s){ stream = s; video.srcObject = s; video.play().catch(function(){}); }).catch(function(){ cam = false; });
+    else cam = false;
+    frame(); startScan(); } });
+
+})();
+</script>
+</body></html>
