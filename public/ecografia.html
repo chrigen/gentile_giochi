@@ -16,19 +16,62 @@
   .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.opt{width:84px;height:84px;border:0;border-radius:20px;background:#fff;font-size:2.8rem}.opt.num{font:900 2rem system-ui;color:#0b0f14}
   .opt.ok{background:#66bb6a}.opt.no{opacity:.35}.btn2{border:0;border-radius:14px;padding:10px 14px;font:800 1rem system-ui;background:#9fe;color:#0b0f14}
   video{display:none}
+  .opt.sm{width:64px;height:64px;font-size:2.2rem}.btn2.ghost{background:transparent;color:#5f8f8a;border:1px solid #1c3a3a;font-size:.8rem;margin-top:6px}
 </style></head><body>
 <div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
-<div class="wrap"><div id="modes"></div><div id="q"></div><div class="screen"><canvas id="eco"></canvas><div id="heart">💓</div></div><div class="pb"><div id="bar"></div></div><div id="res"></div></div><video id="vid" playsinline muted autoplay></video>
+<div class="wrap"><div id="modes"></div><div id="q"></div><div class="screen"><canvas id="eco"></canvas><div id="heart">💓</div></div><div class="pb"><div id="bar"></div></div><div id="res"></div><button class="btn2 ghost" id="pp">🎛️ Genitori: scegli chi appare</button></div><div class="overlay" id="pickO" style="display:none;background:rgba(11,15,20,.97)"><h2 style="color:#9fe">Chi appare nella pancia?</h2><div class="row"></div><div style="color:#9fe">🎲 = a sorpresa</div></div><video id="vid" playsinline muted autoplay></video>
 <script>
 (function(){
 
   var MODES = {
+    golosone: { t: "🐛 Chi c'è nella pancia?", say: "Appoggia il telefono sulla pancia e muovilo piano piano. Vediamo chi c'è dentro!", items: [] },
     bebe: { t: "👶 Il pancione", say: "Appoggia il telefono sul pancione e muovilo piano piano: vediamo il bebè!", items: [["👶", "il bebè", 140]] },
     peluche: { t: "🧸 Cosa ha mangiato il peluche?", say: "Appoggia il telefono sulla pancia del peluche e scopri cosa ha mangiato!", items: [["🍎", "una mela"], ["🍌", "una banana"], ["🍕", "una pizza"], ["🦴", "un osso"], ["🍪", "un biscotto"], ["🥕", "una carota"], ["⭐", "una stella"], ["🔑", "una chiave"], ["🐟", "un pesciolino"], ["🍩", "una ciambella"]] },
     corpo: { t: "🫀 Dentro il corpo", say: "Appoggia il telefono sul corpo e scopri cosa c'è dentro!", items: [["🫀", "il cuore", "batte e manda il sangue in tutto il corpo"], ["🫁", "i polmoni", "si riempiono d'aria quando respiri"], ["🧠", "il cervello", "serve per pensare e ricordare"], ["🦴", "le ossa", "tengono dritto il corpo"], ["🦷", "i denti", "servono per masticare"]] }
   };
-  var mode = "bebe", video = G.$("vid"), cv = G.$("eco"), cx = cv.getContext("2d"), off = document.createElement("canvas"), ox = off.getContext("2d", { willReadFrequently: true });
+  var mode = "golosone", video = G.$("vid"), cv = G.$("eco"), cx = cv.getContext("2d"), off = document.createElement("canvas"), ox = off.getContext("2d", { willReadFrequently: true });
   var stream = null, raf = null, found = null, reveal = 0, scan = 0, beatT = 0, bpm = 0, lastBeat = 0, moved = 0, hb = null, cam = true, busy = false;
+  var run = 0, _st = window.setTimeout, _si = window.setInterval, ivs = [];
+  function setTimeout(f, d){ var r = run; return _st(function(){ if (r === run) f(); }, d); }
+  function setInterval(f, d){ var r = run, id = _si(function(){ if (r === run) f(); else clearInterval(id); }, d); return id; }
+  function say(t, cb){ var r = run; return G.say(t, cb && function(){ if (r === run) cb(); }); }
+  // ---- "chi c'è nella pancia": creature animate in stile ecografia ----
+  var CRE = [["bruco", "un bruco golosone", "m", "una bella farfalla", "🦋"], ["pesce", "un pesciolino affamato", "e", "", "🐟"], ["rana", "un ranocchio saltellante", "e", "", "🐸"], ["dino", "un piccolo dinosauro", "e", "", "🦕"], ["polpo", "un polipetto", "e", "", "🐙"], ["lumaca", "una lumachina", "e", "", "🐌"], ["topo", "un topolino", "e", "", "🐭"]];
+  var JUNK = ["🍭", "🍬", "🍩", "🍟", "🧁", "🍫"], HEALTHY = [["🍎", "la mela"], ["🥦", "il broccolo"], ["🥕", "la carota"], ["🍌", "la banana"], ["🥛", "il latte"], ["🍐", "la pera"], ["🫐", "i mirtilli"], ["💧", "l'acqua"]];
+  var cre = null, creX = 0.5, creY = 0.6, fed = 0, leaving = 0, floats = [], pick = (G.load("eco-pick", { c: "" }).c || "");
+  function drawCreature(c, w, h, t){
+    var x = creX * w + Math.sin(t * 0.9) * w * 0.12, y = creY * h + Math.cos(t * 0.7) * h * 0.06 - leaving * h * 0.8;
+    c.save(); c.globalAlpha = Math.min(0.95, reveal); c.fillStyle = "#e8e8e8"; c.strokeStyle = "#fff";
+    if (cre[0] === "bruco" && leaving < 0.3) { var n = 7, r = h * 0.075; for (var i = n - 1; i >= 0; i--) { var px = x - i * r * 1.25, py = y + Math.sin(t * 5 - i * 0.9) * r * 0.55; c.beginPath(); c.arc(px, py, r * (i === 0 ? 1.15 : 1 - i * 0.04), 0, 7); c.fill(); }
+      c.fillStyle = "#222"; c.beginPath(); c.arc(x + r * 0.35, y - r * 0.3 + Math.sin(t * 5) * r * 0.55, r * 0.22, 0, 7); c.fill(); c.beginPath(); c.arc(x + r * 0.35, y + r * 0.25 + Math.sin(t * 5) * r * 0.55, r * 0.2, 0, 7); c.fill();
+      c.strokeStyle = "#ddd"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + r * 0.6, y - r * 0.8); c.lineTo(x + r * 1.1, y - r * 1.6); c.moveTo(x + r * 0.2, y - r * 0.9); c.lineTo(x + r * 0.4, y - r * 1.8); c.stroke(); }
+    else { c.filter = "grayscale(1) brightness(1.8) blur(.8px)"; c.font = h * 0.36 + "px system-ui"; c.textAlign = "center"; c.textBaseline = "middle"; c.translate(x, y); c.rotate(Math.sin(t * 3) * 0.25); c.scale(1 + Math.sin(t * 4) * 0.06, 1 - Math.sin(t * 4) * 0.06); c.fillText(leaving > 0.3 && cre[4] ? cre[4] : cre[4], 0, 0); }
+    c.restore();
+    floats.forEach(function(f, i){ c.save(); c.globalAlpha = 0.75 * Math.min(1, reveal); c.filter = "grayscale(1) brightness(1.6) blur(.6px)"; c.font = h * 0.16 + "px system-ui"; c.textAlign = "center"; c.fillText(f.e, f.x * w + Math.sin(t + i) * 4, f.y * h + Math.cos(t * 1.3 + i) * 4); c.restore(); });
+  }
+  function golosone(){
+    cre = pick ? CRE.filter(function(c){ return c[0] === pick; })[0] || G.pick(CRE) : G.pick(CRE); fed = 0; leaving = 0; creX = 0.55; creY = 0.6;
+    floats = G.shuffle(JUNK.slice()).slice(0, 3).map(function(e, i){ return { e: e, x: 0.25 + i * 0.25, y: 0.35 + (i % 2) * 0.12 }; });
+    found = ["", cre[1]]; reveal = 0.05; G.tone(660, 0.2, "sine", 0, 0.2);
+    G.$("q").textContent = "Oh oh! C'è " + cre[1] + "!";
+    say("Oh oh! Guarda! Nella pancia c'è " + cre[1] + "! Si sta mangiando tutte le caramelle e i dolcetti!", function(){ setTimeout(feed, 300); });
+  }
+  function feed(){
+    var a = G.$("res"), opts = G.shuffle(G.shuffle(HEALTHY.slice()).slice(0, 3).map(function(h){ return [h[0], h[1], 1]; }).concat(G.shuffle(JUNK.slice()).slice(0, 3).map(function(e){ return [e, "", 0]; })));
+    a.innerHTML = '<div class="qt">Dagli i cibi sani! (' + fed + '/3)</div><div class="row"></div>'; var r = a.querySelector(".row");
+    say("Per farl" + (cre[2] === "f" ? "o" : "o") + " uscire felice dalla pancia, dagli tre cibi sani!");
+    opts.forEach(function(o){ var b = document.createElement("button"); b.className = "opt sm"; b.textContent = o[0]; b.onclick = function(){ if (b.disabled) return; b.disabled = true;
+      if (o[2]) { b.classList.add("ok"); fed++; G.yay(); floats.pop(); a.querySelector(".qt").textContent = "Dagli i cibi sani! (" + fed + "/3)"; G.log("ecografia", true, "sano");
+        if (fed >= 3) { leave(); } else say(G.pick(["Gnam! ", "Buono! ", "Sì! "]) + G.cap(o[1]) + " fa bene!"); }
+      else { b.classList.add("no"); G.boo(); G.log("ecografia", false, "dolce"); floats.push({ e: o[0], x: 0.2 + Math.random() * 0.6, y: 0.3 + Math.random() * 0.4 }); say("No! I dolci li mangiamo solo ogni tanto. Scegli un cibo sano!"); } }; r.appendChild(b); });
+  }
+  function leave(){
+    var a = G.$("res"); a.innerHTML = ""; floats = []; var t0 = performance.now(), butterfly = cre[0] === "bruco";
+    say(butterfly ? "Il bruco ha mangiato cibi sani ed è diventato una farfalla! Ciao ciao farfalla!" : G.cap(cre[1]) + " ha mangiato bene ed esce felice a giocare! Ciao ciao!", function(){ G.$("q").textContent = "La pancia è pulita! ✨"; G.confetti(); say(G.bravo() + "Ricorda: frutta, verdura e acqua fanno bene alla pancia!", function(){ busy = false; done(); }); });
+    var iv = setInterval(function(){ leaving = Math.min(1.2, (performance.now() - t0) / 3000); if (leaving >= 1.2) clearInterval(iv); }, 50);
+  }
+  function parentPick(){ G.parents(function(){ var o = G.$("pickO"); o.style.display = "flex"; o.querySelector(".row").innerHTML = '<button class="opt sm" data-c="">🎲</button>' + CRE.map(function(c){ return '<button class="opt sm" data-c="' + c[0] + '">' + c[4].replace("🦋", "🐛") + "</button>"; }).join("");
+    o.querySelectorAll("button[data-c]").forEach(function(b){ b.classList.toggle("ok", b.dataset.c === pick); b.onclick = function(){ pick = b.dataset.c; G.save("eco-pick", { c: pick }); o.style.display = "none"; }; }); }); }
   function size(){ var w = Math.min(innerWidth * 0.96, 520), h = Math.min(innerHeight * 0.52, w * 0.85), dpr = devicePixelRatio || 1; cv.style.width = w + "px"; cv.style.height = h + "px"; cv.width = w * dpr; cv.height = h * dpr; off.width = 160; off.height = Math.round(160 * h / w); }
   function beat(){ var ac = G.audio(); if (!ac) return; var t = ac.currentTime; [0, 0.16].forEach(function(d, k){ var o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(k ? 70 : 90, t + d); o.frequency.exponentialRampToValueAtTime(40, t + d + 0.12); g.gain.setValueAtTime(k ? 0.35 : 0.6, t + d); g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.14); o.connect(g); g.connect(ac.destination); o.start(t + d); o.stop(t + d + 0.16); }); }
   function frame(){
@@ -38,7 +81,8 @@
     var id = ox.getImageData(0, 0, ow, oh), d = id.data, t = performance.now() / 1000;
     for (var i = 0; i < d.length; i += 4) { var y = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255; y = Math.pow(1 - y, 1.6) * 0.55 + Math.random() * 0.35 * (Math.random() < 0.5 ? 1 : 0.3); var v = Math.max(0, Math.min(255, y * 255)); d[i] = d[i + 1] = d[i + 2] = v; }
     ox.putImageData(id, 0, 0);
-    if (found && reveal > 0) { ox.save(); ox.globalAlpha = Math.min(0.9, reveal); ox.filter = "grayscale(1) brightness(1.7) contrast(1.2) blur(1.2px)"; var fs = oh * (mode === "bebe" ? 0.62 : 0.5), wob = Math.sin(t * 1.5) * 2; ox.font = fs + "px system-ui"; ox.textAlign = "center"; ox.textBaseline = "middle"; ox.fillText(found[0], ow / 2 + wob, oh * 0.58); ox.restore(); }
+    if (mode === "golosone" && cre && reveal > 0) drawCreature(ox, ow, oh, t);
+    else if (found && reveal > 0) { ox.save(); ox.globalAlpha = Math.min(0.9, reveal); ox.filter = "grayscale(1) brightness(1.7) contrast(1.2) blur(1.2px)"; var fs = oh * (mode === "bebe" ? 0.62 : 0.5), wob = Math.sin(t * 1.5) * 2; ox.font = fs + "px system-ui"; ox.textAlign = "center"; ox.textBaseline = "middle"; ox.fillText(found[0], ow / 2 + wob, oh * 0.58); ox.restore(); }
     cx.clearRect(0, 0, W, H); cx.save(); cx.beginPath(); cx.moveTo(W / 2, H * 0.04); cx.arc(W / 2, H * 0.04, H * 0.98, Math.PI * 0.27, Math.PI * 0.73); cx.closePath(); cx.clip();
     cx.imageSmoothingEnabled = true; cx.filter = "blur(.6px)"; cx.drawImage(off, 0, 0, W, H); cx.filter = "none";
     var g = cx.createRadialGradient(W / 2, 0, H * 0.1, W / 2, 0, H); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.55)"); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
@@ -49,30 +93,32 @@
     if (found && reveal < 1) reveal += 0.01; if (bpm && t - lastBeat > 60 / bpm) { lastBeat = t; beat(); G.$("heart").classList.remove("pump"); void G.$("heart").offsetWidth; G.$("heart").classList.add("pump"); }
   }
   function startScan(){
-    if (busy) return; busy = true; found = null; reveal = 0; bpm = 0; var m = MODES[mode]; G.$("res").innerHTML = ""; G.$("q").textContent = "Cerco... muovi piano piano 🔍"; G.say(m.say);
+    if (busy) return; busy = true; found = null; reveal = 0; bpm = 0; var m = MODES[mode]; G.$("res").innerHTML = ""; G.$("q").textContent = "Cerco... muovi piano piano 🔍"; say(m.say);
     var t0 = Date.now(); G.$("bar").style.width = "0%";
     var iv = setInterval(function(){ var p = Math.min(1, (Date.now() - t0) / 5500 + moved * 0.004); G.$("bar").style.width = p * 100 + "%"; if (p >= 1) { clearInterval(iv); show(); } }, 100);
   }
   function show(){
+    if (mode === "golosone") return golosone();
     var m = MODES[mode]; found = G.pick(m.items); reveal = 0.05; G.tone(880, 0.15, "sine", 0, 0.15);
-    if (mode === "bebe") { bpm = 130 + G.rnd(25); G.$("q").textContent = "Eccolo! Senti il cuoricino?"; G.say("Eccolo! Guarda, è il bebè! Senti il suo cuoricino che batte veloce veloce?", quizBeats); }
+    if (mode === "bebe") { bpm = 130 + G.rnd(25); G.$("q").textContent = "Eccolo! Senti il cuoricino?"; say("Eccolo! Guarda, è il bebè! Senti il suo cuoricino che batte veloce veloce?", quizBeats); }
     else if (mode === "peluche") { bpm = 0; G.$("q").textContent = "Cosa vedi nella pancia? 🤔"; setTimeout(function(){ ask("Cosa ha mangiato il peluche?", m.items, function(){ return "Ha mangiato " + found[1] + "! Che golos" + "o!"; }); }, 2500); }
     else { bpm = found[0] === "🫀" ? 75 : 0; G.$("q").textContent = "Che cosa vediamo? 🤔"; setTimeout(function(){ ask("Che cosa vediamo dentro il corpo?", m.items, function(){ var pl = /^(i|le|gli) /.test(found[1]); return (pl ? "Sono " : "È ") + found[1] + "! " + G.cap(found[1]) + " " + found[2] + "."; }); }, 2500); }
   }
   function ask(qt, items, okf){
-    var opts = G.opts(items, found, Math.min(3, items.length)), a = G.$("res"); a.innerHTML = '<div class="qt">' + qt + '</div><div class="row"></div>'; var r = a.querySelector(".row"); G.say(qt);
-    opts.forEach(function(it){ var b = document.createElement("button"); b.className = "opt"; b.textContent = it[0]; b.onclick = function(){ if (it === found) { b.classList.add("ok"); G.yay(); G.log("ecografia", true, mode); G.say(G.bravo() + okf(), function(){ busy = false; done(); }); } else { b.classList.add("no"); G.boo(); G.log("ecografia", false, mode); G.say("No, guarda meglio! Non è " + it[1] + "."); } }; r.appendChild(b); });
+    var opts = G.opts(items, found, Math.min(3, items.length)), a = G.$("res"); a.innerHTML = '<div class="qt">' + qt + '</div><div class="row"></div>'; var r = a.querySelector(".row"); say(qt);
+    opts.forEach(function(it){ var b = document.createElement("button"); b.className = "opt"; b.textContent = it[0]; b.onclick = function(){ if (it === found) { b.classList.add("ok"); G.yay(); G.log("ecografia", true, mode); say(G.bravo() + okf(), function(){ busy = false; done(); }); } else { b.classList.add("no"); G.boo(); G.log("ecografia", false, mode); say("No, guarda meglio! Non è " + it[1] + "."); } }; r.appendChild(b); });
   }
   function quizBeats(){
-    var n = 3 + G.rnd(4), k = 0, saved = bpm; bpm = 0; G.say("Contiamo i battiti insieme! Ascolta bene.", function(){ (function b(){ if (k >= n) { bpm = saved;
-      var a = G.$("res"); a.innerHTML = '<div class="qt">Quanti battiti hai sentito?</div><div class="row"></div>'; var r = a.querySelector(".row"); G.say("Quanti battiti hai sentito?");
-      G.opts([n - 1, n + 1, n + 2].filter(function(x){ return x > 0; }), n, 3).forEach(function(v){ var x = document.createElement("button"); x.className = "opt num"; x.textContent = v; x.onclick = function(){ if (v === n) { x.classList.add("ok"); G.yay(); G.log("ecografia", true, "battiti"); G.say(G.bravo() + "Erano " + G.NUM[n] + " battiti! Il cuore del bebè batte più veloce del nostro.", function(){ busy = false; done(); }); } else { x.classList.add("no"); G.boo(); G.say("No, riprova!"); } }; r.appendChild(x); });
+    var n = 3 + G.rnd(4), k = 0, saved = bpm; bpm = 0; say("Contiamo i battiti insieme! Ascolta bene.", function(){ (function b(){ if (k >= n) { bpm = saved;
+      var a = G.$("res"); a.innerHTML = '<div class="qt">Quanti battiti hai sentito?</div><div class="row"></div>'; var r = a.querySelector(".row"); say("Quanti battiti hai sentito?");
+      G.opts([n - 1, n + 1, n + 2].filter(function(x){ return x > 0; }), n, 3).forEach(function(v){ var x = document.createElement("button"); x.className = "opt num"; x.textContent = v; x.onclick = function(){ if (v === n) { x.classList.add("ok"); G.yay(); G.log("ecografia", true, "battiti"); say(G.bravo() + "Erano " + G.NUM[n] + " battiti! Il cuore del bebè batte più veloce del nostro.", function(){ busy = false; done(); }); } else { x.classList.add("no"); G.boo(); say("No, riprova!"); } }; r.appendChild(x); });
       return; } k++; beat(); G.$("heart").classList.remove("pump"); void G.$("heart").offsetWidth; G.$("heart").classList.add("pump"); setTimeout(b, 900); })(); }); }
   function done(){ G.$("res").innerHTML = '<div class="row"><button class="btn2" id="again">🔄 Un\'altra</button><button class="btn2" id="snap">📸 Stampa l\'ecografia</button></div>'; G.$("again").onclick = startScan;
     G.$("snap").onclick = function(){ cv.toBlob(function(b){ var f = new File([b], "ecografia.png", { type: "image/png" }); if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: "La mia ecografia" }).catch(function(){}); else { var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "ecografia.png"; a.click(); } }); G.tone(1600, 0.05, "square", 0, 0.2); }; }
   G.$("modes").innerHTML = Object.keys(MODES).map(function(k){ return '<button data-m="' + k + '" class="' + (k === mode ? "on" : "") + '">' + MODES[k].t + "</button>"; }).join("");
-  G.$("modes").querySelectorAll("button").forEach(function(b){ b.onclick = function(){ if (busy) return; mode = b.dataset.m; G.$("modes").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x === b); }); startScan(); }; });
-  G.$("stars").style.display = "none"; G.$("rep").onclick = function(){ G.say(MODES[mode].say); };
+  G.$("modes").querySelectorAll("button").forEach(function(b){ b.onclick = function(){ run++; busy = false; found = null; reveal = 0; bpm = 0; cre = null; floats = []; leaving = 0; try { speechSynthesis.cancel(); } catch(e){} mode = b.dataset.m; G.$("modes").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x === b); }); startScan(); }; });
+  G.$("pp").onclick = parentPick;
+  G.$("stars").style.display = "none"; G.$("rep").onclick = function(){ say(MODES[mode].say); };
   window.addEventListener("resize", size); size();
   G.start({ emoji: "🩺", title: "Il dottore delle ecografie", text: "Fai il dottore! Appoggia il telefono sul pancione, sul peluche o sul corpo e guarda cosa c'è dentro.", bg: "rgba(11,15,20,.97)", go: function(){
     G.keepAwake(); G.sensors({ motion: function(dv){ if (dv > 0.6 && dv < 6) moved++; } });
