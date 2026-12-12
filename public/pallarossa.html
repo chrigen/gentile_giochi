@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b0a24">
+<title>Segui la palla rossa</title>
+<link rel="stylesheet" href="/kit.css">
+<style>
+  body{background:#0b0a24}
+
+  .stage2{display:flex;flex-direction:column;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 66px) 8px 4px}
+  .stage2 #q{min-height:2.6em;display:flex;align-items:center;text-align:center;font-size:clamp(1.05rem,5vw,1.4rem)}
+  #q{color:#fff}
+  #tag{font:900 1.05rem system-ui;color:#fff;border:2px solid #6f6bd8;border-radius:22px;padding:7px 18px;background:rgba(20,18,50,.7)}
+  #tag b{color:#ff5a6e}
+  #cv{touch-action:none;border-radius:22px}
+
+</style></head><body>
+<div class="top"><a class="btn" href="/">🏠</a><div id="stars"></div><button class="btn" id="rep">🔊</button></div>
+<div class="stage2"><div id="q"></div><div id="tag">SEGUI LA PALLA <b>ROSSA</b></div><canvas id="cv"></canvas></div>
+<script>
+(function(){
+
+  var cv = G.$("cv"), cx = cv.getContext("2d"), LW = 300, LH = 500, S = 1, R = 14;
+  // sagoma: rettangoli + testa
+  var HEAD = { x: 150, y: 66, r: 44 };
+  var RECTS = [
+    { n: "collo", x0: 128, x1: 172, y0: 100, y1: 128 },
+    { n: "spalle", x0: 48, x1: 252, y0: 122, y1: 166 },
+    { n: "busto", x0: 96, x1: 204, y0: 122, y1: 304 },
+    { n: "braccioS", x0: 48, x1: 90, y0: 122, y1: 300 },
+    { n: "braccioD", x0: 210, x1: 252, y0: 122, y1: 300 },
+    { n: "gambaS", x0: 100, x1: 146, y0: 290, y1: 492 },
+    { n: "gambaD", x0: 154, x1: 200, y0: 290, y1: 492 }
+  ];
+  function inside(x, y, m){ m = m === undefined ? R + 2 : m; var dx = x - HEAD.x, dy = y - HEAD.y; if (Math.sqrt(dx * dx + dy * dy) <= HEAD.r - m) return true;
+    for (var i = 0; i < RECTS.length; i++) { var r = RECTS[i]; if (x >= r.x0 + m && x <= r.x1 - m && y >= r.y0 + m && y <= r.y1 - m) return true; } return false; }
+  function segOk(a, b){ for (var k = 1; k <= 16; k++) { var t = k / 16; if (!inside(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)) return false; } return true; }
+  function randPt(){ var p; do { p = { x: 40 + Math.random() * 220, y: 30 + Math.random() * 460 }; } while (!inside(p.x, p.y)); return p; }
+  function nextPt(from){ for (var i = 0; i < 200; i++) { var p = randPt(); var d = Math.hypot(p.x - from.x, p.y - from.y); if (d > 50 && segOk(from, p)) return p; } return randPt(); }
+  function part(p){
+    var dx = p.x - HEAD.x, dy = p.y - HEAD.y; if (Math.sqrt(dx * dx + dy * dy) <= HEAD.r) return "sulla testa";
+    if (p.y < 122) return "sul collo";
+    if (p.x < 94 || p.x > 206) return p.y < 166 ? "sulla spalla" : "sul braccio";
+    if (p.y > 300) return "sulla gamba";
+    if (p.y < 166) return "sulla spalla";
+    return p.y < 225 ? "sul petto" : "sulla pancia";
+  }
+  function size(){ var top = cv.getBoundingClientRect().top || 150, h = Math.max(320, Math.min(innerHeight - top - 14, (innerWidth - 16) * LH / LW)), w = h * LW / LH; S = h / LH; var d = window.devicePixelRatio || 1; cv.width = w * d; cv.height = h * d; cv.style.width = w + "px"; cv.style.height = h + "px"; cx.setTransform(S * d, 0, 0, S * d, 0, 0); }
+  function body(){
+    cx.save(); cx.lineJoin = "round";
+    function shapes(fn){ cx.beginPath(); cx.arc(HEAD.x, HEAD.y, HEAD.r, 0, 7); fn(); RECTS.forEach(function(r){ cx.beginPath(); if (cx.roundRect) cx.roundRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0, 14); else cx.rect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0); fn(); }); }
+    cx.shadowColor = "#8a7dff"; cx.shadowBlur = 18; cx.strokeStyle = "#b9b0ff"; cx.lineWidth = 7; shapes(function(){ cx.stroke(); });
+    cx.shadowBlur = 0; cx.fillStyle = "#1b1846"; shapes(function(){ cx.fill(); });
+    cx.restore();
+  }
+  var balls = [], phase = "idle", redI = 0, t0 = 0, P = null, last = 0, tickT = 0, answerable = false;
+  function params(){ var a = G.age(), base = a <= 4 ? 0 : a === 5 ? 1 : 2, d = Math.min(5, base + game.level()); return { n: [2, 3, 4, 5, 6, 6][d], sp: [55, 75, 95, 120, 145, 170][d], secs: [4, 5, 6, 7, 8, 9][d], redKeep: d === 0 ? 1.6 : d < 3 ? 0.9 : 0.4 }; }
+  function draw(now){
+    var dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+    cx.clearRect(0, 0, LW, LH); var g = cx.createRadialGradient(150, 250, 20, 150, 250, 320); g.addColorStop(0, "#1f1b55"); g.addColorStop(1, "#0b0a24"); cx.fillStyle = g; cx.fillRect(0, 0, LW, LH);
+    for (var s = 0; s < 30; s++) { cx.fillStyle = "rgba(255,255,255,.25)"; cx.fillRect((s * 97) % LW, (s * 53 + 17) % LH, 1.5, 1.5); }
+    body();
+    var el = (now - t0) / 1000;
+    if (phase === "move") {
+      var slow = Math.max(0, Math.min(1, (P.secs - el) / 0.8));
+      balls.forEach(function(b){ var dx = b.to.x - b.x, dy = b.to.y - b.y, d = Math.hypot(dx, dy), st = P.sp * b.k * slow * dt; if (d <= st) { b.x = b.to.x; b.y = b.to.y; b.to = nextPt(b); } else { b.x += dx / d * st; b.y += dy / d * st; } b.tr.push({ x: b.x, y: b.y }); if (b.tr.length > 7) b.tr.shift(); });
+      if (now - tickT > 500 && slow > 0.3) { tickT = now; G.tone(520 + G.rnd(200), 0.04, "sine", 0, 0.05); }
+      if (el >= P.secs) { phase = "stop"; balls.forEach(function(b){ b.tr = []; }); askTap(); }
+    }
+    var redA = phase === "show" ? 1 : phase === "move" ? Math.max(0, Math.min(1, (P.redKeep - el) / 0.5 + 1)) : phase === "reveal" ? 1 : 0;
+    balls.forEach(function(b, i){
+      b.tr.forEach(function(p, j){ cx.globalAlpha = (j + 1) / b.tr.length * 0.18; cx.fillStyle = "#5dff8a"; cx.beginPath(); cx.arc(p.x, p.y, R * 0.9, 0, 7); cx.fill(); }); cx.globalAlpha = 1;
+      var red = i === redI ? redA : 0, col = red > 0.5 ? ["#ff7a88", "#e8243c"] : ["#9dffb4", "#2fd35d"];
+      if (b.sel) { cx.strokeStyle = b.sel; cx.lineWidth = 4; cx.beginPath(); cx.arc(b.x, b.y, R + 7, 0, 7); cx.stroke(); }
+      var gr = cx.createRadialGradient(b.x - 4, b.y - 5, 2, b.x, b.y, R); gr.addColorStop(0, col[0]); gr.addColorStop(1, col[1]);
+      cx.shadowColor = col[1]; cx.shadowBlur = 16; cx.fillStyle = gr; cx.beginPath(); cx.arc(b.x, b.y, R, 0, 7); cx.fill(); cx.shadowBlur = 0;
+      if (i === redI && (phase === "show" || phase === "reveal")) { var yy = b.y - R - 12 + Math.sin(now / 150) * 3; cx.fillStyle = "#fff"; cx.beginPath(); cx.moveTo(b.x - 7, yy - 8); cx.lineTo(b.x + 7, yy - 8); cx.lineTo(b.x, yy); cx.fill(); cx.strokeStyle = "rgba(255,90,110,.6)"; cx.lineWidth = 2; cx.beginPath(); cx.arc(b.x, b.y, R + 6 + Math.sin(now / 200) * 2, 0, 7); cx.stroke(); }
+    });
+    requestAnimationFrame(draw);
+  }
+  function round(){
+    P = params(); answerable = false; balls = [];
+    for (var i = 0; i < P.n; i++) { var p, ok; do { p = randPt(); ok = balls.every(function(b){ return Math.hypot(b.x - p.x, b.y - p.y) > 3 * R; }); } while (!ok); balls.push({ x: p.x, y: p.y, to: null, tr: [], k: 0.85 + Math.random() * 0.35, sel: null }); }
+    balls.forEach(function(b){ b.to = nextPt(b); }); redI = G.rnd(P.n); phase = "show"; t0 = performance.now();
+    game.ask("Guarda bene la palla rossa! 👀", "Guarda bene la palla rossa! Seguila con gli occhi, senza perderla!");
+    setTimeout(function(){ G.$("q").textContent = "Seguila! 👀"; phase = "move"; t0 = performance.now(); G.tone(880, 0.12, "triangle", 0, 0.15); }, 3600);
+  }
+  function askTap(){ answerable = true; game.ask("Dov'era la palla rossa? Toccala! 👆", "Stop! Dov'è la palla rossa? Toccala!"); }
+  cv.addEventListener("pointerdown", function(e){
+    if (!answerable || game.busy) return; var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / S, y = (e.clientY - r.top) / S, best = -1, bd = 1e9;
+    balls.forEach(function(b, i){ var d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = i; } }); if (bd > R * 3) return;
+    answerable = false; phase = "reveal"; var where = part(balls[redI]);
+    if (best === redI) { balls[best].sel = "#fff"; game.win(G.bravo() + "L'hai seguita fino alla fine! La palla rossa era " + where + "!", "ok"); }
+    else { balls[best].sel = "#ffb300"; game.wrong("Era questa! La palla rossa era " + where + ". Riproviamo!", "no"); setTimeout(function(){ game.next(); }, 3800); }
+  });
+  var game = new G.Game({ key: "pallarossa", levels: 3, round: round });
+  window.__pr = function(){ return { b: balls.map(function(x){ return [x.x * S, x.y * S]; }), r: redI }; };
+  window.addEventListener("resize", size);
+  G.start({ emoji: "🔴", title: "Segui la palla rossa", text: "Guarda la palla rossa, poi diventa verde come le altre e si muovono tutte: riesci a ritrovarla?", bg: "rgba(40,34,110,.97)", go: function(){ size(); game.next(); } });
+  size(); requestAnimationFrame(draw);
+
+})();
+</script>
+</body></html>
